@@ -993,6 +993,22 @@ export type MktReportDoc = {
   emailedAt?: Date;
 };
 
+/**
+ * One store's activity on one UTC day (D-144): totals only, nothing about the people behind them.
+ * `_id` is `<storeId>:<day>`, so a day can never have two records. A missing total is zero.
+ */
+export type StoreDailyStatsDoc = {
+  _id: string;
+  storeId: string;
+  /** YYYY-MM-DD (UTC). */
+  day: string;
+  storeViews?: number;
+  productViews?: number;
+  buyClicks?: number;
+  /** When MongoDB removes it (STORE_STATS_KEEP_DAYS). */
+  expiresAt: Date;
+};
+
 export async function collections(): Promise<{
   profiles: Collection<ProfileDoc>;
   tourProgress: Collection<TourProgressDoc>;
@@ -1008,6 +1024,7 @@ export async function collections(): Promise<{
   webhookEvents: Collection<WebhookEventDoc>;
   signupIntents: Collection<SignupIntentDoc>;
   rateLimits: Collection<RateLimitDoc>;
+  storeDailyStats: Collection<StoreDailyStatsDoc>;
   deletedAccounts: Collection<DeletedAccountDoc>;
   auditLogs: Collection<AuditLogDoc>;
   connectStates: Collection<ConnectStateDoc>;
@@ -1051,6 +1068,7 @@ export async function collections(): Promise<{
     webhookEvents: db.collection<WebhookEventDoc>("webhookEvents"),
     signupIntents: db.collection<SignupIntentDoc>("signupIntents"),
     rateLimits: db.collection<RateLimitDoc>("rateLimits"),
+    storeDailyStats: db.collection<StoreDailyStatsDoc>("storeDailyStats"),
     deletedAccounts: db.collection<DeletedAccountDoc>("deletedAccounts"),
     mediaBlobs: db.collection<MediaBlobDoc>("mediaBlobs"),
     auditLogs: db.collection<AuditLogDoc>("auditLogs"),

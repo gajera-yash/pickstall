@@ -8,6 +8,7 @@ import { APP_NAME } from "@/lib/config";
 import { publicEnv } from "@/lib/env";
 import { absoluteImageUrl } from "@/lib/media/media";
 import { StorePixels } from "@/components/store/store-pixels";
+import { StoreView } from "@/components/store/store-activity";
 import { VisitSource } from "@/components/store/visit-source";
 import { storePageSchema, storePath } from "@/lib/seo/store-schema";
 import { findPublicStore, listPublicProducts } from "@/lib/stores/public";
@@ -44,6 +45,7 @@ export default async function PublicStorePage({ params }: PageProps<"/s/[usernam
       <StorePage store={store} products={products} />
       <JsonLd data={storePageSchema(store, products)} />
       <VisitSource />
+      <StoreView store={store.slug} />
       {store.pixels && <StorePixels storeId={store.id} storeName={store.name} pixels={store.pixels} />}
     </>
   );

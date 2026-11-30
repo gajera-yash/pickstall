@@ -59,6 +59,8 @@ async function ensureIndexes(db: Db): Promise<void> {
     // Connect webhooks find the store(s) of a Stripe account (account.updated, deauthorization).
     db.collection("stores").createIndex({ stripeAccountId: 1 }, { partialFilterExpression: { stripeAccountId: { $type: "string" } }, name: "stores_stripe_account" }),
     db.collection("rateLimits").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "rate_limits_ttl" }),
+    // Daily store totals (D-144) are read by _id; this index only removes them after 400 days.
+    db.collection("storeDailyStats").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "store_daily_stats_ttl" }),
     // Audit log (D-075): a person's own activity, newest first; records expire after 400 days.
     db.collection("auditLogs").createIndex({ actorId: 1, at: -1 }, { name: "audit_actor_at" }),
     db.collection("auditLogs").createIndex({ at: 1 }, { expireAfterSeconds: 400 * 24 * 60 * 60, name: "audit_ttl" }),

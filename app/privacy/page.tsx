@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { LegalLink, LegalPage, type LegalSection } from "@/components/legal/legal-page";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, STORE_STATS_KEEP_DAYS } from "@/lib/config";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: `Privacy Policy | ${APP_NAME}`, description: `What personal data ${APP_NAME} collects, why, and your rights.` };
@@ -38,6 +38,7 @@ const sections: LegalSection[] = [
         <li><strong>Creators we contact:</strong> if we reach out to you about Pickstall before you have an account, we keep what your public creator profile shows (name, handle, follower count, country, what you teach and the store tool you use) and notes on our conversation, seen only by the Pickstall team. To help write our first message we may send an AI service (currently Groq, in the United States) your first name, what you teach, the store tool you use, a follower range and your country; never your handle or our notes. Reply &ldquo;stop&rdquo; or email us and we delete it and do not contact you again; we keep only a one-way hash of your handle so you are not added back.</li>
         <li><strong>Payments:</strong> buyers&apos; payments are handled by PayPal or Stripe, whichever the creator connected, and creators&apos; plans are billed through PayPal. We store their checkout, payment and subscription ids and payment results, a creator&apos;s Stripe account id, and a creator&apos;s PayPal app Client ID with its Secret encrypted, never card numbers.</li>
         <li><strong>Orders:</strong> for each sale, the buyer&apos;s name, email, optional phone, checkout answers, the product, the amount and the status.</li>
+        <li><strong>Store activity totals:</strong> when someone opens a creator&apos;s store or product page, or clicks Buy, we add one to that store&apos;s daily total. The totals contain no names, emails, IP addresses, visitor IDs or browsing history. To limit fake counts, we briefly use a hashed form of the IP address, kept separately from the totals. If you are signed in, we check whether the store is yours so we can leave out your own activity; we do not save that check. We do not count activity when your browser sends a Global Privacy Control signal. Each creator sees only their own store&apos;s totals.</li>
         <li><strong>Technical:</strong> a hashed (not readable) form of your IP address and a random browser id, used only to stop abuse such as repeated sign-ups; a log of security-relevant actions on your account (sign-ins, store and plan changes, data downloads), which you can see in your account settings; error reports with secrets and personal details removed; cookies listed in our <LegalLink href="/cookies">Cookie Policy</LegalLink>.</li>
       </ul>
     ),
@@ -49,6 +50,7 @@ const sections: LegalSection[] = [
       <ul>
         <li><strong>To run the service you signed up for</strong> (contract): accounts, stores, checkout, delivery, emails about your orders, billing.</li>
         <li><strong>To keep it secure and fair</strong> (legitimate interests): rate limits, preventing free-trial abuse and fraud, fixing errors.</li>
+        <li><strong>To show creators how often their store and products are viewed, using daily totals</strong> (legitimate interests).</li>
         <li><strong>To meet legal duties</strong> (legal obligation): tax and accounting records, answering lawful requests.</li>
         <li>We do not sell personal data, do not share it for cross-context advertising, and do not send marketing emails without your consent.</li>
       </ul>
@@ -101,8 +103,9 @@ const sections: LegalSection[] = [
       <ul>
         <li>Account and store data: while your account exists. When you delete your account, we remove your profile and store details at once.</li>
         <li>Orders and plan invoices: as long as tax and accounting law requires, even after an account is deleted, because both creators and buyers rely on them.</li>
+        <li>Store activity totals: up to {STORE_STATS_KEEP_DAYS} days, or until the creator deletes their account. Expired totals may take a short time to be removed.</li>
         <li>Security records expire on their own: sign-up attempts after 30 minutes, abuse counters after at most 30 days, email links after 30 days, the account activity log after about 13 months.</li>
-        <li>After you delete your account we keep only a one-way scrambled form (a hash) of your email, so a new account with the same email does not get a second free trial. It cannot be turned back into your email.</li>
+        <li>After you delete your account we keep only a one-way scrambled form (a hash) of your email, so a new account with the same email does not get a second free trial or a founding spot. It cannot be turned back into your email.</li>
       </ul>
     ),
   },
@@ -149,6 +152,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
+      effectiveDate={LEGAL.privacyEffectiveDate}
       intro={<p>We collect only what we need to run your store and keep it safe. Here is exactly what, why, and what you can do about it.</p>}
       sections={sections}
     />

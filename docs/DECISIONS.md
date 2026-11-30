@@ -4,6 +4,18 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-144: Store views and Buy clicks, as daily totals only
+- **Date:** 2026-11-30
+- **Decision (founder, 2026-11-30, QA #21):** count store views, product views and Buy clicks, and show them to the creator. They are totals, not people: there is no visitor id, no cookie and no new browser storage.
+- **What counts:** a public store or product page that is really on screen, and a click on either Buy button. Opening a page again or reloading it counts again. Not counted: checkout and thank-you pages, previews, draft, paused, suspended and deleted stores, products that are not published, the signed-in owner, known bots, and browsers with Global Privacy Control.
+- **Data:** `storeDailyStats`, one record per store and UTC day with three totals. `_id` is `<storeId>:<day>`, so a day cannot have two records, and `$inc` keeps the totals exact. A new TTL index removes records after 400 days. Deleting an account deletes that store's records. No migration, and no numbers from before.
+- **Sending:** `components/store/store-activity.tsx` uses `sendBeacon`, so it cannot delay the page or checkout. It imports only `lib/store-stats/path.ts` and a type, so visitors do not download Zod.
+- **Route:** `POST /api/store-stats` takes slugs and an event name, never a store id. It needs our own `Origin` (a missing one is refused), a small body and Zod, and answers every valid message with the same empty 204. Limits: 120 in 10 minutes for a hashed IP, then 3,000 in 10 minutes for a store. Without an IP hash nothing is counted, so `IP_HASH_SECRET` must be set. The hashed IP is only a rate-limit key.
+- **Estimates:** blockers hide activity, and a person can fake some of it. Never use these numbers for money, plans or limits. There is no conversion rate, because views are not people.
+- **Policies:** the founder approved the new Privacy Policy wording. The Cookie Policy now also names the session storage that sale sources (D-112, D-113) already used. Both have their own date (`LEGAL.privacyEffectiveDate`): **set it and `STORE_STATS_SINCE` to the day this goes live.** Ask the lawyer about the legal basis, and whether the session storage needs consent.
+- **Known:** each counted event costs a few database reads and writes, so watch usage. An event already being handled while its store's account is deleted could leave one record, which the 400 days then remove.
+- **Not built:** unique or live visitors, country, device, totals per product, and view sources.
+
 ## D-143: Founding spots are permanent, and there are never more than 10
 - **Date:** 2026-11-30
 - **Decision (founder, 2026-11-30):** founding spots are given at signup while they last (this replaces "granted only by the founder" in D-072). There are 10 in total, admin grants included. A used spot never opens again, also after the account is deleted or the free period ends. Founding creators keep the trial's limits (3 courses, 15 hours of video, 1,000 subscribers).
@@ -51,7 +63,7 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 - **Unsaved changes (#16, #29):** one guard (`unsaved-changes.tsx`) for Store design, Settings > Store and the three product editors: links, Ctrl+K, reload and closing the tab. The browser's Back button inside the app cannot be stopped this way.
 - **Affiliates (#26):** a payment above the commission owed is refused. Money already paid above it (also after a refund) shows as "Overpaid".
 - **Coupons (#15, #25):** the end date must be in the future, and an ended code shows as off.
-- **Honest copy:** the trial keeps its own limits and the Plan page says so (#27); TikTok is no longer listed as a pixel (#28, postponed in D-097); My Store's Analytics tab shows recorded sales and says visits are not counted (#21).
+- **Honest copy:** the trial keeps its own limits and the Plan page says so (#27); TikTok is no longer listed as a pixel (#28, postponed in D-097); My Store's Analytics tab shows recorded sales and says visits are not counted (#21; views and clicks are in D-144).
 - **Also:** page titles, a 404 inside the dashboard, signed-in people skip `/login` (same destination as after signing in), `?range=` in the URL, one period on Income, every field error at once in pixels and in the checkout's contact fields, separate sale and coupon lines in an order, and one date format.
 - **Not changed, needs the founder:** visit counting (#21: needs new data). #7, #22 and #49 are in D-141.
 - **Not reproduced:** #19 (both orders used undeliverable example.com addresses; retest with a real inbox) and #39 (the QA link shows "Order not found"; a link with a malformed id now shows it too).

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CookieChoiceButton } from "@/components/legal/cookie-choice-button";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
 import { APP_NAME } from "@/lib/config";
+import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: `Cookie Policy | ${APP_NAME}`, description: `The cookies ${APP_NAME} uses, and why.` };
 
@@ -47,6 +48,11 @@ const sections: LegalSection[] = [
           </table>
         </div>
         <p>We also remember in your browser (local storage, not a cookie) your cookie choice, so the notice does not show again.</p>
+        <p>
+          On a creator&apos;s store, your browser tab also keeps campaign labels, the name of the site that sent you and any affiliate code in session
+          storage (not a cookie), so they can be saved if you place an order. They are cleared when the tab closes, though a browser may bring them back
+          if it restores the tab.
+        </p>
       </>
     ),
   },
@@ -109,5 +115,5 @@ const sections: LegalSection[] = [
 ];
 
 export default function CookiesPage() {
-  return <LegalPage title="Cookie Policy" intro={<p>Short version: the cookies needed to sign you in and keep the site safe, and Google Analytics on our own pages only if you accept.</p>} sections={sections} />;
+  return <LegalPage title="Cookie Policy" effectiveDate={LEGAL.privacyEffectiveDate} intro={<p>Short version: the cookies needed to sign you in and keep the site safe, and Google Analytics on our own pages only if you accept.</p>} sections={sections} />;
 }

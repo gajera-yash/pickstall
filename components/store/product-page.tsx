@@ -7,6 +7,7 @@ import { ProductCover, ProductKind } from "@/components/store/layouts/parts";
 import { MobileBuyBar } from "@/components/store/mobile-buy-bar";
 import { PriceTag } from "@/components/store/price-tag";
 import { RichTextView } from "@/components/store/rich-text";
+import { BuyLink } from "@/components/store/store-activity";
 import { StoreFrame, borderColor, buttonStyle, cardStyle, resolveTheme, type StoreTheme } from "@/components/store/store-theme";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -119,7 +120,9 @@ export function ProductPage({ store, product, buyable, curriculum = null, review
           <MobileBuyBar targetId={BUY_BUTTON_ID} style={{ background: preset.card, color: preset.text, borderColor: borderColor(preset) }}>
             <Price product={product} store={store} theme={theme} className="text-money-m" />
             <Button asChild className="h-11 px-5" style={buttonStyle(theme)}>
-              <Link href={checkoutHref(store, product)}>{buttonLabel(product)}</Link>
+              <BuyLink store={store.slug} product={product.slug} href={checkoutHref(store, product)}>
+                {buttonLabel(product)}
+              </BuyLink>
             </Button>
           </MobileBuyBar>
         </>
@@ -211,9 +214,9 @@ function BuyBox({ store, product, theme, buyable, curriculum }: { store: PublicS
       {buyable ? (
         // The creator's theme colors (theme data) override the button's own.
         <Button asChild size="lg" className="w-full" style={buttonStyle(theme)}>
-          <Link id={BUY_BUTTON_ID} href={checkoutHref(store, product)}>
+          <BuyLink store={store.slug} product={product.slug} id={BUY_BUTTON_ID} href={checkoutHref(store, product)}>
             {buttonLabel(product)}
-          </Link>
+          </BuyLink>
         </Button>
       ) : (
         <>

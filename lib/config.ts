@@ -209,6 +209,16 @@ export const COURSE_EDIT_RATE_LIMIT = { max: 300, windowMinutes: 10 } as const;
 /** Starting a Bunny video upload creates a video in the creator's library. */
 export const COURSE_VIDEO_UPLOAD_RATE_LIMIT = { max: 30, windowMinutes: 60 } as const;
 
+/**
+ * Store views and Buy clicks (D-144). The network limit holds back one sender, the store limit holds
+ * back many. Above a limit, activity is simply not counted. Totals are kept for this many days.
+ */
+export const STORE_STATS_IP_LIMIT = { max: 120, windowMinutes: 10 } as const;
+export const STORE_STATS_STORE_LIMIT = { max: 3_000, windowMinutes: 10 } as const;
+export const STORE_STATS_KEEP_DAYS = 400;
+/** The day counting went live (UTC), shown next to the totals. There are no numbers from before it. */
+export const STORE_STATS_SINCE = "2026-11-30";
+
 /** Free trial every new store gets (D-072). When it ends without a paid plan, the store pauses. */
 export const TRIAL_DAYS = 30;
 /** Founding creators (D-072): free for this many months, granted by the founder, at most this many stores. */

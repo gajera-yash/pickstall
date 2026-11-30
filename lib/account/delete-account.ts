@@ -35,7 +35,7 @@ const GIVES_ACCESS = ["active", "trialing", "past_due"];
  * - a one-way hash of the email is kept so a new store does not get another free trial.
  */
 export async function prepareAccountDeletion(user: { id: string; email: string | null }, now = new Date()): Promise<void> {
-  const { stores, products, broadcasts, profiles, deletedAccounts, tourProgress, pushSubscriptions } = await collections();
+  const { stores, products, broadcasts, profiles, deletedAccounts, tourProgress, pushSubscriptions, storeDailyStats } = await collections();
   const store = await stores.findOne({ ownerId: user.id }, { projection: { _id: 1, billing: 1, stripeAccountId: 1 } });
 
   if (store) {
@@ -80,6 +80,8 @@ export async function prepareAccountDeletion(user: { id: string; email: string |
     );
     await broadcasts.updateMany({ storeId: store._id }, { $unset: { postalAddress: "" } });
     await products.updateMany({ storeId: store._id, status: "published" }, { $set: { status: "draft", updatedAt: now } });
+    // Only this store's activity totals (D-144). The store is unpublished above, so no new ones start.
+    await storeDailyStats.deleteMany({ storeId: store._id });
   }
 
   await profiles.deleteOne({ _id: user.id });

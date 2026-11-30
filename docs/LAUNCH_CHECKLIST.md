@@ -39,6 +39,7 @@ Use a private window for the buyer. Tick each line; if one fails, note what you 
 ## D. Go live with real money (founder)
 
 - [ ] **Founding spots (D-143):** set the Terms date to the day it goes live, deploy at a quiet time, check the site and the index, then run the check in `scripts/migrations/2026-11-30-founding-spots.mjs`. Check saved outreach drafts and posts for old offer wording. Ask the lawyer to check the new Terms wording.
+- [ ] **Store activity (D-144):** `IP_HASH_SECRET` is set in Vercel (nothing is counted without it). Ask the lawyer to check the new Privacy and Cookie Policy wording, and whether the session storage on store pages needs consent. Watch Vercel and MongoDB usage after it goes live.
 - [ ] **Before the first live key (D-141):** the version that saves test or live on each order is deployed.
 - [ ] **Before a live Stripe key:** the D-142 safety fix is deployed. Keep `STRIPE_PLATFORM_ACCOUNT_ID` set: the live checks use it to refuse our own account. Ask creators connected in test mode to connect their live Stripe account (Settings > Payments shows "Connect Stripe again"); until then they cannot sell through Stripe.
 - [ ] PayPal live approval for your Business account.

@@ -9,6 +9,7 @@ import { publicEnv } from "@/lib/env";
 import { absoluteImageUrl } from "@/lib/media/media";
 import { canBuy, loadCheckoutContext } from "@/lib/orders/queries";
 import { StorePixels } from "@/components/store/store-pixels";
+import { StoreView } from "@/components/store/store-activity";
 import { VisitSource } from "@/components/store/visit-source";
 import { pixelValue } from "@/lib/pixels/rules";
 import { priceDecimals } from "@/lib/products/money";
@@ -57,6 +58,7 @@ export default async function PublicProductPage({ params }: PageProps<"/s/[usern
       <ProductPage store={store} product={product} buyable={buyable} curriculum={curriculum} reviews={reviews} />
       <JsonLd data={productPageSchema(store, product, { buyable, rating: product.rating })} />
       <VisitSource />
+      <StoreView store={store.slug} product={product.slug} />
       {store.pixels && (
         <StorePixels
           storeId={store.id}

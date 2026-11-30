@@ -8,6 +8,7 @@ import { KpiSection, type KpiSeries } from "@/components/dashboard/kpi-section";
 import { MyStoreTabs } from "@/components/dashboard/my-store-tabs";
 import { ProductsEmpty } from "@/components/dashboard/products-empty";
 import { SocialLogo } from "@/components/brand/social-logos";
+import { StoreActivityStats } from "@/components/dashboard/store-activity-card";
 import { StoreLinkCard } from "@/components/dashboard/store-link-card";
 import { HelpCard, StorePreviewCard } from "@/components/dashboard/store-preview-card";
 import { SetupOnboarding } from "@/components/dashboard/setup-onboarding";
@@ -28,6 +29,8 @@ import { APP_NAME, SOCIAL_LINK_LABELS, storeLink } from "@/lib/config";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { firstName } from "@/lib/dashboard/greeting";
 import { storePreviewData } from "@/lib/dashboard/store-preview";
+import { storeActivity } from "@/lib/store-stats/queries";
+import type { StoreStats } from "@/lib/store-stats/rules";
 import type { SocialLink } from "@/lib/stores/schemas";
 import { displayValueFor } from "@/lib/stores/social-handles";
 
@@ -60,7 +63,12 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
   const name = firstName(profile?.fullName) ?? store.name;
   const link = storeLink(store.slug);
 
-  const [stats, pageBlocks, sales] = await Promise.all([incomeStats(store.id, store.currency, 90).catch(() => null), findPageBlocks(store.id).catch(() => []), salesByProduct(store.id).catch(() => new Map())]);
+  const [stats, pageBlocks, sales, activity] = await Promise.all([
+    incomeStats(store.id, store.currency, 90).catch(() => null),
+    findPageBlocks(store.id).catch(() => []),
+    salesByProduct(store.id).catch(() => new Map()),
+    storeActivity(store.id, 30).catch(() => null),
+  ]);
   const productCount = products.length;
   // Real numbers from paid orders; days without sales (or an unreachable database) are zeros.
   const series: KpiSeries = stats ? stats.series : { revenueCents: zeros(), orders: zeros(), customers: zeros() };
@@ -86,7 +94,7 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
           productCount={productCount}
           products={products.length === 0 ? <ProductsEmpty /> : <ProductList products={products} currency={store.currency} storeSlug={store.slug} sales={sales} />}
           links={<LinksTab links={store.socialLinks} />}
-          analytics={<AnalyticsTab orders={lastSum(series.orders, 30)} revenue={formatMoney(lastSum(series.revenueCents, 30), store.currency)} failed={stats === null} />}
+          analytics={<AnalyticsTab orders={lastSum(series.orders, 30)} revenue={formatMoney(lastSum(series.revenueCents, 30), store.currency)} failed={stats === null} activity={activity} />}
         />
       </div>
 
@@ -140,14 +148,15 @@ function LinksTab({ links }: { links: SocialLink[] }) {
   );
 }
 
-/** Recorded sales. Store visits and clicks are not counted yet, so nothing here says "no visits". */
-function AnalyticsTab({ orders, revenue, failed }: { orders: number; revenue: string; failed: boolean }) {
+/** Store activity (D-144) and recorded sales. Each shows its own error, never a false zero. */
+function AnalyticsTab({ orders, revenue, failed, activity }: { orders: number; revenue: string; failed: boolean; activity: StoreStats | null }) {
   return (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-violet-soft text-violet">
         <BarChart3 className="size-7" />
       </span>
-      <h3 className="font-display text-h3">Sales in the last 30 days</h3>
+      <h3 className="font-display text-h3">The last 30 days</h3>
+      <StoreActivityStats stats={activity} />
       {failed ? (
         <p role="alert" className="text-sm text-danger">
           Couldn&apos;t load your sales. Reload the page to try again.
@@ -157,9 +166,8 @@ function AnalyticsTab({ orders, revenue, failed }: { orders: number; revenue: st
           <span className="font-semibold tabular-nums">{orders.toLocaleString("en")}</span> {orders === 1 ? "order" : "orders"} (free included) · <span className="font-semibold tabular-nums">{revenue}</span>
         </p>
       )}
-      <p className="max-w-sm text-sm text-mute">Store visits and clicks aren&apos;t counted yet.</p>
       <Button asChild variant="secondary" size="sm" className="h-10">
-        <Link href="/dashboard/analytics">See where sales come from</Link>
+        <Link href="/dashboard/analytics">See all analytics</Link>
       </Button>
     </div>
   );
