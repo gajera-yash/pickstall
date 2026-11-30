@@ -1,32 +1,127 @@
 import { ArrowRight, BadgeCheck, CreditCard, Lock, Wallet } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { CARD_FEES_NOTE, STAN } from "@/components/landing/content";
 import { StallDemo } from "@/components/landing/stall-demo";
 import { Container } from "@/components/landing/ui";
 import { Button } from "@/components/ui/button";
-import { PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
+import { FOUNDING_MONTHS, PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
 import { formatWholeDollars, yearlySavingsCents } from "@/lib/landing/demo";
+import { CLOSED_FOUNDING_STATUS, type FoundingStatus } from "@/lib/plans/access";
+import { getFoundingStatus } from "@/lib/plans/founding";
 import { cn } from "@/lib/utils";
 
 // Announcement bar, hero and the proof strip (D-039). The hero entrance is CSS (animate-rise with
 // staggered delays), so it plays without waiting for JavaScript and is off under reduced motion.
+// Founding spot counts stream via Suspense so the static shell renders immediately.
 
-export function AnnouncementBar() {
+function AnnouncementBarView({ founding }: { founding: FoundingStatus }) {
+  const spotNumber = Math.min(founding.total, founding.claimed + 1);
   return (
     <div className="border-b-2 border-border-strong bg-yellow text-on-yellow">
       <Container className="flex min-h-10 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-sm font-semibold">
-        <span>
-          {STAN.name} Pro is {formatWholeDollars(STAN.creatorProCents)}/mo. Ours is {formatWholeDollars(PLANNED_PRICE_CENTS.pro)}.
-          <span className="hidden sm:inline"> Founding creators: 6 months free.</span>
-        </span>
-        <a href="#compare" className="inline-flex items-center gap-1 underline underline-offset-4">
-          Compare
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </a>
+        {founding.isOpen ? (
+          <>
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-ink" />
+              Founding offer: First {founding.total} creators get {FOUNDING_MONTHS} months free —{" "}
+              <span className="underline decoration-2 underline-offset-4">
+                {founding.remaining === 1 ? "final spot left!" : `only ${founding.remaining} spots left`}
+              </span>
+            </span>
+            <Link href="/signup" className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-xs text-surface hover:opacity-90">
+              Claim spot #{spotNumber}
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </>
+        ) : (
+          <>
+            <span>
+              {STAN.name} Pro is {formatWholeDollars(STAN.creatorProCents)}/mo. Ours is {formatWholeDollars(PLANNED_PRICE_CENTS.pro)}.
+              <span className="hidden sm:inline"> Start with {TRIAL_DAYS} days free, no card needed.</span>
+            </span>
+            <a href="#compare" className="inline-flex items-center gap-1 underline underline-offset-4">
+              Compare
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </a>
+          </>
+        )}
       </Container>
     </div>
   );
+}
+
+async function AnnouncementBarLive() {
+  const founding = await getFoundingStatus();
+  return <AnnouncementBarView founding={founding} />;
+}
+
+export function AnnouncementBar() {
+  return (
+    <Suspense fallback={<AnnouncementBarView founding={CLOSED_FOUNDING_STATUS} />}>
+      <AnnouncementBarLive />
+    </Suspense>
+  );
+}
+
+function HeroPillView({ founding }: { founding: FoundingStatus }) {
+  if (!founding.isOpen) {
+    return (
+      <a
+        href="#pricing"
+        className="group inline-flex animate-rise items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-1 text-sm font-semibold transition-colors duration-(--dur-fast) hover:border-input"
+      >
+        <span className="rounded-full bg-blue-soft px-2.5 py-0.5 text-xs whitespace-nowrap text-blue">1 month free</span>
+        <span>{TRIAL_DAYS}-day free trial on every new store</span>
+        <ArrowRight aria-hidden="true" className="size-4 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
+      </a>
+    );
+  }
+  return (
+    <a
+      href="#pricing"
+      className="group inline-flex animate-rise items-center gap-2 rounded-full border-2 border-border-strong bg-surface py-1 pr-3 pl-1 text-sm font-semibold shadow-hard-sm transition-colors duration-(--dur-fast) hover:bg-yellow-soft"
+    >
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow px-2.5 py-0.5 text-xs whitespace-nowrap text-on-yellow tabular-nums">
+        <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-ink" />
+        {founding.remaining}/{founding.total} spots left
+      </span>
+      <span className="sm:hidden">{FOUNDING_MONTHS} months free for first {founding.total}</span>
+      <span className="hidden sm:inline">
+        {founding.remaining === 1 ? `Final founding spot: ${FOUNDING_MONTHS} months free` : `First ${founding.total} creators get ${FOUNDING_MONTHS} months free`}
+      </span>
+      <ArrowRight aria-hidden="true" className="size-4 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
+    </a>
+  );
+}
+
+async function HeroPillLive() {
+  const founding = await getFoundingStatus();
+  return <HeroPillView founding={founding} />;
+}
+
+function HeroOfferNoteView({ founding, proSavings }: { founding: FoundingStatus; proSavings: string }) {
+  return (
+    <p className="animate-rise text-sm text-mute [animation-delay:240ms]">
+      {founding.isOpen ? (
+        <>
+          First {founding.total} creators get {FOUNDING_MONTHS} months free ({founding.remaining} left), then {TRIAL_DAYS}-day free trial.{" "}
+        </>
+      ) : (
+        <>{TRIAL_DAYS}-day (1 month) free trial, no card needed. </>
+      )}
+      {CARD_FEES_NOTE}{" "}
+      <a href="#compare" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
+        Coming from {STAN.name}? Save {proSavings} a year.
+      </a>
+    </p>
+  );
+}
+
+async function HeroOfferNoteLive({ proSavings }: { proSavings: string }) {
+  const founding = await getFoundingStatus();
+  return <HeroOfferNoteView founding={founding} proSavings={proSavings} />;
 }
 
 export function Hero() {
@@ -36,15 +131,9 @@ export function Hero() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[36rem] bg-dots mask-fade-b" />
       <Container className="relative flex flex-col items-center gap-14 sm:gap-16">
         <div className="flex max-w-3xl flex-col items-center gap-6 text-center">
-          <a
-            href="#pricing"
-            className="group inline-flex animate-rise items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-1 text-sm font-semibold transition-colors duration-(--dur-fast) hover:border-input"
-          >
-            <span className="rounded-full bg-yellow px-2.5 py-0.5 text-xs whitespace-nowrap text-on-yellow">10 spots</span>
-            <span className="sm:hidden">6 months free for founders</span>
-            <span className="hidden sm:inline">Founding creators get 6 months free</span>
-            <ArrowRight aria-hidden="true" className="size-4 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
-          </a>
+          <Suspense fallback={<HeroPillView founding={CLOSED_FOUNDING_STATUS} />}>
+            <HeroPillLive />
+          </Suspense>
           <h1 id="hero-title" className="animate-rise text-display-xl text-balance [animation-delay:60ms]">
             Open your own stall.{" "}
             <span className="sm:whitespace-nowrap">
@@ -65,12 +154,9 @@ export function Hero() {
               <a href="#demo">Try the demo</a>
             </Button>
           </div>
-          <p className="animate-rise text-sm text-mute [animation-delay:240ms]">
-            {TRIAL_DAYS}-day free trial, no card needed. {CARD_FEES_NOTE}{" "}
-            <a href="#compare" className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
-              Coming from {STAN.name}? Save {proSavings} a year.
-            </a>
-          </p>
+          <Suspense fallback={<HeroOfferNoteView founding={CLOSED_FOUNDING_STATUS} proSavings={proSavings} />}>
+            <HeroOfferNoteLive proSavings={proSavings} />
+          </Suspense>
         </div>
 
         <div id="demo" className="w-full max-w-5xl animate-rise scroll-mt-24 [animation-delay:300ms]">

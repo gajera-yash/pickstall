@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // The free trial on a real MongoDB (D-072): new stores get one, and a store whose trial has ended is
 // closed to buyers on every public path while its data stays as it is.
 
-import { TRIAL_DAYS } from "@/lib/config";
+import { FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
 import { collections } from "@/lib/db/collections";
 import { canBuy, loadCheckoutContext } from "@/lib/orders/queries";
 import { createDraftStore } from "@/lib/stores/create-draft-store";
@@ -15,14 +15,24 @@ import { findStoreByOwner } from "@/lib/stores/queries";
 import { seedProduct, seedStore } from "./fixtures";
 
 describe("free trial", () => {
-  it("gives a new store a trial of TRIAL_DAYS", async () => {
+  it("gives the first 10 stores 6 months founding, then gives subsequent stores a trial of TRIAL_DAYS", async () => {
+    const firstOwner = randomUUID();
+    expect(await createDraftStore(firstOwner, `f${randomUUID().slice(0, 8)}`, `${randomUUID()}@example.com`)).toBe("created");
+    const firstStore = await findStoreByOwner(firstOwner);
+    expect(firstStore?.access.state).toBe("founding");
+
+    const { stores } = await collections();
+    const existingFounding = await stores.countDocuments({ planTier: "founding", deletedAt: { $exists: false } });
+    for (let i = existingFounding; i < FOUNDING_SPOTS; i += 1) {
+      await seedStore({ planTier: "founding", foundingEndsAt: new Date(Date.now() + 86_400_000) });
+    }
+
     const owner = randomUUID();
     const before = Date.now();
     expect(await createDraftStore(owner, `t${randomUUID().slice(0, 8)}`, `${randomUUID()}@example.com`)).toBe("created");
     const store = await findStoreByOwner(owner);
     expect(store?.access.state).toBe("trial");
     expect(store?.access.daysLeft).toBe(TRIAL_DAYS);
-    const { stores } = await collections();
     const doc = await stores.findOne({ ownerId: owner });
     expect(doc?.planTier).toBe("trial");
     expect((doc?.trialEndsAt?.getTime() ?? 0) - before).toBeGreaterThanOrEqual(TRIAL_DAYS * 24 * 60 * 60 * 1000 - 5_000);

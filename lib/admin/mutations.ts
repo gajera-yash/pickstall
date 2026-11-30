@@ -1,6 +1,7 @@
 import "server-only";
 
 import { collections } from "@/lib/db/collections";
+import { foundingEndFrom } from "@/lib/plans/access";
 
 // Platform admin changes (D-105). Called only from lib/admin/actions.ts after requireAdmin(). None of
 // them moves money or touches payments, cards or Better Auth's collections, and nothing is deleted.
@@ -21,8 +22,7 @@ export async function extendTrial(storeId: string, days: number, now: Date = new
 /** Makes the store a founding creator (free, with Pro) for `months` from now. */
 export async function grantFounding(storeId: string, months: number, now: Date = new Date()): Promise<Date | null> {
   const { stores } = await collections();
-  const until = new Date(now);
-  until.setUTCMonth(until.getUTCMonth() + months);
+  const until = foundingEndFrom(now, months);
   const result = await stores.updateOne({ _id: storeId }, { $set: { planTier: "founding", foundingEndsAt: until, updatedAt: now } });
   return result.matchedCount === 1 ? until : null;
 }

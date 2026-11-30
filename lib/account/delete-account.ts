@@ -10,6 +10,7 @@ import { logger } from "@/lib/logger";
 import { cancelSubscriptionNow } from "@/lib/payments/billing";
 import { deletePayPalWebhook } from "@/lib/payments/paypal";
 import { cancelPayPalSubscription } from "@/lib/payments/paypal-billing";
+import { invalidateFoundingSpots } from "@/lib/plans/founding";
 import { removePayPalConnection } from "@/lib/stores/paypal";
 import { releaseAccount } from "@/lib/stores/stripe-connect";
 import { setStoreStripeConnection } from "@/lib/stores/queries";
@@ -80,6 +81,7 @@ export async function prepareAccountDeletion(user: { id: string; email: string |
     );
     await broadcasts.updateMany({ storeId: store._id }, { $unset: { postalAddress: "" } });
     await products.updateMany({ storeId: store._id, status: "published" }, { $set: { status: "draft", updatedAt: now } });
+    await invalidateFoundingSpots();
   }
 
   await profiles.deleteOne({ _id: user.id });

@@ -1,7 +1,7 @@
 // Can this store sell right now? (D-072, D-073). Pure, so pages, actions and tests share one rule.
 // All plan gating goes through `can()` (CLAUDE.md 5); never compare plan names elsewhere.
 
-import { APP_NAME, PLAN_LIMITS, SUPPORT_EMAIL, TRIAL_DAYS, type PaidPlan, type PlanFeature } from "@/lib/config";
+import { APP_NAME, FOUNDING_MONTHS, FOUNDING_SPOTS, PLAN_LIMITS, SUPPORT_EMAIL, TRIAL_DAYS, type PaidPlan, type PlanFeature } from "@/lib/config";
 import type { StoreDoc } from "@/lib/db/collections";
 
 /**
@@ -34,6 +34,29 @@ const PAID_STATES: Record<string, "active" | "past_due" | undefined> = { active:
 export function trialEndFrom(createdAt: Date): Date {
   return new Date(createdAt.getTime() + TRIAL_DAYS * DAY_MS);
 }
+
+/** When a founding creator's free period ends (`months` calendar months UTC from `createdAt`). */
+export function foundingEndFrom(createdAt: Date, months: number = FOUNDING_MONTHS): Date {
+  const end = new Date(createdAt);
+  end.setUTCMonth(end.getUTCMonth() + months);
+  return end;
+}
+
+export type FoundingStatus = {
+  total: number;
+  claimed: number;
+  remaining: number;
+  isOpen: boolean;
+};
+
+/** Computes remaining founding creator spots cleanly from a claimed count. */
+export function foundingStatusFrom(claimed: number, total: number = FOUNDING_SPOTS): FoundingStatus {
+  const bounded = Math.min(total, Math.max(0, Math.floor(claimed)));
+  const remaining = Math.max(0, total - bounded);
+  return { total, claimed: bounded, remaining, isOpen: remaining > 0 };
+}
+
+export const CLOSED_FOUNDING_STATUS: FoundingStatus = foundingStatusFrom(FOUNDING_SPOTS);
 
 function daysUntil(end: Date, now: Date): number {
   return Math.max(0, Math.ceil((end.getTime() - now.getTime()) / DAY_MS));

@@ -4,6 +4,19 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-142: With a live Stripe key, only live connections can take payments
+- **Date:** 2026-11-30
+- **Decision (founder, 2026-11-30, after D-141):** fix the Stripe test-account check before a live key is added.
+- **Problem:** a store connected with the test shortcut (D-034) stayed connected under a live key. For the made-up id `acct_test_mock`, the charge was made without a connected account, so a buyer's real money would have gone to Pickstall's own account. The shortcut also still offered our own account, and old test connections still looked ready.
+- **The shortcut:** `testSellerAccountId()` returns nothing with a live key, in development too.
+- **The store:** Stripe can be used only when the saved `stripeLivemode` matches the key. A missing value means a test connection. `loadCheckoutContext` now reads that field; without it no live store could sell. A store that also has working PayPal sells through PayPal.
+- **The last check:** with a live key, checkout and refunds throw for `acct_test_mock` and `STRIPE_PLATFORM_ACCOUNT_ID` before calling Stripe. `isOwnTestAccount` is always false then, so no sale can be a plain charge. Our own account is never deauthorized when an old shortcut connection is replaced.
+- **`STRIPE_PLATFORM_ACCOUNT_ID` stays set with a live key.** This replaces the D-141 advice to remove it: the last check needs it to know our own account.
+- **Webhooks:** in live mode the platform endpoint never carries a store's sale. Plan billing events are not affected.
+- **Creators:** Settings > Payments says a connection is in the wrong mode and offers "Connect Stripe again". This replaces the account without unpublishing products; "Disconnect" still unpublishes paid ones.
+- **Known:** test orders cannot be refunded from Pickstall once the key is live, because Stripe keeps test and live payments apart.
+- **Data:** no new fields, migration or index. Not tried with a real live key.
+
 ## D-141: Test sales count only until payments are live; PayPal and Stripe both stay
 - **Date:** 2026-11-30
 - **Decision (founder, 2026-11-30, QA #22, #7 and #49):** test revenue shows while the payment keys are test keys; once a live key is added it goes away and never counts again. Stripe stays next to PayPal (this replaces "dormant" in D-118: creators connect either one), and the site names both.
@@ -14,7 +27,7 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 - **Stripe's payment page (#7):** shows the store's name at the top (`branding_settings.display_name`). Receipts and terms keep the Stripe account's business name. Not tried on real Stripe yet.
 - **Wording (#49):** creators' sales name PayPal or Stripe on the site, in Terms, Privacy and Refunds, in the dashboard and in outreach and social posts, which may now name Stripe. They still may not promise card checkout, and 0% still needs PayPal named. Our own plans stay "billed through PayPal".
 - **Data:** optional `OrderDoc.testMode` and `AffiliatePayoutDoc.testMode`. No migration and no new index.
-- **Open, before a live Stripe key:** `testSellerAccountId()` returns `STRIPE_PLATFORM_ACCOUNT_ID` with a live key too, against its own rule, and `storeCanTakeStripe` does not compare the saved `stripeLivemode` with the key. Until the founder approves that fix, remove `STRIPE_PLATFORM_ACCOUNT_ID` before adding a live key, and have creators who used the test account connect their own.
+- **Before a live Stripe key:** the test-account gaps found here are fixed in D-142, which must be deployed first.
 
 ## D-140: Fixes from the QA sheet "Pickstall Issues" (#14 to #50)
 - **Date:** 2026-11-30

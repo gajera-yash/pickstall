@@ -6,7 +6,7 @@ import { StripeConnectButtons } from "@/components/dashboard/stripe-connect-butt
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { CreatorStore } from "@/lib/auth/guards";
 import { connectAvailable } from "@/lib/payments/connect";
-import { testSellerAccountId } from "@/lib/payments/test-account";
+import { liveKey, testSellerAccountId } from "@/lib/payments/test-account";
 
 // The Stripe row shared by Settings > Payments and the setup wizard (D-053): status, connect or
 // disconnect, and what happened on the way back from Stripe (`?stripe=` on the return page).
@@ -15,7 +15,7 @@ const OUTCOMES = {
   connected: { variant: "success", title: "Stripe is connected", text: "Buyers can now pay you through your own Stripe account." },
   cancelled: { variant: "info", title: "Stripe wasn't connected", text: "You left Stripe before finishing. Connect again whenever you're ready." },
   expired: { variant: "warning", title: "That link expired", text: "For your safety, a Stripe connection must finish within 10 minutes. Please connect again." },
-  wrong_mode: { variant: "warning", title: "Wrong Stripe mode", text: "Pickstall is in test mode, so connect a Stripe account in test mode." },
+  wrong_mode: { variant: "warning", title: "Wrong Stripe mode", text: "Connect Stripe again, in the same mode Pickstall uses (live or test)." },
   in_use: {
     variant: "warning",
     title: "That Stripe account is already in use",
@@ -31,6 +31,11 @@ export function stripeOutcomeOf(value: unknown): StripeOutcome | null {
 }
 
 function statusText(store: CreatorStore): { done: boolean; text: string } {
+  if (store.stripe.wrongMode) {
+    return liveKey()
+      ? { done: false, text: "Connected in test mode, so it can't take real payments. Connect your live Stripe account. Your products stay published." }
+      : { done: false, text: "Connected in live mode, but Pickstall is in test mode. Connect Stripe again in test mode to take test payments." };
+  }
   if (store.stripeChargesEnabled && !store.stripe.payoutsEnabled) return { done: true, text: "Connected. You can take payments; finish your Stripe details to get payouts." };
   if (store.stripeChargesEnabled) return { done: true, text: "Connected. You can take payments." };
   if (store.stripe.connected) return { done: false, text: "Connected, but Stripe needs more details before you can take payments." };
@@ -49,7 +54,7 @@ export function StripeStatus({
   outcome: StripeOutcome | null;
 }) {
   const status = statusText(store);
-  const needsAction = store.stripe.connected && !store.stripeChargesEnabled;
+  const needsAction = store.stripe.wrongMode || (store.stripe.connected && !store.stripeChargesEnabled);
   const shown = outcome ? OUTCOMES[outcome] : null;
 
   return (
@@ -72,7 +77,7 @@ export function StripeStatus({
           <span className="flex flex-col">
             <span className="font-semibold">Stripe</span>
             <span className="text-sm text-mute">{status.text}</span>
-            {needsAction && (
+            {needsAction && !store.stripe.wrongMode && (
               <a href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer" className="text-sm text-blue underline-offset-4 hover:underline">
                 Open your Stripe Dashboard
               </a>
@@ -81,6 +86,7 @@ export function StripeStatus({
         </p>
         <StripeConnectButtons
           connected={store.stripe.connected}
+          reconnect={store.stripe.wrongMode}
           connectAvailable={connectAvailable()}
           testAvailable={testSellerAccountId() !== null}
           returnTo={returnTo}

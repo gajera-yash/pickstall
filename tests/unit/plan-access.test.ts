@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { TRIAL_DAYS } from "@/lib/config";
-import { can, storeAccess, trialEndFrom } from "@/lib/plans/access";
+import { FOUNDING_MONTHS, FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
+import { can, foundingEndFrom, foundingStatusFrom, storeAccess, trialEndFrom } from "@/lib/plans/access";
 
 const now = new Date("2026-11-15T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000);
@@ -26,8 +26,19 @@ describe("storeAccess", () => {
     expect(storeAccess({}, now)).toEqual({ state: "trial", endsAt: null, daysLeft: null, plan: null, cancelsAtPeriodEnd: false });
   });
 
-  it("starts a new trial TRIAL_DAYS after creation", () => {
+  it("starts a new trial TRIAL_DAYS after creation and founding FOUNDING_MONTHS after creation", () => {
     expect(trialEndFrom(now).getTime() - now.getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    const foundingEnd = foundingEndFrom(now);
+    const expectedMonth = (now.getUTCMonth() + FOUNDING_MONTHS) % 12;
+    expect(foundingEnd.getUTCMonth()).toBe(expectedMonth);
+    expect(storeAccess({ planTier: "founding", foundingEndsAt: foundingEnd, trialEndsAt: foundingEnd }, foundingEnd).state).toBe("paused");
+  });
+
+  it("tracks founding spots remaining and closes once FOUNDING_SPOTS are claimed", () => {
+    expect(foundingStatusFrom(0)).toEqual({ total: FOUNDING_SPOTS, claimed: 0, remaining: FOUNDING_SPOTS, isOpen: true });
+    expect(foundingStatusFrom(9)).toEqual({ total: FOUNDING_SPOTS, claimed: 9, remaining: 1, isOpen: true });
+    expect(foundingStatusFrom(10)).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
+    expect(foundingStatusFrom(14)).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
   });
 });
 

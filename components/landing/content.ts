@@ -87,6 +87,26 @@ export const FAQ = [
   },
 ] as const;
 
+/** FAQ tailored to live founding-spot availability so the 6-month offer disappears once all spots are full. */
+export function faqFor(foundingOpen: boolean): readonly { q: string; a: string }[] {
+  if (foundingOpen) return FAQ;
+  return FAQ.map((item) => {
+    if (item.q === "What does it cost?") {
+      return {
+        q: item.q,
+        a: `Every new store starts with a ${TRIAL_DAYS}-day (1 month) free trial with all tools included, no card needed. After that, plans are ${STARTER} a month (Starter) and ${PRO} a month (Pro), with 0% transaction fees. If you don't pick a plan when the trial ends, your store pauses (nothing is deleted) until you do.`,
+      };
+    }
+    if (item.q === "How is Pickstall different from Stan Store?") {
+      return {
+        q: item.q,
+        a: `Same kind of creator store, at a lower price. ${STAN.name}'s plans are ${price(STAN.creatorCents)} and ${price(STAN.creatorProCents)} a month; ours are ${STARTER} and ${PRO}, starting with a ${TRIAL_DAYS}-day free trial. Storefront, digital products, courses, coaching calls, discount codes, order bumps, abandoned cart recovery, upsells, email marketing and affiliate tracking are live today. Memberships and custom domains are on the way and marked Coming soon.`,
+      };
+    }
+    return item;
+  });
+}
+
 export type CompareRow = {
   feature: string;
   /** Which Stan Store plan includes it. */

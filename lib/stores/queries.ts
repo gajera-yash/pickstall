@@ -1,7 +1,7 @@
 import "server-only";
 
 import { collections } from "@/lib/db/collections";
-import { storeCanTakePayments } from "@/lib/payments/seller-status";
+import { storeCanTakePayments, stripeInWrongMode } from "@/lib/payments/seller-status";
 import { isDuplicateKeyError } from "@/lib/db/mongo";
 import { storeAccess, type StoreAccess } from "@/lib/plans/access";
 import type { PageDesignInput, SocialLink, StoreProfileInput } from "@/lib/stores/schemas";
@@ -26,7 +26,7 @@ export type CreatorStore = {
   theme: { preset: PageDesignInput["themePreset"]; accent: string; custom?: StoreDesign | null };
   stripeChargesEnabled: boolean;
   /** Connected Stripe account details (D-053), for Settings > Payments. Never sent to buyers. */
-  stripe: { connected: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean };
+  stripe: { connected: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean; /** Connected in the other mode than our key (D-142). */ wrongMode: boolean };
   /**
    * True when buyers can pay this store with the active provider (PayPal by default, D-118). Use this,
    * not `stripeChargesEnabled`, for setup, publishing and checkout.
@@ -60,6 +60,7 @@ export async function findStoreByOwner(ownerId: string): Promise<CreatorStore | 
     stripeChargesEnabled: doc.stripeChargesEnabled,
     stripe: {
       connected: doc.stripeAccountId !== null,
+      wrongMode: stripeInWrongMode(doc),
       // Stores connected before D-053 only have `stripeChargesEnabled`.
       payoutsEnabled: doc.stripePayoutsEnabled ?? doc.stripeChargesEnabled,
       detailsSubmitted: doc.stripeDetailsSubmitted ?? doc.stripeChargesEnabled,

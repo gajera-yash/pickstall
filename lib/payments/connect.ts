@@ -2,7 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/lib/env.server";
 import { stripeClient, stripeConfigured } from "@/lib/payments/stripe";
-import { isOwnTestAccount, liveKey } from "@/lib/payments/test-account";
+import { isBlockedLiveSeller, isOwnTestAccount, liveKey } from "@/lib/payments/test-account";
 import type { AccountStatus } from "@/lib/payments/types";
 
 // Stripe Connect OAuth for Standard accounts (CLAUDE.md 7, D-053), checked against
@@ -49,8 +49,8 @@ export async function fetchAccountStatus(accountId: string): Promise<AccountStat
   return { chargesEnabled: Boolean(account.charges_enabled), payoutsEnabled: Boolean(account.payouts_enabled), detailsSubmitted: Boolean(account.details_submitted) };
 }
 
-/** Disconnects the account from our platform on Stripe's side. Our own test account was never connected through OAuth. */
+/** Disconnects the account from our platform on Stripe's side. Our own account was never connected through OAuth, whatever the key is now. */
 export async function deauthorizeAccount(accountId: string): Promise<void> {
-  if (isOwnTestAccount(accountId) || !serverEnv.STRIPE_CONNECT_CLIENT_ID) return;
+  if (isOwnTestAccount(accountId) || isBlockedLiveSeller(accountId) || !serverEnv.STRIPE_CONNECT_CLIENT_ID) return;
   await stripeClient().oauth.deauthorize({ client_id: serverEnv.STRIPE_CONNECT_CLIENT_ID, stripe_user_id: accountId });
 }

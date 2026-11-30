@@ -39,7 +39,7 @@ Use a private window for the buyer. Tick each line; if one fails, note what you 
 ## D. Go live with real money (founder)
 
 - [ ] **Before the first live key (D-141):** the version that saves test or live on each order is deployed.
-- [ ] **Before a live Stripe key:** remove `STRIPE_PLATFORM_ACCOUNT_ID` from Vercel, and ask creators who used the test Stripe account to connect their own (D-141).
+- [ ] **Before a live Stripe key:** the D-142 safety fix is deployed. Keep `STRIPE_PLATFORM_ACCOUNT_ID` set: the live checks use it to refuse our own account. Ask creators connected in test mode to connect their live Stripe account (Settings > Payments shows "Connect Stripe again"); until then they cannot sell through Stripe.
 - [ ] PayPal live approval for your Business account.
 - [ ] A **live** PayPal app: set `PAYPAL_MODE=live`, its Client ID, Secret and a new live webhook id. Creators must connect a Live app again.
 - [ ] One real $5 purchase and its refund, end to end.

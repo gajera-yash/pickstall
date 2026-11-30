@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { extendTrial, grantFounding, setBroadcastsBlocked, setStoreSuspended, unpublishProductAsAdmin } from "@/lib/admin/mutations";
 import { recordAudit } from "@/lib/audit/log";
 import { logger } from "@/lib/logger";
+import { invalidateFoundingSpots } from "@/lib/plans/founding";
 import { cleanText } from "@/lib/products/text";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
@@ -59,6 +60,7 @@ export async function runAdminAction(raw: unknown): Promise<Result<{ message: st
         storeId = data.storeId;
         message = `Founding until ${until.toISOString().slice(0, 10)}.`;
         await recordAudit({ actorId: admin.id, action: "admin.founding_granted", storeId, meta: { months: data.months, reason: data.reason }, ipHash });
+        await invalidateFoundingSpots();
         break;
       }
       case "suspend":

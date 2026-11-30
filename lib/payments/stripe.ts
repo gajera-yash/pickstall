@@ -4,7 +4,7 @@ import Stripe from "stripe";
 
 import { serverEnv } from "@/lib/env.server";
 import { logger } from "@/lib/logger";
-import { isOwnTestAccount, liveKey } from "@/lib/payments/test-account";
+import { isBlockedLiveSeller, isOwnTestAccount, liveKey } from "@/lib/payments/test-account";
 import type { CheckoutInput, PaymentEvent, PaymentProvider, RefundInput, WebhookEndpoint, WebhookOutcome } from "@/lib/payments/types";
 
 // Stripe adapter (CLAUDE.md 7, D-053): Standard connected accounts, Checkout Sessions as DIRECT
@@ -30,8 +30,13 @@ export function stripeClient(): Stripe {
   return cached;
 }
 
-/** Request options for acting on a creator's account. Our own test account takes plain requests (Stripe rejects "on behalf of" yourself). */
+/**
+ * Request options for acting on a creator's account. Our own test account takes plain requests
+ * (Stripe rejects "on behalf of" yourself). With a live key it throws for our own account, before
+ * anything reaches Stripe: creators' money never goes through us (CLAUDE.md 7, D-142).
+ */
 function onAccount(accountId: string): Stripe.RequestOptions {
+  if (isBlockedLiveSeller(accountId)) throw new Error("This Stripe account cannot take live payments for a store.");
   return isOwnTestAccount(accountId) ? {} : { stripeAccount: accountId };
 }
 
@@ -77,8 +82,9 @@ export function normalizeStripeEvent(event: Stripe.Event, endpoint: WebhookEndpo
   }
 
   // Which seller account the event belongs to. On the Connect endpoint Stripe names it; on the
-  // platform endpoint it is our own account, which only the test seller shortcut (D-034) sells from.
-  const account = endpoint === "connect" ? (event.account ?? null) : (serverEnv.STRIPE_PLATFORM_ACCOUNT_ID ?? null);
+  // platform endpoint it is our own account, which only the test seller shortcut (D-034) sells from,
+  // so in live mode that endpoint never carries a store's sale (D-142).
+  const account = endpoint === "connect" ? (event.account ?? null) : liveKey() ? null : (serverEnv.STRIPE_PLATFORM_ACCOUNT_ID ?? null);
   if (!account) return null;
 
   switch (event.type) {

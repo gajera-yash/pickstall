@@ -5,11 +5,13 @@ import { Suspense } from "react";
 import { AuthHeading, AuthShell } from "@/components/auth/auth-shell";
 import { LoginFormSkeleton } from "@/components/auth/login-form-skeleton";
 import { UsernameStep } from "@/components/auth/username-step";
+import { FoundingSignupNotice } from "@/components/landing/founding-meter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { requireUser } from "@/lib/auth/guards";
 import { DASHBOARD_PATH, USERNAME_PATH } from "@/lib/auth/post-login";
 import { getProfile } from "@/lib/auth/profiles";
 import { APP_NAME } from "@/lib/config";
+import { getFoundingStatus } from "@/lib/plans/founding";
 import { NEW_STORE_MESSAGES, type NewStoreBlock } from "@/lib/stores/new-store-messages";
 import { findStoreByOwner } from "@/lib/stores/queries";
 
@@ -29,7 +31,7 @@ export default function UsernamePage({ searchParams }: PageProps<"/signup/userna
 
 async function UsernameContent({ searchParams }: Pick<PageProps<"/signup/username">, "searchParams">) {
   const user = await requireUser(USERNAME_PATH);
-  const [store, profile] = await Promise.all([findStoreByOwner(user.id), getProfile(user.id)]);
+  const [store, profile, founding] = await Promise.all([findStoreByOwner(user.id), getProfile(user.id), getFoundingStatus()]);
   if (store) redirect(DASHBOARD_PATH);
 
   const params = await searchParams;
@@ -58,6 +60,7 @@ async function UsernameContent({ searchParams }: Pick<PageProps<"/signup/usernam
         <AuthHeading>One last step</AuthHeading>
         <p className="text-mute">Choose your username. This becomes your store link.</p>
       </div>
+      <FoundingSignupNotice founding={founding} />
       {blocked && (
         <Alert variant="warning">
           <AlertTitle>We couldn&apos;t open your store</AlertTitle>

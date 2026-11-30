@@ -54,7 +54,7 @@ Vercel > Settings > Environment Variables. Add them for **Production** (and Prev
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | `whsec_...` | From the Connect webhook endpoint (step 6). |
 | `STRIPE_PLATFORM_WEBHOOK_SECRET` | `whsec_...` | From the platform webhook endpoint (step 6). A different secret. |
 | `STRIPE_CONNECT_CLIENT_ID` | `ca_...` | Stripe > Connect settings. |
-| `STRIPE_PLATFORM_ACCOUNT_ID` | `acct_...` | Optional, test mode only (D-034 shortcut). |
+| `STRIPE_PLATFORM_ACCOUNT_ID` | `acct_...` | Our own Stripe account id. With a test key it turns on the D-034 shortcut; with a live key it is the account that sales must never use, so keep it set (D-142). |
 | `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY`, `BUNNY_STREAM_READONLY_KEY` | from Bunny Stream | Course video upload and signed playback (D-055). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` | from Google Cloud | Optional. Leave out to hide the Google button. |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | from Sentry > Project > Client Keys | Optional but recommended: error monitoring (D-075). Same DSN in both. Leave out to turn it off. |

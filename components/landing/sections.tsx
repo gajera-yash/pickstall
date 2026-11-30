@@ -1,25 +1,32 @@
 import { HelpCircle, MessageCircleHeart, Plus, Quote } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { ClaimLink } from "@/components/landing/claim-link";
-import { CARD_FEES_NOTE, FAQ, LANDING_NAV, STAN } from "@/components/landing/content";
+import { CARD_FEES_NOTE, FAQ, LANDING_NAV, STAN, faqFor } from "@/components/landing/content";
 import { FoundingCoupon } from "@/components/landing/founding-coupon";
 import { Container, SectionHeading } from "@/components/landing/ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { APP_NAME, SUPPORT_EMAIL } from "@/lib/config";
+import { APP_NAME, FOUNDING_MONTHS, SUPPORT_EMAIL } from "@/lib/config";
 import { LEGAL_PAGES } from "@/lib/legal";
+import { getFoundingStatus } from "@/lib/plans/founding";
 
 // The closing sections of the marketing landing (D-039): founding creators (in place of
-// testimonials, which we will only show once they are real), FAQ, the final CTA and the footer.
+// testimonials, which we will only show once they are real; automatically hidden once all
+// founding spots are taken), FAQ, the final CTA and the footer.
 
-export function Founders() {
+async function FoundersLive() {
+  const founding = await getFoundingStatus();
+  if (!founding.isOpen) return null;
+  const muted = founding.remaining === 1 ? "Final spot left." : `Only ${founding.remaining} of ${founding.total} spots left.`;
+
   return (
     <section id="founders" aria-labelledby="founders-title" className="scroll-mt-20 bg-blue-soft py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col gap-8">
-          <SectionHeading id="founders-title" eyebrow="Founding creators" icon={MessageCircleHeart} title="Be one of the first ten." muted="Your story goes here.">
-            We are opening {APP_NAME} to 10 founding creators first. You get it free for 6 months and help shape what we build.
+          <SectionHeading id="founders-title" eyebrow="Founding creators" icon={MessageCircleHeart} title="Be one of the first ten." muted={muted}>
+            We are opening {APP_NAME} to {founding.total} founding creators first. You get {FOUNDING_MONTHS} months free and help shape what we build.
           </SectionHeading>
           <figure className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6">
             <Quote aria-hidden="true" className="size-6 text-blue" />
@@ -33,10 +40,41 @@ export function Founders() {
             We don&apos;t publish made-up reviews. Quotes from founding creators will appear here once they have sold with {APP_NAME}.
           </p>
         </div>
-        <FoundingCoupon />
+        <FoundingCoupon founding={founding} />
       </Container>
     </section>
   );
+}
+
+export function Founders() {
+  return (
+    <Suspense fallback={null}>
+      <FoundersLive />
+    </Suspense>
+  );
+}
+
+function FaqAccordion({ items }: { items: readonly { q: string; a: string }[] }) {
+  return (
+    <Accordion type="multiple" className="border-t border-line">
+      {items.map((item) => (
+        <AccordionItem key={item.q} value={item.q} className="last:border-b">
+          <AccordionTrigger
+            className="min-h-16 py-4 font-display text-h4 font-normal hover:text-blue"
+            icon={<Plus aria-hidden="true" className="size-5 shrink-0 text-mute transition-transform duration-(--dur-base) ease-(--ease-out) group-data-[state=open]/accordion-trigger:rotate-45" />}
+          >
+            {item.q}
+          </AccordionTrigger>
+          <AccordionContent className="pr-8 pb-6 text-base text-mute text-pretty">{item.a}</AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
+}
+
+async function FaqLive() {
+  const founding = await getFoundingStatus();
+  return <FaqAccordion items={faqFor(founding.isOpen)} />;
 }
 
 export function Faq() {
@@ -52,19 +90,9 @@ export function Faq() {
             </a>
           </p>
         </div>
-        <Accordion type="multiple" className="border-t border-line">
-          {FAQ.map((item) => (
-            <AccordionItem key={item.q} value={item.q} className="last:border-b">
-              <AccordionTrigger
-                className="min-h-16 py-4 font-display text-h4 font-normal hover:text-blue"
-                icon={<Plus aria-hidden="true" className="size-5 shrink-0 text-mute transition-transform duration-(--dur-base) ease-(--ease-out) group-data-[state=open]/accordion-trigger:rotate-45" />}
-              >
-                {item.q}
-              </AccordionTrigger>
-              <AccordionContent className="pr-8 pb-6 text-base text-mute text-pretty">{item.a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        <Suspense fallback={<FaqAccordion items={FAQ} />}>
+          <FaqLive />
+        </Suspense>
       </Container>
     </section>
   );

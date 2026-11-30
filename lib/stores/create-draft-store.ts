@@ -4,12 +4,13 @@ import { randomUUID } from "node:crypto";
 
 import { deletedAccountKey } from "@/lib/account/deleted-key";
 import { canonicalEmail } from "@/lib/auth/email-rules";
-import { DEFAULT_CURRENCY } from "@/lib/config";
+import { DEFAULT_CURRENCY, FOUNDING_SPOTS } from "@/lib/config";
 import { collections } from "@/lib/db/collections";
 import { isDuplicateKeyError } from "@/lib/db/mongo";
 import { logger } from "@/lib/logger";
 import type { StoreAcquisition } from "@/lib/marketing/acquisition";
-import { trialEndFrom } from "@/lib/plans/access";
+import { foundingEndFrom, trialEndFrom } from "@/lib/plans/access";
+import { countFoundingStores, invalidateFoundingSpots } from "@/lib/plans/founding";
 import { storeNameFromUsername } from "@/lib/stores/store-name";
 import { DEFAULT_THEME } from "@/lib/themes";
 
@@ -27,15 +28,18 @@ export async function createDraftStore(ownerId: string, username: string, ownerE
   const ownerEmailKey = canonicalEmail(ownerEmail);
   try {
     const { stores, deletedAccounts } = await collections();
-    // The same person had a store before and deleted it: no second free trial (D-074).
+    // The same person had a store before and deleted it: no second free trial or founding spot (D-074).
     const returning = ownerEmailKey ? (await deletedAccounts.findOne({ _id: deletedAccountKey(ownerEmailKey) }, { projection: { _id: 1 } })) !== null : false;
+    const isFounding = !returning && (await countFoundingStores()) < FOUNDING_SPOTS;
+    const foundingEndsAt = isFounding ? foundingEndFrom(now) : null;
     await stores.insertOne({
       _id: randomUUID(),
       ownerId,
       ...(ownerEmailKey ? { ownerEmailKey } : {}),
-      // Every new store starts with the free trial (D-072).
-      planTier: "trial",
-      trialEndsAt: returning ? now : trialEndFrom(now),
+      // First FOUNDING_SPOTS creators receive 6 months free; afterwards everyone gets a 1-month trial.
+      planTier: isFounding ? "founding" : "trial",
+      trialEndsAt: returning ? now : foundingEndsAt ?? trialEndFrom(now),
+      ...(foundingEndsAt ? { foundingEndsAt } : {}),
       slug: username,
       name: storeNameFromUsername(username),
       bio: null,
@@ -50,6 +54,7 @@ export async function createDraftStore(ownerId: string, username: string, ownerE
       createdAt: now,
       updatedAt: now,
     });
+    if (isFounding) await invalidateFoundingSpots();
     return "created";
   } catch (error) {
     if (isDuplicateKeyError(error, "ownerId")) return "has_store";

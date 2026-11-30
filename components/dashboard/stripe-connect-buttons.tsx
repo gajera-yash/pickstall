@@ -15,12 +15,15 @@ import { connectStripeTestAccount, disconnectStripe, startStripeConnect } from "
  */
 export function StripeConnectButtons({
   connected,
+  reconnect = false,
   connectAvailable,
   testAvailable,
   returnTo,
   continueHref,
 }: {
   connected: boolean;
+  /** Connected in the wrong mode (D-142): offers to connect again, which replaces the old account. */
+  reconnect?: boolean;
   connectAvailable: boolean;
   testAvailable: boolean;
   /** Where Stripe sends the creator back to. */
@@ -74,10 +77,18 @@ export function StripeConnectButtons({
   if (connected) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <Button type="button" variant="secondary" onClick={() => setConfirming(true)} disabled={pending}>
-          <Unplug aria-hidden="true" className="size-4" />
-          Disconnect
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {reconnect && connectAvailable && (
+            <Button type="button" onClick={connect} disabled={pending}>
+              <CreditCard aria-hidden="true" className="size-5" />
+              Connect Stripe again
+            </Button>
+          )}
+          <Button type="button" variant="secondary" onClick={() => setConfirming(true)} disabled={pending}>
+            <Unplug aria-hidden="true" className="size-4" />
+            Disconnect
+          </Button>
+        </div>
         {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
         <Dialog open={confirming} onOpenChange={(open) => !pending && setConfirming(open)}>
           <DialogContent>

@@ -1,12 +1,14 @@
 import { ArrowRight, Check, Scale, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { COMPARE_ROWS, PICKSTALL_EXTRAS, STAN, type CompareRow } from "@/components/landing/content";
 import { Eyebrow } from "@/components/landing/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { APP_NAME, PLANNED_PRICE_CENTS } from "@/lib/config";
+import { APP_NAME, FOUNDING_MONTHS, PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
 import { formatWholeDollars, priceShare, yearlySavingsCents } from "@/lib/landing/demo";
+import { getFoundingStatus } from "@/lib/plans/founding";
 
 // "Pickstall vs Stan Store" (D-040): prices side by side, then a feature table that says
 // plainly what is live on Pickstall today and what is coming. Stan's facts come from STAN only.
@@ -61,6 +63,16 @@ function StatusCell({ row }: { row: CompareRow }) {
   );
 }
 
+async function CompareOfferSentence() {
+  const founding = await getFoundingStatus();
+  if (!founding.isOpen) return <>Start with a {TRIAL_DAYS}-day free trial, no card needed.</>;
+  return (
+    <>
+      Founding creators pay nothing for the first {FOUNDING_MONTHS} months ({founding.remaining} of {founding.total} spots left).
+    </>
+  );
+}
+
 export function CompareStan() {
   const proSavings = money(yearlySavingsCents(STAN.creatorProCents, PLANNED_PRICE_CENTS.pro));
   return (
@@ -74,8 +86,11 @@ export function CompareStan() {
             {STAN.name}&apos;s Pro toolkit at {money(PLANNED_PRICE_CENTS.pro)} a month instead of {money(STAN.creatorProCents)}.
           </h2>
           <p className="text-body-l text-mute text-pretty">
-            The same kind of creator store for less: up to {proSavings} a year back in your pocket. Founding creators pay nothing for the first 6 months. Below
-            is exactly what is live today and what is on the way.
+            The same kind of creator store for less: up to {proSavings} a year back in your pocket.{" "}
+            <Suspense fallback={<>Start with a {TRIAL_DAYS}-day free trial, no card needed.</>}>
+              <CompareOfferSentence />
+            </Suspense>{" "}
+            Below is exactly what is live today and what is on the way.
           </p>
         </div>
 

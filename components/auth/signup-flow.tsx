@@ -13,6 +13,7 @@ import { TermsCheckbox } from "@/components/auth/terms-checkbox";
 import { useResendCooldown } from "@/components/auth/use-resend-cooldown";
 import { UsernameField } from "@/components/auth/username-field";
 import { WizardProgress } from "@/components/auth/wizard-progress";
+import { FoundingSignupNotice } from "@/components/landing/founding-meter";
 import { SignupSourceFields } from "@/components/marketing/signup-source";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { FormField, describedBy } from "@/components/ui/form-field";
 import { IconInput } from "@/components/ui/icon-input";
 import { startSignup, type SignupState } from "@/lib/auth/actions";
 import { OTP_LENGTH } from "@/lib/config";
+import type { FoundingStatus } from "@/lib/plans/access";
 import type { SignupStep } from "@/lib/signup-steps";
 
 const linkClass = "text-blue underline underline-offset-4 hover:text-blue-hover";
@@ -31,7 +33,15 @@ type FieldName = "username" | "fullName" | "email" | "acceptTerms";
  * gets a draft store and goes straight to /dashboard. Fields are controlled so an error never clears what was typed.
  */
 /** `googleNext` is where Google sends a returning user; null hides the Google button. */
-export function SignupFlow({ googleNext, initialUsername = "" }: { googleNext: string | null; initialUsername?: string }) {
+export function SignupFlow({
+  googleNext,
+  initialUsername = "",
+  founding,
+}: {
+  googleNext: string | null;
+  initialUsername?: string;
+  founding?: FoundingStatus;
+}) {
   const [state, action, pending] = useActionState<SignupState, FormData>(startSignup, null);
   const cooldown = useResendCooldown();
 
@@ -75,6 +85,8 @@ export function SignupFlow({ googleNext, initialUsername = "" }: { googleNext: s
           <p className="-mt-3 text-center text-mute">
             Claim your link and start selling. We&apos;ll email you a {OTP_LENGTH}-digit code, no password.
           </p>
+
+          {founding && <FoundingSignupNotice founding={founding} />}
 
           {formError && (
             <Alert variant="error">

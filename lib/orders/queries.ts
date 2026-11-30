@@ -21,7 +21,7 @@ const SLUG = /^[a-z0-9-]{3,30}$/;
 const PRODUCT_SLUG = /^[a-z0-9-]{1,60}$/;
 
 export type CheckoutContext = {
-  store: Pick<StoreDoc, "_id" | "slug" | "name" | "theme" | "currency" | "stripeAccountId" | "stripeChargesEnabled" | "paypal" | "bio" | "avatarUrl" | "socialLinks" | "link">;
+  store: Pick<StoreDoc, "_id" | "slug" | "name" | "theme" | "currency" | "stripeAccountId" | "stripeChargesEnabled" | "stripeLivemode" | "paypal" | "bio" | "avatarUrl" | "socialLinks" | "link">;
   /** False while the store is paused after its free trial (D-072): no new orders, free ones included. */
   open: boolean;
   /** Pixel IDs for the checkout and thank-you pages (D-097), or null. */
@@ -57,6 +57,8 @@ const STORE_FIELDS = {
   currency: 1,
   stripeAccountId: 1,
   stripeChargesEnabled: 1,
+  // Without this, every live connection would look like a test one (storeCanTakeStripe).
+  stripeLivemode: 1,
   // Only whether a PayPal app is connected and its mode (D-118); the credentials stay in lib/stores/paypal.ts.
   "paypal.mode": 1,
   planTier: 1, suspendedAt: 1,

@@ -6,6 +6,7 @@ import { SignupSource } from "@/components/marketing/signup-source";
 import { DASHBOARD_PATH } from "@/lib/auth/post-login";
 import { APP_NAME } from "@/lib/config";
 import { publicEnv } from "@/lib/env";
+import { getFoundingStatus } from "@/lib/plans/founding";
 import { normalizeSlugInput } from "@/lib/slug";
 
 export const metadata: Metadata = { title: `Create your account | ${APP_NAME}` };
@@ -24,7 +25,7 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
 }
 
 async function PrefilledSignup({ searchParams, googleNext }: Pick<PageProps<"/signup">, "searchParams"> & { googleNext: string | null }) {
-  const { username } = await searchParams;
+  const [{ username }, founding] = await Promise.all([searchParams, getFoundingStatus()]);
   const initialUsername = typeof username === "string" ? normalizeSlugInput(username) : "";
-  return <SignupFlow googleNext={googleNext} initialUsername={initialUsername} />;
+  return <SignupFlow googleNext={googleNext} initialUsername={initialUsername} founding={founding} />;
 }
