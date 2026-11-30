@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,6 +7,8 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { ProductImport } from "@/components/dashboard/product-import";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadSetupGate, requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
+
+export const metadata: Metadata = { title: "Import products" };
 
 // Products > Import (PRD 9): from Gumroad or a CSV (Stan Store), as drafts.
 export default function ProductImportPage() {

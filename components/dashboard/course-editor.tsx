@@ -1,5 +1,6 @@
 "use client";
 
+import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { CertificateSection } from "@/components/dashboard/certificate-section";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, Check, CheckCircle2, Circle, Clock, CreditCard, Eye, FileText, ImageIcon, Infinity as InfinityIcon, ListTree, Plus, Rocket, Tag, Trash2, Undo2, X } from "lucide-react";
 import Link from "next/link";
@@ -203,6 +204,7 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
     emailSubject: values.emailSubject,
     emailBody: values.emailBody,
   });
+  const { dirty, markSent } = useUnsavedPayload(payload, state);
 
   const priceCents = values.pricing === "free" ? 0 : parseMoneyToCents(values.price, currency);
   const salePriceCents = values.pricing === "paid" && values.discountOn ? parseMoneyToCents(values.salePrice, currency) : null;
@@ -255,10 +257,12 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        markSent();
         startSave(() => action(data));
       }}
     >
       <input type="hidden" name="payload" value={payload} />
+      <UnsavedChangesGuard when={dirty} />
 
       <div className="flex flex-col gap-4">
         <Link href={fromSetup ? "/dashboard/setup?step=first-product" : "/dashboard/products"} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-mute hover:text-ink">

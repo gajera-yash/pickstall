@@ -17,7 +17,7 @@ function firstMessage(input: DraftInput): string {
     case "stan":
       return `${hello} Quick question: are you still selling through Stan Store? I'm building Pickstall, a link-in-bio store for creators. The tools on Stan's ${COMPETITOR_FACTS.stanCreatorPro} plan, like email broadcasts and upsells, are in our ${PICKSTALL_FACTS.pro} plan, and you can change your checkout, buttons and theme. ${OFFER} Want a quick look?`;
     case "gumroad":
-      return `${hello} Are you still selling on Gumroad? I'm building Pickstall, a link-in-bio store with 0% transaction fees: you pay only PayPal's normal processing fee, not ${COMPETITOR_FACTS.gumroadFee}. ${OFFER} Want a quick look?`;
+      return `${hello} Are you still selling on Gumroad? I'm building Pickstall, a link-in-bio store with 0% transaction fees: you pay only the normal PayPal or Stripe processing fee, not ${COMPETITOR_FACTS.gumroadFee}. ${OFFER} Want a quick look?`;
     case "linktree":
     case "beacons":
     case "koji":

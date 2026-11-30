@@ -33,7 +33,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     rows: [
       { topic: "Monthly plans", pickstall: `Starter ${usd(PRICES.starter)}, Pro ${usd(PRICES.pro)}`, other: `Creator ${usd(STAN.creatorCents / 100)}, Creator Pro ${usd(STAN.creatorProCents / 100)}` },
       { topic: "Free period", pickstall: `${TRIAL_DAYS}-day free trial with Pro features, no card`, other: "Not stated on the pages we checked" },
-      { topic: "Platform fee on sales", pickstall: "0% (PayPal processing fees apply)", other: "Not stated on the pages we checked" },
+      { topic: "Platform fee on sales", pickstall: "0% (PayPal or Stripe processing fees apply)", other: "Not stated on the pages we checked" },
       { topic: "Digital products and courses", pickstall: "Yes, on every plan", other: "Yes (Creator plan)" },
       { topic: "Coaching calls with booking", pickstall: "Yes (Pro)", other: "Yes (Creator plan)" },
       { topic: "Coupons, order bumps & cart recovery", pickstall: "Yes, on every plan", other: "Creator Pro" },
@@ -56,7 +56,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     lead: `Gumroad charges no monthly fee but takes 10% + $0.50 of every direct sale (30% through its Discover marketplace). ${APP_NAME} is a fixed monthly plan from ${usd(PRICES.starter)} with 0% transaction fees, so the more you sell, the more you keep.`,
     rows: [
       { topic: "Pricing model", pickstall: `Monthly plan: ${usd(PRICES.starter)} or ${usd(PRICES.pro)}`, other: "No monthly fee" },
-      { topic: "Fee on each sale", pickstall: "0% (PayPal processing fees apply)", other: "10% + $0.50 on direct sales, 30% via Discover" },
+      { topic: "Fee on each sale", pickstall: "0% (PayPal or Stripe processing fees apply)", other: "10% + $0.50 on direct sales, 30% via Discover" },
       { topic: "Sales tax and VAT", pickstall: "You handle it (you are the seller of record)", other: "Gumroad is the merchant of record and handles it" },
       { topic: "Digital products and courses", pickstall: "Yes", other: "Yes" },
       { topic: "Coaching calls with booking", pickstall: "Yes (Pro)", other: "Not stated on the page we checked" },
@@ -66,7 +66,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     whyPickstall: [
       `On $1,000 of monthly sales, a 10% fee is over $100; ${APP_NAME} Starter is ${usd(PRICES.starter)}.`,
       "A storefront made for your bio link, with coaching calls, upsells and email tools built in.",
-      "Money goes straight to your own PayPal account.",
+      "Money goes straight to your own PayPal or Stripe account.",
     ],
     whenOther: ["You sell only a little each month: no monthly fee can cost less.", "You want the platform to handle sales tax and VAT for you as merchant of record.", "You want buyers to find you through a marketplace (Gumroad Discover)."],
   },
@@ -79,13 +79,13 @@ export const COMPARE_PAGES: ComparePage[] = [
     rows: [
       { topic: "Main purpose", pickstall: "A store that sells from your bio link", other: "A page of links (with commerce on Premium)" },
       { topic: "Plans", pickstall: `Starter ${usd(PRICES.starter)}, Pro ${usd(PRICES.pro)} a month`, other: "Free, Starter, Pro, Premium (prices vary by region)" },
-      { topic: "Platform fee on sales", pickstall: "0% (PayPal processing fees apply)", other: "Not stated on the page we checked" },
+      { topic: "Platform fee on sales", pickstall: "0% (PayPal or Stripe processing fees apply)", other: "Not stated on the page we checked" },
       { topic: "Courses with video, quizzes and certificates", pickstall: "Yes", other: "Not stated on the page we checked" },
       { topic: "Coaching calls with booking", pickstall: "Yes (Pro)", other: "Not stated on the page we checked" },
       { topic: "Email list, broadcasts and automations", pickstall: "Yes", other: "Marketing integrations (Premium)" },
     ],
     source: { label: "Linktree pricing page", url: "https://linktr.ee/s/pricing", checkedOn: "November 26, 2026" },
-    whyPickstall: ["Selling is the point: products, checkout, delivery and a buyer library on every plan.", "Courses, coaching calls, coupons, upsells and email tools in one place.", "0% transaction fees; buyers pay into your own PayPal account."],
+    whyPickstall: ["Selling is the point: products, checkout, delivery and a buyer library on every plan.", "Courses, coaching calls, coupons, upsells and email tools in one place.", "0% transaction fees; buyers pay into your own PayPal or Stripe account."],
     whenOther: ["You mainly need a free page of links and don't sell yet: Linktree has a free plan.", "You already sell elsewhere and only want to point to those links."],
   },
 ];
@@ -98,7 +98,7 @@ export const USE_CASE_PAGES: UseCasePage[] = [
     who: "Coaches and consultants",
     title: `${APP_NAME} for coaches`,
     description: `Sell 1:1 coaching calls, guides and programs from your bio link with ${APP_NAME}: booking, payments and reminders in one place, 0% transaction fees.`,
-    lead: `Coaches use ${APP_NAME} to sell 1:1 calls and digital programs from one link. Clients pick a time, pay, and get a calendar invite and reminders; you keep 100% of the price, minus PayPal's fees.`,
+    lead: `Coaches use ${APP_NAME} to sell 1:1 calls and digital programs from one link. Clients pick a time, pay, and get a calendar invite and reminders; you keep 100% of the price, minus PayPal or Stripe fees.`,
     sells: ["1:1 coaching calls with a booking calendar", "Workbooks, guides and templates", "Online programs as courses with video", "A free guide that grows your email list"],
     tools: ["Call reminders 24 hours and 1 hour before", "Checkout questions (up to 5) to prepare each session", "Upsell a program after a call", "Review requests after a purchase"],
   },

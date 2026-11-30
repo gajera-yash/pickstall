@@ -39,6 +39,12 @@ describe("writing notifications", () => {
     expect(db.notifications.insertOne).toHaveBeenCalledWith(expect.objectContaining({ title: "New sign-up", body: "Maya got UI course", test: true }));
   });
 
+  it("calls an order made free by a coupon an order, not a sign-up", async () => {
+    db.orders.findOne.mockResolvedValue({ ...order, totalCents: 0, provider: "free", coupon: { code: "QABIG50" } });
+    await notifyOrderPaid("o1");
+    expect(db.notifications.insertOne).toHaveBeenCalledWith(expect.objectContaining({ title: "New order: $0.00 (coupon QABIG50)", body: "Maya bought UI course" }));
+  });
+
   it("keys a refund by its amount, so a partial and a full refund are two notifications", async () => {
     await notifyRefund("o1", 500, false);
     await notifyRefund("o1", 4900, true);

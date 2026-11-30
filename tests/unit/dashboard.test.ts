@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildChecklist, currentStep, type ChecklistInput } from "@/lib/dashboard/checklist";
-import { dayPart, firstName } from "@/lib/dashboard/greeting";
+import { firstName } from "@/lib/dashboard/greeting";
 import { DASHBOARD_SECTIONS, SETTINGS_SECTIONS, breadcrumbFor, isSectionActive, isSettingsSectionActive } from "@/lib/dashboard/nav";
 
 const fresh: ChecklistInput = { bio: null, avatarUrl: null, chargesEnabled: false, isPublished: false, productCount: 0, paymentsAvailable: true };
@@ -138,18 +138,5 @@ describe("firstName", () => {
     [null, null],
   ])("%s -> %s", (input, expected) => {
     expect(firstName(input)).toBe(expected);
-  });
-});
-
-describe("dayPart", () => {
-  it.each([
-    [5, "morning"],
-    [11, "morning"],
-    [12, "afternoon"],
-    [16, "afternoon"],
-    [17, "evening"],
-    [2, "evening"],
-  ] as const)("hour %i is %s", (hour, part) => {
-    expect(dayPart(hour)).toBe(part);
   });
 });

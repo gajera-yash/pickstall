@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders } from "@/lib/payments/mode";
 import { collections, type ProductDoc } from "@/lib/db/collections";
 import { can, storeAccess } from "@/lib/plans/access";
 import { UPSELL_TYPES, upsellWindowOpen, type OfferKind, type UpsellInput } from "@/lib/upsells/rules";
@@ -97,7 +98,7 @@ export async function funnelStats(storeId: string, currency: string, days: numbe
   const { orders, products } = await collections();
   const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
   const net = { $max: [0, { $subtract: ["$totalCents", { $ifNull: ["$amountRefundedCents", 0] }] }] };
-  const paid = { storeId, status: "paid" as const, currency, paidAt: { $gte: since } };
+  const paid = { storeId, status: "paid" as const, currency, paidAt: { $gte: since }, ...countedOrders() };
 
   const [withOffers, mains, offers] = await Promise.all([
     products.find({ storeId, ...NOT_DELETED, $or: [{ upsell: { $type: "object" } }, { downsell: { $type: "object" } }] }, { projection: { title: 1 } }).toArray(),

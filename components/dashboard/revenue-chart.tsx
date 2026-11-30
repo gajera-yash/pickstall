@@ -1,4 +1,8 @@
+import { formatDay } from "@/components/dashboard/orders-ui";
 import { formatMoney } from "@/lib/products/money";
+
+/** "2026-10-28" (a UTC day) in the dashboard's date format. */
+const dayLabel = (day: string | undefined) => (day ? formatDay(new Date(`${day}T00:00:00Z`)) : "");
 
 /**
  * Revenue per day as bars (server-rendered SVG, no chart library). A data table sits under it for
@@ -22,8 +26,8 @@ export function RevenueChart({ days, revenueCents, currency }: { days: string[];
         })}
       </svg>
       <div className="flex justify-between text-xs text-mute">
-        <span>{days[0]}</span>
-        <span>{days.at(-1)}</span>
+        <span>{dayLabel(days[0])}</span>
+        <span>{dayLabel(days.at(-1))}</span>
       </div>
       <figcaption className="sr-only">
         <table>
@@ -37,7 +41,7 @@ export function RevenueChart({ days, revenueCents, currency }: { days: string[];
           <tbody>
             {days.map((day, index) => (
               <tr key={day}>
-                <td>{day}</td>
+                <td>{dayLabel(day)}</td>
                 <td>{formatMoney(revenueCents[index] ?? 0, currency)}</td>
               </tr>
             ))}

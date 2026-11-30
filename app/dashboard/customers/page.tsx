@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Download, ReceiptText, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,6 +15,8 @@ import { findCustomerDetail, listCustomers, type CustomerRow } from "@/lib/order
 import { encodeCustomerCursor, parseCustomerParams, withQuery, type CustomerParams } from "@/lib/orders/params";
 import { formatMoney } from "@/lib/products/money";
 import { listProducts } from "@/lib/products/queries";
+
+export const metadata: Metadata = { title: "Customers" };
 
 // Customers (PRD F12): people with at least one paid order, as a table (cards on phones) with
 // search, a product filter, "Load more" and CSV export. A row opens the customer in a drawer with
@@ -224,7 +227,7 @@ async function CustomerDrawer({ storeId, orderId, closeHref }: { storeId: string
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{formatMoney(order.totalCents, order.currency)}</span>
               </div>
-              {order.provider === "mock" && <OrderBadges status="paid" provider={order.provider} />}
+              {order.test && <OrderBadges status="paid" test />}
               <div className="rounded-md bg-bg-subtle p-3">
                 <Answers answers={order.answers} />
               </div>

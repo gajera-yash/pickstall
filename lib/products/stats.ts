@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders } from "@/lib/payments/mode";
 import { collections } from "@/lib/db/collections";
 
 // Sales per product for the products table (D-103): paid orders and revenue, never the $0 order of
@@ -11,7 +12,7 @@ export async function salesByProduct(storeId: string): Promise<Map<string, Produ
   const { orders } = await collections();
   const rows = await orders
     .aggregate<{ _id: string; orders: number; revenueCents: number }>([
-      { $match: { storeId, status: "paid", bumpOf: { $in: [null] } } },
+      { $match: { storeId, status: "paid", bumpOf: { $in: [null] }, ...countedOrders() } },
       { $group: { _id: "$productId", orders: { $sum: 1 }, revenueCents: { $sum: "$totalCents" } } },
     ])
     .toArray();

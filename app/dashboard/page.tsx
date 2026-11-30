@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BarChart3, Link2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -20,13 +21,18 @@ import { requireCreator } from "@/lib/auth/guards";
 import { DASHBOARD_PATH } from "@/lib/auth/post-login";
 import { getProfile } from "@/lib/auth/profiles";
 import { incomeStats } from "@/lib/orders/creator-queries";
+import { lastSum } from "@/lib/orders/series";
+import { formatMoney } from "@/lib/products/money";
 import { ProductList } from "@/components/dashboard/product-list";
-import { SOCIAL_LINK_LABELS, storeLink } from "@/lib/config";
+import { APP_NAME, SOCIAL_LINK_LABELS, storeLink } from "@/lib/config";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { firstName } from "@/lib/dashboard/greeting";
 import { storePreviewData } from "@/lib/dashboard/store-preview";
 import type { SocialLink } from "@/lib/stores/schemas";
 import { displayValueFor } from "@/lib/stores/social-handles";
+
+// The layout's title template is for the pages below it, not for this one.
+export const metadata: Metadata = { title: `My Store | ${APP_NAME}` };
 
 // My Store home (D-029, D-076, reference docs/ui-reference/dashboard.webp): welcome card, last-30-days
 // KPIs and the Products / Links / Analytics tabs (Store design has its own page, D-125), with a live store preview and help on
@@ -80,7 +86,7 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
           productCount={productCount}
           products={products.length === 0 ? <ProductsEmpty /> : <ProductList products={products} currency={store.currency} storeSlug={store.slug} sales={sales} />}
           links={<LinksTab links={store.socialLinks} />}
-          analytics={<AnalyticsTab isPublished={store.isPublished} />}
+          analytics={<AnalyticsTab orders={lastSum(series.orders, 30)} revenue={formatMoney(lastSum(series.revenueCents, 30), store.currency)} failed={stats === null} />}
         />
       </div>
 
@@ -134,18 +140,27 @@ function LinksTab({ links }: { links: SocialLink[] }) {
   );
 }
 
-function AnalyticsTab({ isPublished }: { isPublished: boolean }) {
+/** Recorded sales. Store visits and clicks are not counted yet, so nothing here says "no visits". */
+function AnalyticsTab({ orders, revenue, failed }: { orders: number; revenue: string; failed: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-6 text-center">
+    <div className="flex flex-col items-center gap-3 py-6 text-center">
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-violet-soft text-violet">
         <BarChart3 className="size-7" />
       </span>
-      <h3 className="font-display text-h3">No visits yet</h3>
-      <p className="max-w-sm text-mute">
-        {isPublished
-          ? "Store views, clicks and sales show up here as soon as people visit your link."
-          : "Publish your store and share your link. Views, clicks and sales show up here."}
-      </p>
+      <h3 className="font-display text-h3">Sales in the last 30 days</h3>
+      {failed ? (
+        <p role="alert" className="text-sm text-danger">
+          Couldn&apos;t load your sales. Reload the page to try again.
+        </p>
+      ) : (
+        <p className="text-ink">
+          <span className="font-semibold tabular-nums">{orders.toLocaleString("en")}</span> {orders === 1 ? "order" : "orders"} (free included) · <span className="font-semibold tabular-nums">{revenue}</span>
+        </p>
+      )}
+      <p className="max-w-sm text-sm text-mute">Store visits and clicks aren&apos;t counted yet.</p>
+      <Button asChild variant="secondary" size="sm" className="h-10">
+        <Link href="/dashboard/analytics">See where sales come from</Link>
+      </Button>
     </div>
   );
 }

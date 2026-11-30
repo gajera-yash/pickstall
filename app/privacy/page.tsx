@@ -36,7 +36,7 @@ const sections: LegalSection[] = [
         <li><strong>Postal address (creators who send marketing emails):</strong> the address you enter in Email design. It is shown in the footer of your broadcasts, welcome emails, cart reminders and review requests, so everyone who gets one can see it, and Resend processes it to send them. It is not shown on your store page. If you delete your account, we remove it from your store and its broadcasts; emails already sent still show it.</li>
         <li><strong>How you found us:</strong> when you sign up, the campaign labels of the link you came from (for example a personal invite code or &ldquo;utm&rdquo; tags) or the name of the site that sent you, so we can see which of our outreach works. It is kept in your browser tab only until you sign up (no cookie), then saved with your store and seen only by the Pickstall team.</li>
         <li><strong>Creators we contact:</strong> if we reach out to you about Pickstall before you have an account, we keep what your public creator profile shows (name, handle, follower count, country, what you teach and the store tool you use) and notes on our conversation, seen only by the Pickstall team. To help write our first message we may send an AI service (currently Groq, in the United States) your first name, what you teach, the store tool you use, a follower range and your country; never your handle or our notes. Reply &ldquo;stop&rdquo; or email us and we delete it and do not contact you again; we keep only a one-way hash of your handle so you are not added back.</li>
-        <li><strong>Payments:</strong> handled by PayPal. We store PayPal order, payment and subscription ids and payment results, and a creator&apos;s PayPal app Client ID with its Secret encrypted, never card numbers.</li>
+        <li><strong>Payments:</strong> buyers&apos; payments are handled by PayPal or Stripe, whichever the creator connected, and creators&apos; plans are billed through PayPal. We store their checkout, payment and subscription ids and payment results, a creator&apos;s Stripe account id, and a creator&apos;s PayPal app Client ID with its Secret encrypted, never card numbers.</li>
         <li><strong>Orders:</strong> for each sale, the buyer&apos;s name, email, optional phone, checkout answers, the product, the amount and the status.</li>
         <li><strong>Technical:</strong> a hashed (not readable) form of your IP address and a random browser id, used only to stop abuse such as repeated sign-ups; a log of security-relevant actions on your account (sign-ins, store and plan changes, data downloads), which you can see in your account settings; error reports with secrets and personal details removed; cookies listed in our <LegalLink href="/cookies">Cookie Policy</LegalLink>.</li>
       </ul>
@@ -61,7 +61,8 @@ const sections: LegalSection[] = [
       <>
         <p>Only with service providers that help us run {APP_NAME}, under contracts that limit them to that purpose:</p>
         <ul>
-          <li>PayPal (payments and plan billing)</li>
+          <li>PayPal (buyers&apos; payments and plan billing)</li>
+          <li>Stripe (buyers&apos; payments, when the creator connected Stripe)</li>
           <li>Resend (sending emails such as sign-in codes and order emails)</li>
           <li>Bunny.net (storing and streaming course videos)</li>
           <li>Cloudflare R2 (storing product and lesson files)</li>

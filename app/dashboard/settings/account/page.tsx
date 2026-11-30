@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AccountData } from "@/components/account/account-data";
@@ -9,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { signOut } from "@/lib/auth/actions";
 import { requireCreator } from "@/lib/auth/guards";
 import { getProfile } from "@/lib/auth/profiles";
+
+export const metadata: Metadata = { title: "Account settings" };
 
 // Settings > Account (PRD F8, D-074, D-075): name, email, phone, sign out, recent activity and
 // "sign out other devices", download my data, delete account.

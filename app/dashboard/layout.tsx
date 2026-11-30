@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
@@ -16,7 +17,7 @@ import { getProfile } from "@/lib/auth/profiles";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { APP_NAME, storeLink } from "@/lib/config";
 
-export const metadata: Metadata = { title: `Dashboard | ${APP_NAME}`, robots: { index: false } };
+export const metadata: Metadata = { title: { default: `Dashboard | ${APP_NAME}`, template: `%s | ${APP_NAME}` }, robots: { index: false } };
 
 // App shell (D-029, reference docs/ui-reference/dashboard.webp): 256px white sidebar with the logo,
 // eight sections, the Pro card and the creator; a 64px top bar with search; content uses the full
@@ -81,8 +82,11 @@ async function displayNameFor() {
 async function TopBarWithData() {
   const { user, store, displayName } = await displayNameFor();
   const { unlocked } = await loadSetupGate(store);
+  // So the search hint shows the right key from the first paint.
+  const mac = /Mac|iPhone|iPad/.test((await headers()).get("user-agent") ?? "");
   return (
     <TopBar
+      mac={mac}
       displayName={displayName}
       email={user.email}
       storeUrl={`https://${storeLink(store.slug)}`}

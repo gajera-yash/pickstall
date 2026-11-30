@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { can } from "@/lib/plans/access";
 import { Suspense } from "react";
@@ -20,6 +21,8 @@ import { paymentsReady } from "@/lib/products/publish";
 import { findProduct, isUnnamedDraft } from "@/lib/products/queries";
 import { productIdInput } from "@/lib/products/schemas";
 import { bunnyConfig } from "@/lib/video/bunny";
+
+export const metadata: Metadata = { title: "Product" };
 
 // Product editor (R3), the course editor for a course (D-054) or the coaching editor (D-081). The product is looked up with the session owner's store id, so another
 // creator's product id shows the same 404 as one that does not exist.

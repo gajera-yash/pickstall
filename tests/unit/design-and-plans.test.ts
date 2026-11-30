@@ -22,7 +22,7 @@ describe("plan feature list (D-103)", () => {
     expect(row("Coaching calls with booking calendar").values).toEqual({ starter: false, pro: true });
     expect(row("Upsell and downsell after purchase").values).toEqual({ starter: false, pro: true });
     expect(row("Abandoned cart recovery emails").values).toEqual({ starter: true, pro: true });
-    expect(row("Meta, Google and TikTok ad pixels").values).toEqual({ starter: true, pro: true });
+    expect(row("Meta and Google ad pixels").values).toEqual({ starter: true, pro: true });
     expect(row("Automated welcome series & review requests").values).toEqual({ starter: false, pro: true });
     expect(row("Order bumps at checkout").values).toEqual({ starter: true, pro: true });
   });

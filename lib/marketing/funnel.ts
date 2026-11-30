@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders } from "@/lib/payments/mode";
 import { DIRECT_SOURCE } from "@/lib/analytics/attribution";
 import { collections } from "@/lib/db/collections";
 
@@ -86,7 +87,7 @@ export async function storeSteps(storesIn: StepStore[]): Promise<Map<string, Sto
   const ids = storesIn.map((store) => store._id);
   const [connectedEver, sold, planned] = await Promise.all([
     auditLogs.distinct("storeId", { action: "paypal.connected", storeId: { $in: ids } }),
-    orders.distinct("storeId", { storeId: { $in: ids }, status: { $in: ["paid", "refunded"] }, totalCents: { $gt: 0 }, provider: { $ne: "mock" }, bumpOf: { $in: [null] } }),
+    orders.distinct("storeId", { storeId: { $in: ids }, status: { $in: ["paid", "refunded"] }, totalCents: { $gt: 0 }, provider: { $ne: "mock" }, bumpOf: { $in: [null] }, ...countedOrders() }),
     planPayments.distinct("storeId", { storeId: { $in: ids }, amountCents: { $gt: 0 } }),
   ]);
   const connectedSet = new Set(connectedEver);

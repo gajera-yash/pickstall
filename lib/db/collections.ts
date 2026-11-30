@@ -388,6 +388,11 @@ export type OrderDoc = {
   status: "pending" | "paid" | "refunded" | "failed";
   /** Who takes the payment: PayPal (D-118), Stripe (dormant), the development-only mock, or none for a free product. */
   provider: "paypal" | "stripe" | "mock" | "free";
+  /**
+   * Paid with test keys (D-141), set when the checkout starts. Test orders stop counting in totals
+   * once payments are live. Missing on free orders and on orders from before D-141 (see isTestOrder).
+   */
+  testMode?: boolean;
   providerSessionId: string | null;
   /** The provider's payment id, saved when the order is paid; a refund event finds the order through it. */
   providerPaymentId?: string | null;
@@ -670,6 +675,8 @@ export type AffiliatePayoutDoc = {
   amountCents: number;
   currency: string;
   note: string | null;
+  /** Recorded while payments were in test mode (D-141): not counted once they are live. Missing: before D-141, test. */
+  testMode?: boolean;
   createdAt: Date;
 };
 

@@ -4,7 +4,7 @@ import { AUDIT_LABELS as LABELS } from "@/lib/audit/labels";
 import { listOwnAudit, type AuditEntry } from "@/lib/audit/log";
 
 
-const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const when = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 /** Only safe, short values are shown (the new link and the plan name); ids stay hidden. */
 function detail(entry: AuditEntry): string | null {

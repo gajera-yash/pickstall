@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowLeft, CalendarCheck, Download, Link2, Mail, PlayCircle, UsersRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,6 +13,8 @@ import { createCoachingAndEdit } from "@/lib/coaching/actions";
 import { createCourseAndEdit } from "@/lib/courses/actions";
 import { createLeadMagnetAndEdit, createProductAndEdit } from "@/lib/products/actions";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "New product" };
 
 type ProductType = { id: string; title: string; description: string; icon: LucideIcon; live: boolean; feature?: "coaching" };
 

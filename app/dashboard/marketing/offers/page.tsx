@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Check, Minus, ShoppingCart, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -11,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { listProducts } from "@/lib/products/queries";
+
+export const metadata: Metadata = { title: "Offers" };
 
 // Offers (D-129): what order bumps, upsells and downsells are, and which products have one. They
 // are set on each product (D-089, D-099, D-115); this page explains them and links to each editor.

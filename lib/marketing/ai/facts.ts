@@ -10,7 +10,7 @@ export const PICKSTALL_FACTS = {
   starter: dollars(PLANNED_PRICE_CENTS.starter),
   pro: dollars(PLANNED_PRICE_CENTS.pro),
   foundingOffer: "free for 6 months, and the founder sets up the store and moves the products over",
-  fees: "0% transaction fees from Pickstall; PayPal's normal processing fees still apply",
+  fees: "0% transaction fees from Pickstall; normal PayPal or Stripe processing fees still apply",
 } as const;
 
 export const COMPETITOR_FACTS = {

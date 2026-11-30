@@ -58,8 +58,9 @@ function TypeLabel({ type }: { type: CreatorProduct["type"] }) {
 export function ProductList({ products, currency, storeSlug, sales = new Map() }: { products: CreatorProduct[]; currency: string; storeSlug: string; sales?: Map<string, ProductSales> }) {
   return (
     <>
-      <div className="hidden md:block">
-        <Table>
+      <div className="@container hidden md:block">
+        {/* Tighter next to the store preview, so every column fits. */}
+        <Table className="@max-4xl:[&_td]:px-2 @max-4xl:[&_th]:px-2">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>Product</TableHead>
@@ -79,7 +80,7 @@ export function ProductList({ products, currency, storeSlug, sales = new Map() }
               const stat = sales.get(product._id);
               return (
                 <RemovableRow key={product._id} as="tr" className="relative border-b border-line transition-colors duration-(--dur-fast) hover:bg-bg-subtle">
-                  <TableCell className="max-w-80">
+                  <TableCell className="max-w-80 @max-4xl:max-w-36">
                     <span className="flex items-center gap-3">
                       <Cover product={product} className="size-11" />
                       <span className="flex min-w-0 flex-col gap-0.5">

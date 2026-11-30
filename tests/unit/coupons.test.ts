@@ -53,7 +53,7 @@ describe("couponProblem", () => {
 
 describe("creator coupon form", () => {
   const base = { code: " save20 ", kind: "percent", percentOff: "20", amountOff: "", productIds: null, maxRedemptions: "", oncePerEmail: false, expiresAt: "" };
-  const parse = (overrides: Record<string, unknown> = {}) => couponInputFor("usd").safeParse({ ...base, ...overrides });
+  const parse = (overrides: Record<string, unknown> = {}) => couponInputFor("usd", () => new Date("2026-11-30T12:00:00Z")).safeParse({ ...base, ...overrides });
 
   it("normalizes the code and reads the discount", () => {
     expect(normalizeCode(" diwali20 ")).toBe("DIWALI20");
@@ -70,6 +70,8 @@ describe("creator coupon form", () => {
     [{ kind: "amount", amountOff: "0" }, "amountOff"],
     [{ maxRedemptions: "0" }, "maxRedemptions"],
     [{ expiresAt: "someday" }, "expiresAt"],
+    [{ expiresAt: "2020-01-01T23:59:59.000Z" }, "expiresAt"],
+    [{ expiresAt: "2026-11-30T12:00:00.000Z" }, "expiresAt"],
     [{ productIds: ["not-a-uuid"] }, "productIds"],
   ])("rejects %o on %s", (overrides, field) => {
     const result = parse(overrides);

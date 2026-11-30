@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Download, Search, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -25,9 +26,11 @@ import { formatMoney } from "@/lib/products/money";
 import { listProducts } from "@/lib/products/queries";
 import { cn } from "@/lib/utils";
 
+export const metadata: Metadata = { title: "Orders" };
+
 // Orders (PRD F8): every order of the store with its status, newest first, as a table (cards on
 // phones) with status tabs, search, a product filter and CSV export. A row opens the order in a
-// drawer through `?order=`. Test orders from the development mock are labelled "Test". The store
+// drawer through `?order=`. Orders paid with test keys are labelled "Test" (D-141). The store
 // always comes from the session, never the URL.
 const LICENSE_STATUS = {
   active: "Valid. The verify API accepts it.",
@@ -129,6 +132,8 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
         </Button>
       )}
 
+      {/* A link whose order id is not even an id: say so, as for an unknown order. */}
+      {raw.order && !params.order && <OrderNotFound closeHref={closeHref} />}
       {params.order && (
         <Suspense
           key={params.order}
@@ -183,7 +188,7 @@ function OrdersTable({ orders, hrefFor }: { orders: OrderRow[]; hrefFor: (id: st
                   <span className="block truncate">{order.title}</span>
                 </TableCell>
                 <TableCell>
-                  <OrderBadges status={order.status} provider={order.provider} />
+                  <OrderBadges status={order.status} test={order.test} />
                 </TableCell>
                 <TableCell numeric className="font-semibold">
                   {formatMoney(order.totalCents, order.currency)}
@@ -205,7 +210,7 @@ function OrdersTable({ orders, hrefFor }: { orders: OrderRow[]; hrefFor: (id: st
               <span className="truncate text-sm text-mute">
                 {order.buyerName} · {formatDay(order.createdAt)}
               </span>
-              <OrderBadges status={order.status} provider={order.provider} />
+              <OrderBadges status={order.status} test={order.test} />
             </Link>
           </li>
         ))}
@@ -249,22 +254,34 @@ function accessEmailLabel(email: OrderDetail["accessEmail"]): string {
 
 const PAID_WITH: Record<OrderRow["provider"], string> = { paypal: "PayPal", stripe: "Stripe", mock: "Test payment", free: "Free product" };
 
+/** How the order was paid, or why it was not. */
+function paymentLabel(order: OrderDetail): string {
+  if (order.provider === "free") return order.coupon ? "Free with coupon" : PAID_WITH.free;
+  if (order.paidAt) return PAID_WITH[order.provider];
+  return `${order.status === "failed" ? "Payment failed" : "Not paid yet"} (${PAID_WITH[order.provider]})`;
+}
+
+function OrderNotFound({ closeHref }: { closeHref: string }) {
+  return (
+    <DetailsSheet closeHref={closeHref} title="Order not found">
+      <p className="text-sm text-mute">This order doesn&apos;t exist or isn&apos;t from your store.</p>
+    </DetailsSheet>
+  );
+}
+
 async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; orderId: string; closeHref: string }) {
   const [order, call, license] = await Promise.all([findOrderDetail(storeId, orderId), findOrderCall(storeId, orderId).catch(() => null), licenseForStoreOrder(storeId, orderId).catch(() => null)]);
   if (!order) {
-    return (
-      <DetailsSheet closeHref={closeHref} title="Order not found">
-        <p className="text-sm text-mute">This order doesn&apos;t exist or isn&apos;t from your store.</p>
-      </DetailsSheet>
-    );
+    return <OrderNotFound closeHref={closeHref} />;
   }
 
   const money = (cents: number) => formatMoney(cents, order.currency);
+  const saleDiscountCents = order.discountCents - (order.coupon?.discountCents ?? 0);
   return (
     <DetailsSheet closeHref={closeHref} title={`Order ${orderNumber(order.id)}`} description={formatDateTime(order.createdAt)}>
       <div className="flex flex-col gap-2">
         <p className="font-display text-h2 tabular-nums">{money(order.totalCents)}</p>
-        <OrderBadges status={order.status} provider={order.provider} />
+        <OrderBadges status={order.status} test={order.test} />
       </div>
 
       <DetailSection title="Product">
@@ -282,10 +299,11 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
                   { label: `Order bump: ${order.bump.title}`, value: money(order.bump.priceCents), numeric: true },
                 ]
               : [{ label: "Price", value: money(order.subtotalCents), numeric: true }]),
-            ...(order.discountCents > 0 ? [{ label: "Discount", value: `−${money(order.discountCents)}`, numeric: true }] : []),
-            ...(order.coupon ? [{ label: "Coupon", value: `${order.coupon.code} (−${money(order.coupon.discountCents)})` }] : []),
+            // discountCents holds the sale discount and the coupon together, so each gets its own line.
+            ...(saleDiscountCents > 0 ? [{ label: "Sale discount", value: `−${money(saleDiscountCents)}`, numeric: true }] : []),
+            ...(order.coupon ? [{ label: `Coupon ${order.coupon.code}`, value: `−${money(order.coupon.discountCents)}`, numeric: true }] : []),
             { label: "Total", value: money(order.totalCents), numeric: true },
-            { label: "Paid with", value: PAID_WITH[order.provider] },
+            { label: order.paidAt ? "Paid with" : "Payment", value: paymentLabel(order) },
             { label: "Paid on", value: order.paidAt ? formatDateTime(order.paidAt) : "Not paid" },
             ...(order.refundedAt ? [{ label: "Refunded on", value: formatDateTime(order.refundedAt) }] : []),
             ...(order.amountRefundedCents > 0 ? [{ label: "Refunded", value: money(order.amountRefundedCents), numeric: true }] : []),
@@ -293,7 +311,7 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
         />
         {order.refundable &&
           (order.refundRequestedAt ? (
-            <p className="text-sm text-mute">Refund requested. It shows here as refunded once PayPal confirms it, usually within a minute.</p>
+            <p className="text-sm text-mute">Refund requested. It shows here as refunded once {PAID_WITH[order.provider]} confirms it, usually within a minute.</p>
           ) : (
             <RefundButton orderId={order.id} amount={money(order.totalCents)} />
           ))}
@@ -315,7 +333,8 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
             ...(order.buyerPhone ? [{ label: "Phone", value: order.buyerPhone }] : []),
           ]}
         />
-        {order.status === "paid" && (
+        {/* A test order that no longer counts has no page under Customers. */}
+        {order.status === "paid" && order.counted && (
           <Button asChild variant="secondary" size="sm" className="self-start">
             <Link href={withQuery("/dashboard/customers", { customer: order.id })}>
               <UserRound aria-hidden="true" className="size-4" />

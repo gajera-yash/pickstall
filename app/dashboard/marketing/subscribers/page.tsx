@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Download, Mail, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,6 +19,8 @@ import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { withQuery } from "@/lib/orders/params";
 import { subscriberLimit } from "@/lib/plans/access";
 import { countSubscribed, listSubscribers, type SubscriberListItem } from "@/lib/subscribers/queries";
+
+export const metadata: Metadata = { title: "Email list" };
 
 // The creator's email list (D-094): everyone who signed up for a lead magnet or ticked "Email me
 // updates" at checkout. Search, "Load more", CSV export, and per row Unsubscribe or Delete. Only

@@ -2,8 +2,9 @@
 
 import { Eye, LayoutList, Palette, Shapes, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
+import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes";
 import { DesignCustomizer } from "@/components/dashboard/design-customizer";
 import { DesignDraftProvider, useDesignDraft } from "@/components/dashboard/design-draft";
 import { PageTour } from "@/components/tours/tour-provider";
@@ -80,14 +81,6 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
     ? { ...store, theme: { preset: draft.design.themePreset, accent: draft.design.accent, custom: draft.design.custom }, pageBlocks: draft.design.blocks }
     : store;
 
-  // Leaving with unsaved changes asks first (the browser shows its own message).
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
-
   const save = () =>
     startSave(async () => {
       setMessage(null);
@@ -102,6 +95,7 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
+      <UnsavedChangesGuard when={unsaved} />
       <PageTour id="store-design" />
       <div className="sticky top-16 z-10 -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
         <div className="flex min-w-0 flex-col">

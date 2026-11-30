@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders, isCountedOrder, isTestOrder } from "@/lib/payments/mode";
 import type { Filter } from "mongodb";
 
 import { collections, type OrderAnswerDoc, type OrderDoc } from "@/lib/db/collections";
@@ -32,6 +33,10 @@ export type OrderRow = {
   currency: string;
   status: OrderDoc["status"];
   provider: OrderDoc["provider"];
+  /** Paid with test keys (D-141). */
+  test: boolean;
+  /** Counts in totals now (a test order does not once payments are live). */
+  counted: boolean;
   answers: OrderAnswerDoc[];
   createdAt: Date;
 };
@@ -47,6 +52,8 @@ function toRow(doc: OrderDoc): OrderRow {
     currency: doc.currency,
     status: doc.status,
     provider: doc.provider,
+    test: isTestOrder(doc),
+    counted: isCountedOrder(doc),
     answers: doc.answers,
     createdAt: doc.createdAt,
   };
@@ -212,7 +219,7 @@ export async function listCustomers(storeId: string, options: { q?: string; prod
   const after = options.after;
   const groups = await orders
     .aggregate<CustomerAgg>([
-      { $match: { storeId, status: "paid", ...NOT_BUMP, ...searchFilter(options.q) } },
+      { $match: { storeId, status: "paid", ...NOT_BUMP, ...searchFilter(options.q), ...countedOrders() } },
       { $sort: { paidAt: -1, _id: -1 } },
       {
         $group: {
@@ -262,7 +269,7 @@ export type CustomerDetail = {
   totalCents: number;
   firstOrderAt: Date | null;
   lastOrderAt: Date | null;
-  orders: { id: string; title: string; totalCents: number; currency: string; paidAt: Date | null; provider: OrderDoc["provider"]; answers: OrderAnswerDoc[] }[];
+  orders: { id: string; title: string; totalCents: number; currency: string; paidAt: Date | null; provider: OrderDoc["provider"]; test: boolean; answers: OrderAnswerDoc[] }[];
 };
 
 /**
@@ -273,7 +280,7 @@ export async function findCustomerDetail(storeId: string, orderId: string): Prom
   const { orders } = await collections();
   const order = await orders.findOne({ _id: orderId, storeId }, { projection: { buyerEmail: 1 } });
   if (!order) return null;
-  const docs = await orders.find({ storeId, buyerEmail: order.buyerEmail, status: "paid", ...NOT_BUMP }).sort({ paidAt: -1 }).limit(100).toArray();
+  const docs = await orders.find({ storeId, buyerEmail: order.buyerEmail, status: "paid", ...NOT_BUMP, ...countedOrders() }).sort({ paidAt: -1 }).limit(100).toArray();
   const latest = docs[0];
   if (!latest) return null;
   return {
@@ -285,7 +292,7 @@ export async function findCustomerDetail(storeId: string, orderId: string): Prom
     totalCents: docs.reduce((sum, doc) => sum + doc.totalCents, 0),
     firstOrderAt: docs.at(-1)?.paidAt ?? null,
     lastOrderAt: latest.paidAt,
-    orders: docs.map((doc) => ({ id: doc._id, title: doc.item.title, totalCents: doc.totalCents, currency: doc.currency, paidAt: doc.paidAt, provider: doc.provider, answers: doc.answers })),
+    orders: docs.map((doc) => ({ id: doc._id, title: doc.item.title, totalCents: doc.totalCents, currency: doc.currency, paidAt: doc.paidAt, provider: doc.provider, test: isTestOrder(doc), answers: doc.answers })),
   };
 }
 
@@ -308,7 +315,7 @@ export type IncomeStats = {
 export async function incomeStats(storeId: string, currency: string, days: number, now = new Date()): Promise<IncomeStats> {
   const { orders } = await collections();
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)));
-  const paidInRange = { storeId, status: "paid" as const, currency, paidAt: { $gte: since }, ...NOT_BUMP };
+  const paidInRange = { storeId, status: "paid" as const, currency, paidAt: { $gte: since }, ...NOT_BUMP, ...countedOrders() };
 
   const [dayRows, customers, top, refunded, totalPaidOrders] = await Promise.all([
     orders
@@ -327,8 +334,8 @@ export async function incomeStats(storeId: string, currency: string, days: numbe
         { $limit: 5 },
       ])
       .toArray(),
-    orders.aggregate<{ total: number }>([{ $match: { storeId, status: "refunded", currency, createdAt: { $gte: since }, ...NOT_BUMP } }, { $group: { _id: null, total: { $sum: "$totalCents" } } }]).toArray(),
-    orders.countDocuments({ storeId, status: "paid", ...NOT_BUMP }),
+    orders.aggregate<{ total: number }>([{ $match: { storeId, status: "refunded", currency, createdAt: { $gte: since }, ...NOT_BUMP, ...countedOrders() } }, { $group: { _id: null, total: { $sum: "$totalCents" } } }]).toArray(),
+    orders.countDocuments({ storeId, status: "paid", ...NOT_BUMP, ...countedOrders() }),
   ]);
 
   const rows: DayRow[] = dayRows.map((row) => ({ day: row._id, revenueCents: row.revenueCents, orders: row.orders, customers: row.buyers.length }));
@@ -353,7 +360,7 @@ export async function salesBySource(storeId: string, currency: string, days: num
   const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
   const rows = await orders
     .aggregate<{ _id: { source: string; campaign: string | null }; orders: number; revenueCents: number }>([
-      { $match: { storeId, status: "paid", currency, totalCents: { $gt: 0 }, paidAt: { $gte: since }, ...NOT_BUMP } },
+      { $match: { storeId, status: "paid", currency, totalCents: { $gt: 0 }, paidAt: { $gte: since }, ...NOT_BUMP, ...countedOrders() } },
       {
         $group: {
           _id: { source: { $ifNull: ["$attribution.source", "direct"] }, campaign: { $ifNull: ["$attribution.campaign", null] } },

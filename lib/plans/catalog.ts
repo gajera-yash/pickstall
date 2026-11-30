@@ -29,7 +29,7 @@ export const PLAN_FEATURE_GROUPS: { title: string; rows: PlanFeatureRow[] }[] = 
       { label: "Coupons & discount codes", values: { starter: true, pro: true } },
       { label: "Order bumps at checkout", values: { starter: true, pro: true } },
       { label: "Abandoned cart recovery emails", values: { starter: true, pro: true } },
-      { label: "Meta, Google and TikTok ad pixels", values: { starter: true, pro: true } },
+      { label: "Meta and Google ad pixels", values: { starter: true, pro: true } },
       { label: "Upsell and downsell after purchase", values: { starter: has("starter", "upsells"), pro: has("pro", "upsells") } },
       { label: "Automated welcome series & review requests", values: { starter: has("starter", "automations"), pro: has("pro", "automations") } },
       { label: "Affiliate marketing with custom commissions", values: { starter: false, pro: true } },

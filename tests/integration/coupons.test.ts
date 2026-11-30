@@ -77,8 +77,11 @@ describe("coupon uses", () => {
 
   it("refuses a code that is off, expired or used up", async () => {
     const { store, product } = await setup();
-    const created = await createCoupon(store._id, input({ expiresAt: "2001-01-01T00:00:00.000Z" }));
+    // The form refuses a past end date, so this code ends after it was made.
+    const created = await createCoupon(store._id, input());
     if (typeof created === "string") throw new Error(created);
+    const { coupons } = await collections();
+    await coupons.updateOne({ _id: created.id }, { $set: { expiresAt: new Date("2001-01-01T00:00:00.000Z") } });
     const order = await seedOrder(product, { status: "pending", paidAt: null });
     expect(await holdCoupon({ storeId: store._id, couponId: created.id, orderId: order._id, email: "x@example.com" })).toBe("used_up");
   });

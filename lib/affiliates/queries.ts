@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders, countedPayouts, paymentsLive } from "@/lib/payments/mode";
 import { randomUUID } from "node:crypto";
 
 import { AFFILIATE_LIMITS, affiliateCodeOf, type AffiliateInput } from "@/lib/affiliates/rules";
@@ -65,7 +66,7 @@ export async function recordAffiliatePayout(
 ): Promise<boolean> {
   const { affiliates, affiliatePayouts } = await collections();
   if ((await affiliates.countDocuments({ _id: affiliateId, storeId }, { limit: 1 })) !== 1) return false;
-  await affiliatePayouts.insertOne({ _id: randomUUID(), storeId, affiliateId, ...payout, createdAt: now });
+  await affiliatePayouts.insertOne({ _id: randomUUID(), storeId, affiliateId, ...payout, testMode: !paymentsLive(), createdAt: now });
   return true;
 }
 
@@ -82,7 +83,7 @@ export async function affiliateTotals(storeId: string, currency: string): Promis
   const [sales, payouts] = await Promise.all([
     orders
       .aggregate<{ _id: string; orders: number; salesCents: number; commissionCents: number }>([
-        { $match: { storeId, status: "paid", currency, "affiliate.affiliateId": { $type: "string" }, bumpOf: null } },
+        { $match: { storeId, status: "paid", currency, "affiliate.affiliateId": { $type: "string" }, bumpOf: null, ...countedOrders() } },
         {
           $group: {
             _id: "$affiliate.affiliateId",
@@ -93,7 +94,7 @@ export async function affiliateTotals(storeId: string, currency: string): Promis
         },
       ])
       .toArray(),
-    affiliatePayouts.aggregate<{ _id: string; paidCents: number }>([{ $match: { storeId, currency } }, { $group: { _id: "$affiliateId", paidCents: { $sum: "$amountCents" } } }]).toArray(),
+    affiliatePayouts.aggregate<{ _id: string; paidCents: number }>([{ $match: { storeId, currency, ...countedPayouts() } }, { $group: { _id: "$affiliateId", paidCents: { $sum: "$amountCents" } } }]).toArray(),
   ]);
   const totals = new Map<string, AffiliateTotals>();
   for (const row of sales) totals.set(row._id, { orders: row.orders, salesCents: row.salesCents, commissionCents: row.commissionCents, paidCents: 0 });

@@ -117,6 +117,15 @@ describe("POST /library/[orderId]/open", () => {
     expect(db.ordersFindOne).not.toHaveBeenCalled();
   });
 
+  it("accepts 'null' as the origin only when the browser says the request is same-origin", async () => {
+    const send = (site?: string) =>
+      POST(new Request(`http://localhost:3000/library/${ORDER}/open`, { method: "POST", headers: { origin: "null", ...(site ? { "sec-fetch-site": site } : {}) } }) as never, { params: Promise.resolve({ orderId: ORDER }) });
+    for (const site of [undefined, "cross-site", "same-site", "none"]) expect((await send(site)).status).toBe(403);
+    expect(db.ordersFindOne).not.toHaveBeenCalled();
+    // From /welcome (no-referrer) on to the library without a reload (QA 2026-11).
+    expect((await send("same-origin")).status).toBe(303);
+  });
+
   it("sends a signed-out visitor to sign in first", async () => {
     db.user.mockResolvedValue(null);
     const response = await call();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BarChart3, Filter, HandCoins, Mail, MailCheck, Megaphone, Palette, ShoppingBag, ShoppingCart, Star, Ticket, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,6 +15,8 @@ import { marketingOverview, type MarketingOverview } from "@/lib/marketing/overv
 import { can } from "@/lib/plans/access";
 import { listProducts } from "@/lib/products/queries";
 import type { HotspotId } from "@/lib/tours/catalog";
+
+export const metadata: Metadata = { title: "Marketing" };
 
 // Marketing overview (D-129): no forms here. Every tool is a card with one line on what it does, its
 // status right now and a link to its own page. Grouped so a new creator knows where to start.

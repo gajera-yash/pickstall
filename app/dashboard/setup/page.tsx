@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowRight, ExternalLink, Package, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -26,6 +27,8 @@ import { createProductAndEdit } from "@/lib/products/actions";
 import { productCreateError } from "@/lib/products/create-errors";
 import type { CreatorProduct } from "@/lib/products/queries";
 import { storeLink } from "@/lib/config";
+
+export const metadata: Metadata = { title: "Set up your store" };
 
 // Setup wizard (D-045): the four first-run steps one at a time, with the stepper on top. Without a
 // ?step it opens the next step to do, so finishing one step opens the next by itself.

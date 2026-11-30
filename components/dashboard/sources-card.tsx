@@ -53,7 +53,7 @@ export function SourcesCard({ rows, currency, period, storeUrl, error = false }:
             <TableRow>
               <TableHead>Source</TableHead>
               <TableHead className="hidden sm:table-cell">Top campaign</TableHead>
-              <TableHead numeric>Orders</TableHead>
+              <TableHead numeric>Paid orders</TableHead>
               <TableHead numeric>Revenue</TableHead>
             </TableRow>
           </TableHeader>

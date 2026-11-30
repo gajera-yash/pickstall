@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isTestOrder } from "@/lib/payments/mode";
 import { randomUUID } from "node:crypto";
 
 import { BUMP_TYPES, type BumpInput } from "@/lib/bumps/rules";
@@ -74,6 +75,7 @@ export async function createBumpOrder(parentOrderId: string, now: Date = new Dat
     currency: parent.currency,
     status: "paid",
     provider: parent.provider,
+    testMode: isTestOrder(parent),
     providerSessionId: null,
     bumpOf: parentOrderId,
     createdAt: now,

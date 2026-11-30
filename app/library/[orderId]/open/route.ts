@@ -16,9 +16,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const base = new URL(appOriginFrom(request.headers));
   const back = (query = "") => NextResponse.redirect(new URL(`/library/${isUuid(orderId) ? orderId : ""}${query}`, base), 303);
 
-  // Same-origin only: a form on another site cannot trigger this.
+  // Same-origin only: a form on another site cannot trigger this. Browsers send "null" from a page
+  // with a no-referrer policy, and /welcome's policy stays on after moving to the library without a
+  // reload. "null" alone proves nothing, so it needs Sec-Fetch-Site, which a page cannot set.
   const origin = request.headers.get("origin");
-  if (origin && origin !== base.origin) return new NextResponse("Forbidden", { status: 403 });
+  const sameOrigin = !origin || origin === base.origin || (origin === "null" && request.headers.get("sec-fetch-site") === "same-origin");
+  if (!sameOrigin) return new NextResponse("Forbidden", { status: 403 });
 
   const user = await getCurrentUser();
   if (!user?.email) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`/library/${orderId}`)}`, base), 303);

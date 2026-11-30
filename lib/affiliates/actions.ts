@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createAffiliate, recordAffiliatePayout, setAffiliateActive } from "@/lib/affiliates/queries";
+import { affiliateTotals, createAffiliate, recordAffiliatePayout, setAffiliateActive } from "@/lib/affiliates/queries";
 import { affiliateInput, payoutInputFor } from "@/lib/affiliates/rules";
 import { requireCreator } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { isUuid } from "@/lib/media/media";
+import { formatMoney } from "@/lib/products/money";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, ok, type Result } from "@/lib/result";
 
@@ -66,6 +67,9 @@ export async function recordAffiliatePayoutAction(affiliateId: unknown, input: u
   if (!parsed.success) return firstIssue(parsed.error);
   if (!(await allowed(user.id))) return err("Slow down a little, then try again.");
   try {
+    const total = (await affiliateTotals(store.id, store.currency)).get(affiliateId);
+    const owedCents = Math.max(0, (total?.commissionCents ?? 0) - (total?.paidCents ?? 0));
+    if (parsed.data.amount > owedCents) return err(`Payment is more than the commission owed (${formatMoney(owedCents, store.currency)}).`, "amount");
     const saved = await recordAffiliatePayout(store.id, affiliateId, { amountCents: parsed.data.amount, currency: store.currency, note: parsed.data.note });
     if (!saved) return err(NOT_FOUND);
   } catch (error) {

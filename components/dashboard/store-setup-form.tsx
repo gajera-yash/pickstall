@@ -8,6 +8,7 @@ import { CurrencyPicker } from "@/components/dashboard/currency-picker";
 import { SocialLinksFields, type SocialValues } from "@/components/dashboard/social-links-fields";
 import { StorePreview, type PreviewProduct } from "@/components/dashboard/store-preview";
 import { ThemeFields, accentReadable } from "@/components/dashboard/theme-fields";
+import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -146,14 +147,6 @@ export function StoreSetupForm({ initial, slug, theme, mode = "settings", contin
     setSent({ values, social });
   };
 
-  // Unsaved-changes guard (DESIGN.md 9.13).
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   const previewData = {
     slug,
     name: values.name,
@@ -166,6 +159,7 @@ export function StoreSetupForm({ initial, slug, theme, mode = "settings", contin
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+      <UnsavedChangesGuard when={dirty} />
       <form action={action} onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-6">
         {justSaved && (
           <Alert variant="success">

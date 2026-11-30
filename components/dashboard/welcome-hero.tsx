@@ -2,36 +2,39 @@
 
 import { BarChart3, Check, ExternalLink, Image as ImageIcon, Link2, MousePointer2, Share2, Sparkles, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { dayPart } from "@/lib/dashboard/greeting";
-
-const noSubscribe = () => () => {};
 
 type Props = { name: string; storeUrl: string; ready: boolean; publicPath: string | null };
 
 /**
- * Welcome card at the top of My Store (reference docs/ui-reference/dashboard.webp): a greeting for
- * the viewer's own time of day, one line of guidance, "View my store" and "Share link", and a small
- * illustration of a store page. The greeting is computed in the browser (the server does not know
- * the viewer's time zone); the server renders "Welcome".
+ * Welcome card at the top of My Store (reference docs/ui-reference/dashboard.webp): a greeting
+ * (the same before and after loading), one line of guidance, "View my store" and "Share link", and a
+ * small illustration of a store page.
  */
 export function WelcomeHero({ name, storeUrl, ready, publicPath }: Props) {
-  const part = useSyncExternalStore(noSubscribe, () => dayPart(new Date().getHours()), () => null);
   const [shared, setShared] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const share = async () => {
-    try {
-      if (navigator.share) {
+    setCopyFailed(false);
+    // Touch devices get the share sheet, which is its own feedback; elsewhere the link is copied.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try {
         await navigator.share({ title: name, url: storeUrl });
         return;
+      } catch (error) {
+        // Closed on purpose: nothing to do. Anything else: copy the link instead.
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
+    }
+    try {
       await navigator.clipboard.writeText(storeUrl);
       setShared(true);
       setTimeout(() => setShared(false), 2500);
     } catch {
-      // The user closed the share sheet; nothing to do.
+      setCopyFailed(true);
     }
   };
 
@@ -46,7 +49,7 @@ export function WelcomeHero({ name, storeUrl, ready, publicPath }: Props) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 lg:max-w-[52%]">
         <h1 id="welcome-title" className="font-display text-h1 break-words text-ink">
-          {part ? `Good ${part}, ${name}` : `Welcome, ${name}`}
+          Welcome, {name}
         </h1>
         <p className="text-body-l text-mute">
           {ready ? "Your store is live. Share your link and keep an eye on your sales." : "Let's get your store ready. Follow the steps below to start selling."}
@@ -63,6 +66,11 @@ export function WelcomeHero({ name, storeUrl, ready, publicPath }: Props) {
             {shared ? "Link copied" : "Share link"}
           </Button>
         </div>
+        {copyFailed && (
+          <p role="alert" className="text-sm break-all text-ink">
+            Couldn&apos;t copy. Here&apos;s your link: <span className="font-semibold select-all">{storeUrl}</span>
+          </p>
+        )}
         <p aria-live="polite" className="sr-only">
           {shared ? "Your store link was copied." : ""}
         </p>

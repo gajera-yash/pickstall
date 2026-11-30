@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarDays, Check, ChevronDown, DollarSign, ShoppingCart, Users, type LucideIcon } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { useSyncExternalStore } from "react";
 
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,7 +13,8 @@ type RangeDays = (typeof RANGES)[number];
 
 export type KpiSeries = { revenueCents: number[]; orders: number[]; customers: number[] };
 
-type Props = { currency: string; series: KpiSeries };
+/** `ordersLabel` says what the orders number counts, next to another orders number. */
+type Props = { currency: string; series: KpiSeries; ordersLabel?: string };
 
 const noSubscribe = () => () => {};
 
@@ -40,15 +42,23 @@ function useRangeLabel(days: RangeDays): string | null {
  * customers with a sparkline each, and a range picker. Values are real (zero until the first sale);
  * the series are per day, newest last. Money is integer cents.
  */
-export function KpiSection({ currency, series }: Props) {
-  const [days, setDays] = useState<RangeDays>(30);
+export function KpiSection({ currency, series, ordersLabel = "Orders" }: Props) {
+  // The range lives in the URL (?range=7), so it survives a reload and can be shared.
+  const asked = Number(useSearchParams().get("range"));
+  const days: RangeDays = RANGES.find((range) => range === asked) ?? 30;
+  const setDays = (range: RangeDays) => {
+    const url = new URL(window.location.href);
+    if (range === 30) url.searchParams.delete("range");
+    else url.searchParams.set("range", String(range));
+    window.history.replaceState(window.history.state, "", url);
+  };
   const label = useRangeLabel(days);
   const slice = (values: number[]) => values.slice(-days);
 
   const money = new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase() });
   const cards: { label: string; value: string; icon: LucideIcon; tone: string; points: number[] }[] = [
     { label: "Revenue", value: money.format(sum(slice(series.revenueCents)) / 100), icon: DollarSign, tone: "text-blue bg-blue-soft", points: slice(series.revenueCents) },
-    { label: "Orders", value: String(sum(slice(series.orders))), icon: ShoppingCart, tone: "text-violet bg-violet-soft", points: slice(series.orders) },
+    { label: ordersLabel, value: String(sum(slice(series.orders))), icon: ShoppingCart, tone: "text-violet bg-violet-soft", points: slice(series.orders) },
     { label: "Customers", value: String(sum(slice(series.customers))), icon: Users, tone: "text-mint bg-mint-soft", points: slice(series.customers) },
   ];
 
@@ -79,15 +89,18 @@ export function KpiSection({ currency, series }: Props) {
       <ul className="grid gap-4 sm:grid-cols-3">
         {cards.map(({ label: cardLabel, value, icon: Icon, tone, points }) => (
           <li key={cardLabel}>
-            <Card className="flex-row items-center gap-4 p-5 sm:p-5">
-              <span aria-hidden="true" className={cn("flex size-12 shrink-0 items-center justify-center rounded-full", tone)}>
-                <Icon className="size-6" />
-              </span>
-              <div className="flex min-w-0 flex-col">
-                <p className="text-sm font-medium text-mute">{cardLabel}</p>
-                <p className="font-display text-money-l text-ink tabular-nums">{value}</p>
+            <Card className="h-full justify-between gap-3 p-5 sm:p-5">
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", tone)}>
+                  <Icon className="size-5" />
+                </span>
+                <div className="flex min-w-0 flex-col">
+                  <p className="text-sm font-medium text-mute">{cardLabel}</p>
+                  <p className="font-display text-money-l break-words text-ink tabular-nums">{value}</p>
+                </div>
               </div>
-              <Sparkline points={points} className={cn("ml-auto hidden h-10 w-24 shrink-0 min-[1100px]:block xl:w-28", tone.split(" ")[0])} />
+              {/* Under the number, never beside it: next to the preview the cards are narrow. */}
+              <Sparkline points={points} className={cn("hidden h-8 w-full sm:block", tone.split(" ")[0])} />
             </Card>
           </li>
         ))}

@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { collections, type NotificationDoc } from "@/lib/db/collections";
 import { isDuplicateKeyError } from "@/lib/db/mongo";
 import { logger } from "@/lib/logger";
+import { isTestOrder } from "@/lib/payments/mode";
 import { sendPushToStore } from "@/lib/push/send";
 import { formatMoney } from "@/lib/products/money";
 
@@ -35,23 +36,24 @@ export async function notify(input: NewNotification): Promise<void> {
   );
 }
 
-/** "New sale" for an order that just became paid (free orders: "New sign-up"). */
+/** "New sale" for an order that just became paid (free products: "New sign-up"; free with a coupon: "New order"). */
 export async function notifyOrderPaid(orderId: string): Promise<void> {
   try {
     const { orders } = await collections();
-    const order = await orders.findOne({ _id: orderId, status: "paid" }, { projection: { storeId: 1, buyerName: 1, item: 1, totalCents: 1, currency: 1, provider: 1 } });
+    const order = await orders.findOne({ _id: orderId, status: "paid" }, { projection: { storeId: 1, buyerName: 1, item: 1, totalCents: 1, currency: 1, provider: 1, testMode: 1, providerSessionId: 1, "coupon.code": 1 } });
     if (!order) return;
-    const free = order.totalCents === 0;
+    const couponCode = order.totalCents === 0 ? order.coupon?.code : undefined;
+    const free = order.totalCents === 0 && !couponCode;
     await notify({
       storeId: order.storeId,
       kind: "sale",
       dedupeKey: `sale:${orderId}`,
-      title: free ? "New sign-up" : `New sale: ${formatMoney(order.totalCents, order.currency)}`,
+      title: couponCode ? `New order: ${formatMoney(0, order.currency)} (coupon ${couponCode})` : free ? "New sign-up" : `New sale: ${formatMoney(order.totalCents, order.currency)}`,
       body: `${order.buyerName} ${free ? "got" : "bought"} ${order.item.title}`,
       href: `/dashboard/orders?order=${orderId}`,
       amountCents: order.totalCents,
       currency: order.currency,
-      test: order.provider === "mock",
+      test: isTestOrder(order),
     });
   } catch (error) {
     logger.warn("notifications.sale_failed", { name: error instanceof Error ? error.name : undefined });
@@ -62,7 +64,7 @@ export async function notifyOrderPaid(orderId: string): Promise<void> {
 export async function notifyRefund(orderId: string, refundedCents: number, full: boolean): Promise<void> {
   try {
     const { orders } = await collections();
-    const order = await orders.findOne({ _id: orderId }, { projection: { storeId: 1, buyerName: 1, item: 1, currency: 1, provider: 1 } });
+    const order = await orders.findOne({ _id: orderId }, { projection: { storeId: 1, buyerName: 1, item: 1, currency: 1, provider: 1, testMode: 1, providerSessionId: 1 } });
     if (!order) return;
     await notify({
       storeId: order.storeId,
@@ -73,7 +75,7 @@ export async function notifyRefund(orderId: string, refundedCents: number, full:
       href: `/dashboard/orders?order=${orderId}`,
       amountCents: refundedCents,
       currency: order.currency,
-      test: order.provider === "mock",
+      test: isTestOrder(order),
     });
   } catch (error) {
     logger.warn("notifications.refund_failed", { name: error instanceof Error ? error.name : undefined });

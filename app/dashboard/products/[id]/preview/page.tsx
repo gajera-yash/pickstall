@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireCreator } from "@/lib/auth/guards";
 import { buildOutline, loadPlayerCourse, playerLessonOf } from "@/lib/courses/player";
 import { productIdInput } from "@/lib/products/schemas";
+
+export const metadata: Metadata = { title: "Product preview" };
 
 // The creator's student preview of a course (D-056): the real player with every module open, so
 // the creator can watch each lesson. Drip days show as labels. Found with the session owner's

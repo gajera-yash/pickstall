@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { CouponManager, type ManagedCoupon } from "@/components/dashboard/coupon-manager";
@@ -6,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { couponRows, listCoupons } from "@/lib/coupons/queries";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { listProducts } from "@/lib/products/queries";
+
+export const metadata: Metadata = { title: "Coupons" };
 
 // Coupons (D-088) on their own page (D-129). Only the session's own store.
 export default function CouponsPage() {

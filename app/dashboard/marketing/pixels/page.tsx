@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -5,6 +6,8 @@ import { PixelSettings } from "@/components/dashboard/pixel-settings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { findPixelSettings } from "@/lib/pixels/queries";
+
+export const metadata: Metadata = { title: "Pixels" };
 
 // Ad pixels (D-097) on their own page (D-129).
 export default function PixelsPage() {

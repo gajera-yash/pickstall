@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition, type MouseEvent } from "react";
 
+import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { BumpSection, type BumpCandidate, type BumpSettings } from "@/components/dashboard/bump-section";
 import { LicenseSection } from "@/components/dashboard/license-section";
 import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/dashboard/upsell-section";
@@ -226,6 +227,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
     emailSubject: values.emailSubject,
     emailBody: values.emailBody,
   });
+  const { dirty, markSent } = useUnsavedPayload(payload, state);
 
   const remove = () => {
     startStatus(async () => {
@@ -291,10 +293,12 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+        markSent();
         startSave(() => action(data));
       }}
     >
       <input type="hidden" name="payload" value={payload} />
+      <UnsavedChangesGuard when={dirty} />
 
       <div className="flex flex-col gap-4">
         <Link href={fromSetup ? "/dashboard/setup?step=first-product" : "/dashboard/products"} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-mute hover:text-ink">

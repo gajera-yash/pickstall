@@ -36,14 +36,11 @@ type Props = { coupons: ManagedCoupon[]; products: { id: string; title: string }
 export function CouponManager({ coupons, products, currency }: Props) {
   return (
     <Card className="gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="flex items-center gap-2 font-display text-h3">
-            <Percent aria-hidden="true" className="size-5 text-blue" />
-            Coupons
-          </h2>
-          <p className="text-sm text-mute">Discount codes buyers enter at checkout.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-h3">
+          <Percent aria-hidden="true" className="size-5 text-blue" />
+          Your codes
+        </h2>
         <NewCouponDialog products={products} currency={currency} />
       </div>
 
@@ -103,8 +100,9 @@ function CouponRow({ coupon }: { coupon: ManagedCoupon }) {
         )}
       </div>
       <label className="flex items-center gap-2 text-sm font-medium">
-        <Switch checked={active} onCheckedChange={toggle} disabled={pending} aria-label={`${coupon.code} is ${active ? "on" : "off"}`} />
-        {active ? "On" : "Off"}
+        {/* An ended code cannot be used, whatever was saved, so it shows as off. */}
+        <Switch checked={active && !coupon.expired} onCheckedChange={toggle} disabled={pending || coupon.expired} aria-label={`${coupon.code} is ${active && !coupon.expired ? "on" : "off"}`} />
+        {active && !coupon.expired ? "On" : "Off"}
       </label>
     </li>
   );

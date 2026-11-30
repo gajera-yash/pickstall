@@ -11,7 +11,7 @@ import { PRICES, SITE_URL } from "@/lib/seo/site-facts";
 
 export const metadata: Metadata = {
   title: `${APP_NAME} pricing: $${PRICES.starter} and $${PRICES.pro} a month, 0% transaction fees`,
-  description: `${APP_NAME} plans: Starter $${PRICES.starter}/month and Pro $${PRICES.pro}/month, ${TRIAL_DAYS}-day free trial, 0% transaction fees. PayPal's processing fees still apply.`,
+  description: `${APP_NAME} plans: Starter $${PRICES.starter}/month and Pro $${PRICES.pro}/month, ${TRIAL_DAYS}-day free trial, 0% transaction fees. PayPal or Stripe processing fees still apply.`,
   alternates: { canonical: `${SITE_URL}/pricing` },
 };
 
@@ -25,7 +25,7 @@ export default function PricingPage() {
         <p>
           Two plans: Starter at ${PRICES.starter} a month and Pro at ${PRICES.pro} a month. Every new store starts with a {TRIAL_DAYS}-day free trial with Pro
           features, no card needed, and the first {FOUNDING_SPOTS} founding creators get {FOUNDING_MONTHS} months free. {APP_NAME} takes 0% of your sales;
-          PayPal&apos;s processing fees still apply.
+          PayPal or Stripe processing fees still apply.
         </p>
       }
       crumbs={[{ name: "Pricing", path: "/pricing" }]}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { EmailLookSettings } from "@/components/dashboard/email-look-settings";
@@ -7,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { findPostalAddress } from "@/lib/postal-address/queries";
 import { findEmailLook } from "@/lib/stores/queries";
+
+export const metadata: Metadata = { title: "Email design" };
 
 // Email design (D-124) on its own page (D-129).
 export default function EmailDesignPage() {

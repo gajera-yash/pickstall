@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import { Suspense } from "react";
 
@@ -12,6 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { storeLink } from "@/lib/config";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { incomeStats, salesBySource } from "@/lib/orders/creator-queries";
+
+export const metadata: Metadata = { title: "Analytics" };
 
 const zeros = () => Array.from({ length: 90 }, () => 0);
 
@@ -36,7 +39,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   return (
     <>
       <PageTour id="analytics" />
-      <KpiSection currency={store.currency} series={stats ? stats.series : { revenueCents: zeros(), orders: zeros(), customers: zeros() }} />
+      <KpiSection ordersLabel="All orders, free included" currency={store.currency} series={stats ? stats.series : { revenueCents: zeros(), orders: zeros(), customers: zeros() }} />
       <SourcesCard rows={sources ?? []} error={sources === null} currency={store.currency} period={period} storeUrl={`https://${storeLink(store.slug)}`} />
       {stats && stats.topProducts.length > 0 ? (
         <Card className="gap-3">

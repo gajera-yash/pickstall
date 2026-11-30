@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field";
+import { errorFor } from "@/lib/result";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { ChoiceSelect } from "@/components/ui/choice-select";
@@ -51,7 +52,7 @@ type Props = {
 export function CheckoutForm({ username, productSlug, askPhone, questions, submitLabel, booking, coupons = false, bump = null, consent = null, free = false }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(startCheckout.bind(null, username, productSlug), null);
   const error = state && !state.ok ? state : null;
-  const fieldError = (field: string) => (error?.field === field ? error.error : null);
+  const fieldError = (field: string) => errorFor(error, field);
   const formError = error && !error.field ? error.error : null;
   const [values, setValues] = useState<Record<string, string>>({});
   const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));

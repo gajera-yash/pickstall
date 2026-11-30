@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Download, Upload } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+
+export const metadata: Metadata = { title: "Data settings" };
 
 // Settings > Data (D-100): every export in one place, and where to import a list. Each link goes to
 // a route that checks the session and exports only the signed-in creator's store.

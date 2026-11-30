@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders } from "@/lib/payments/mode";
 import { DIRECT_SOURCE } from "@/lib/analytics/attribution";
 import { collections } from "@/lib/db/collections";
 import { CONTENT_PLATFORMS, CONTENT_PLATFORM_LABELS } from "@/lib/marketing/content/rules";
@@ -16,7 +17,7 @@ const REPLY_STAGES: LeadStage[] = ["replied", "interested", "call_booked"];
 const CLOSED_STAGES: LeadStage[] = ["not_interested", "do_not_contact"];
 const MAX_MOVEMENTS = 20;
 const MAX_SOURCES = 8;
-const REAL_SALE = { status: { $in: ["paid", "refunded"] as ("paid" | "refunded")[] }, totalCents: { $gt: 0 }, provider: { $ne: "mock" as const }, bumpOf: { $in: [null] } };
+const realSale = () => ({ ...countedOrders(), status: { $in: ["paid", "refunded"] as ("paid" | "refunded")[] }, totalCents: { $gt: 0 }, provider: { $ne: "mock" as const }, bumpOf: { $in: [null] } });
 
 type Range = { $gte: Date; $lt: Date };
 const inRange = (window: Pick<ReportWindow, "start" | "end">): Range => ({ $gte: window.start, $lt: window.end });
@@ -25,12 +26,12 @@ const inRange = (window: Pick<ReportWindow, "start" | "end">): Range => ({ $gte:
 async function firstsInWindow(range: Range): Promise<{ firstSales: number; paidPlans: number }> {
   const { orders, planPayments } = await collections();
   const [soldNow, plannedNow] = await Promise.all([
-    orders.distinct("storeId", { ...REAL_SALE, paidAt: range }),
+    orders.distinct("storeId", { ...realSale(), paidAt: range }),
     planPayments.distinct("storeId", { amountCents: { $gt: 0 }, paidAt: range }),
   ]);
   const plannedIds = plannedNow.filter((id): id is string => typeof id === "string");
   const [soldBefore, plannedBefore] = await Promise.all([
-    soldNow.length ? orders.distinct("storeId", { ...REAL_SALE, storeId: { $in: soldNow }, paidAt: { $lt: range.$gte } }) : Promise.resolve([] as string[]),
+    soldNow.length ? orders.distinct("storeId", { ...realSale(), storeId: { $in: soldNow }, paidAt: { $lt: range.$gte } }) : Promise.resolve([] as string[]),
     plannedIds.length ? planPayments.distinct("storeId", { amountCents: { $gt: 0 }, storeId: { $in: plannedIds }, paidAt: { $lt: range.$gte } }) : Promise.resolve([] as (string | null)[]),
   ]);
   return { firstSales: soldNow.length - new Set(soldBefore).size, paidPlans: plannedIds.length - new Set(plannedBefore).size };

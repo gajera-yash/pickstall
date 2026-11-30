@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
+import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { BumpSection, type BumpCandidate, type BumpSettings } from "@/components/dashboard/bump-section";
 import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/dashboard/upsell-section";
 import { Field, MoneyInput, StepHeading } from "@/components/dashboard/editor-fields";
@@ -223,7 +224,7 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  const payload = JSON.stringify({
+  const details = {
     title: values.title,
     descriptionDoc: values.descriptionDoc,
     coverUrl: values.coverUrl,
@@ -239,7 +240,10 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
     price: values.pricing === "paid" ? values.price : "",
     discountOn: values.pricing === "paid" && values.discountOn,
     salePrice: values.pricing === "paid" && values.discountOn ? values.salePrice : "",
-  });
+  };
+  const payload = JSON.stringify(details);
+  // The browser's own time zone fills in by itself: not a change the creator made.
+  const { dirty, markSent } = useUnsavedPayload(JSON.stringify({ ...details, timeZone: values.timeZone }), state);
 
   const priceCents = values.pricing === "free" ? 0 : parseMoneyToCents(values.price, currency);
   const salePriceCents = values.pricing === "paid" && values.discountOn ? parseMoneyToCents(values.salePrice, currency) : null;
@@ -287,10 +291,12 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        markSent();
         startSave(() => action(data));
       }}
     >
       <input type="hidden" name="payload" value={payload} />
+      <UnsavedChangesGuard when={dirty} />
 
       <div className="flex flex-col gap-4">
         <Link href={fromSetup ? "/dashboard/setup?step=first-product" : "/dashboard/products"} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-mute hover:text-ink">

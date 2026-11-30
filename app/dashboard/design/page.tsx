@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { StoreDesigner } from "@/components/dashboard/store-designer";
@@ -7,6 +8,8 @@ import { storePreviewData } from "@/lib/dashboard/store-preview";
 import { findPageBlocks } from "@/lib/page-blocks/queries";
 import { listProducts } from "@/lib/products/queries";
 import { safeDesign } from "@/lib/store-design/rules";
+
+export const metadata: Metadata = { title: "Store design" };
 
 // Store design (D-125): theme, custom design and page sections on their own page, with a large
 // live preview and one Save button. Only the session's own store is read and saved.

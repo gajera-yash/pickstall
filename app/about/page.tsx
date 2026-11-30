@@ -28,7 +28,7 @@ export default function AboutPage() {
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-h2">How {APP_NAME} makes money</h2>
           <p className="text-body-l text-mute">
-            Creators pay a monthly plan. {APP_NAME} takes 0% of their sales: buyers pay into the creator&apos;s own PayPal account, and {APP_NAME} never
+            Creators pay a monthly plan. {APP_NAME} takes 0% of their sales: buyers pay into the creator&apos;s own PayPal or Stripe account, and {APP_NAME} never
             holds or forwards their money. The creator is the seller of record.
           </p>
         </section>

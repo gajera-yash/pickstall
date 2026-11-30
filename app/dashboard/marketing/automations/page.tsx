@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AutomationTabs } from "@/components/dashboard/automation-tabs";
@@ -14,6 +15,8 @@ import { can } from "@/lib/plans/access";
 import { findPostalAddress } from "@/lib/postal-address/queries";
 import { formatPostalAddress } from "@/lib/postal-address/rules";
 import { findReviewRequestSettings, reviewRequestsSent } from "@/lib/review-request/queries";
+
+export const metadata: Metadata = { title: "Automations" };
 
 // Automatic emails (D-129): the welcome email (D-095), the abandoned cart reminder (D-096) and the
 // review request (D-117), one tab each. Only the session's own store.

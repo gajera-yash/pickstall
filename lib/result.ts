@@ -24,6 +24,16 @@ export function fieldErrors(fields: Record<string, string>, fallback = "Check th
   return { ok: false, error: first[1], field: first[0], fields };
 }
 
+/** The first message of each field in a list of Zod issues, for `fieldErrors`. */
+export function firstIssuePerField(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const { path, message } of issues) {
+    const field = path[0];
+    if (typeof field === "string" && !Object.hasOwn(fields, field)) fields[field] = message;
+  }
+  return fields;
+}
+
 /** The message for `field` in a failed result, from `fields` or from the single `field`. */
 export function errorFor(result: { error: string; field?: string; fields?: Record<string, string> } | null | undefined, field: string): string | null {
   if (!result) return null;

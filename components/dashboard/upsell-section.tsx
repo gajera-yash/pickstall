@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownRight, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import type { BumpCandidate } from "@/components/dashboard/bump-section";
@@ -107,9 +108,9 @@ export function UpsellSection({
       {locked && (
         <p className="text-sm text-mute">
           Part of Pro.{" "}
-          <a href="/dashboard/settings/plan" className="font-semibold text-blue underline underline-offset-4">
+          <Link href="/dashboard/settings/plan" className="font-semibold text-blue underline underline-offset-4">
             Upgrade your plan
-          </a>{" "}
+          </Link>{" "}
           to turn it on.
         </p>
       )}

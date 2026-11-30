@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Megaphone } from "lucide-react";
 import { Suspense } from "react";
 
@@ -15,6 +16,8 @@ import { subscriberLimit } from "@/lib/plans/access";
 import { findPostalAddress } from "@/lib/postal-address/queries";
 import { formatPostalAddress } from "@/lib/postal-address/rules";
 import { countSubscribed } from "@/lib/subscribers/queries";
+
+export const metadata: Metadata = { title: "Broadcasts" };
 
 // Broadcasts (D-095): write an email, send yourself a test, then send it to everyone subscribed.
 // Below, the store's past broadcasts with how far each got. Only the signed-in creator's store.

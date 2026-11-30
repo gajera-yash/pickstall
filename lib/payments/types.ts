@@ -7,7 +7,7 @@ export type CheckoutInput = {
   amountCents: number;
   currency: string;
   buyerEmail: string;
-  /** The store name, shown as the seller on the provider's payment page (PayPal brand_name). */
+  /** The store name, shown as the seller on the provider's payment page (PayPal brand_name, Stripe display_name). */
   sellerName?: string;
   /** Where the buyer returns after paying. Never used to grant access: only the verified event does. */
   successUrl: string;

@@ -5,6 +5,11 @@ import type { CreatorProduct } from "@/lib/products/queries";
 import { lessonCountsOf, type PublicProduct, type PublicStore } from "@/lib/stores/public";
 import type { CreatorStore } from "@/lib/stores/queries";
 
+/** The published products in the order the public page shows them (`listPublicProducts`). */
+export function publishedInStoreOrder(products: CreatorProduct[]): CreatorProduct[] {
+  return products.filter((product) => product.status === "published").sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.getTime() - b.createdAt.getTime());
+}
+
 /**
  * The creator's own store as the public page draws it (D-062), for the dashboard previews on My
  * Store and Store design: the same public fields, and only published products. Never pixels, and
@@ -28,7 +33,7 @@ export async function storePreviewData(
     pixels: null,
     pageBlocks,
   };
-  const published = products.filter((product) => product.status === "published");
+  const published = publishedInStoreOrder(products);
   const lessonCounts = await lessonCountsOf(store.id, published).catch(() => new Map<string, number>());
   const previewProducts: PublicProduct[] = published.map((product) => ({
     id: product._id,

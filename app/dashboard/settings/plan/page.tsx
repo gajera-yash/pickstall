@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
 import { Suspense } from "react";
 
@@ -21,6 +22,8 @@ import { countSubscribed } from "@/lib/subscribers/queries";
 import { Progress } from "@/components/ui/progress";
 import { cancelPlan, openBillingPortal, startSubscription } from "@/lib/plans/actions";
 import { billingOfOwner } from "@/lib/plans/billing-queries";
+
+export const metadata: Metadata = { title: "Plan settings" };
 
 // Settings > Plan (D-072, D-073): the free period or paid plan, subscribe, switch and manage billing.
 // Every button is a plain form that ends in a redirect, so the page works without client code.
@@ -112,7 +115,7 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
 
       <section aria-labelledby="usage-title" className="flex flex-col gap-3 rounded-md border border-line p-4">
         <h3 id="usage-title" className="font-semibold">
-          Your usage{current ? "" : " (the free period includes Pro)"}
+          Your usage{current ? "" : " (free period: Pro tools, with these limits)"}
         </h3>
         <UsageRow label="Courses" used={courses} max={limits.maxCourses} />
         <UsageRow label="Hours of course video" used={Math.round((videoSeconds / 3600) * 10) / 10} max={limits.videoHours} />
@@ -172,7 +175,7 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
       )}
 
       <p className="text-sm text-mute">
-        Payment is handled by {provider}; Pickstall never sees your card. Cancel any time: your plan stays active until the end of the paid month.
+        Payment is handled by {provider}; Pickstall never sees your card. Cancel any time: your plan stays active until the end of the paid month.{" "}
         {provider}&apos;s processing fees on your own sales still apply. Questions:{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-blue underline underline-offset-4">
           {SUPPORT_EMAIL}

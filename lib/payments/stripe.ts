@@ -163,6 +163,9 @@ export const stripeProvider: PaymentProvider = {
         // Copied to the charge, so refund events can name our order too.
         payment_intent_data: { metadata: { order_id: input.orderId } },
         client_reference_id: input.orderId,
+        // The store's name at the top of the page. Receipts and terms keep the Stripe account's own
+        // business name (docs.stripe.com/api/checkout/sessions/create, checked 2026-11-30).
+        ...(input.sellerName ? { branding_settings: { display_name: input.sellerName } } : {}),
         expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_EXPIRES_MINUTES * 60,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,

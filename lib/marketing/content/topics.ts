@@ -11,7 +11,7 @@ export type Topic = { topic: string; headline: string; points: string[] };
 
 const starter = `$${PLANNED_PRICE_CENTS.starter / 100}`;
 const pro = `$${PLANNED_PRICE_CENTS.pro / 100}`;
-const PAYPAL_LINE = "Pickstall takes 0% of your sales; PayPal's processing fees still apply.";
+const PAYPAL_LINE = "Pickstall takes 0% of your sales; PayPal or Stripe processing fees still apply.";
 
 export const TOPICS: Record<Exclude<ContentPillar, "build">, Topic[]> = {
   tips: [
@@ -221,10 +221,10 @@ export const TOPICS: Record<Exclude<ContentPillar, "build">, Topic[]> = {
       ],
     },
     {
-      topic: "Getting paid into your own PayPal",
-      headline: "Your sales go straight to your own PayPal",
+      topic: "Getting paid into your own PayPal or Stripe",
+      headline: "Your sales go to your own PayPal or Stripe",
       points: [
-        "Buyers pay into your own PayPal account.",
+        "Buyers pay into your own PayPal or Stripe account.",
         "Pickstall never holds your money.",
         "You are the seller, not the platform.",
         PAYPAL_LINE,

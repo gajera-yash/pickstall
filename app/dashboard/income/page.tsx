@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ShoppingBag, Trophy, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,6 +14,8 @@ import { incomeStats, listOrders } from "@/lib/orders/creator-queries";
 import { lastSum, sum } from "@/lib/orders/series";
 import { formatMoney } from "@/lib/products/money";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Income" };
 
 const RANGES = [7, 30, 90] as const;
 
@@ -48,12 +51,13 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/income
   const requested = Number(typeof raw.days === "string" ? raw.days : "30");
   const days = (RANGES as readonly number[]).includes(requested) ? requested : 30;
 
-  const [stats, recent] = await Promise.all([incomeStats(store.id, store.currency, 90), listOrders(store.id, { status: "paid", limit: 5 })]);
+  // Everything on the page covers the chosen days.
+  const [stats, recent] = await Promise.all([incomeStats(store.id, store.currency, days), listOrders(store.id, { status: "paid", limit: 5 })]);
 
   if (stats.totalPaidOrders === 0) {
     return (
       <EmptyState icon={Wallet} title="No sales yet">
-        When someone buys from your store, your income shows here. We don&apos;t take a cut of your sales. PayPal&apos;s processing fees still apply.
+        When someone buys from your store, your income shows here. We don&apos;t take a cut of your sales. PayPal or Stripe processing fees still apply.
       </EmptyState>
     );
   }
@@ -68,8 +72,8 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/income
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Today" value={money(lastSum(series.revenueCents, 1))} icon={Wallet} tone="bg-blue-soft text-blue" />
         <Stat label={`Last ${days} days`} value={money(lastSum(series.revenueCents, days))} icon={Wallet} tone="bg-blue-soft text-blue" />
-        <Stat label="Orders" value={String(lastSum(series.orders, days))} icon={ShoppingBag} tone="bg-violet-soft text-violet" />
-        <Stat label="Customers (90 days)" value={String(stats.customersInRange)} icon={Users} tone="bg-mint-soft text-mint" />
+        <Stat label={`Orders (${days} days)`} value={String(lastSum(series.orders, days))} icon={ShoppingBag} tone="bg-violet-soft text-violet" />
+        <Stat label={`Customers (${days} days)`} value={String(stats.customersInRange)} icon={Users} tone="bg-mint-soft text-mint" />
       </div>
 
       <Card className="gap-4">
@@ -93,10 +97,10 @@ async function IncomeContent({ searchParams }: Pick<PageProps<"/dashboard/income
         <Card className="gap-3">
           <h2 className="flex items-center gap-2 font-display text-h3">
             <Trophy aria-hidden="true" className="size-5 text-mute" />
-            Top products (90 days)
+            Top products ({days} days)
           </h2>
           {stats.topProducts.length === 0 ? (
-            <p className="text-sm text-mute">No paid sales in the last 90 days.</p>
+            <p className="text-sm text-mute">No paid sales in the last {days} days.</p>
           ) : (
             <ol className="flex flex-col divide-y divide-line">
               {stats.topProducts.map((product) => (

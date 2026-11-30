@@ -18,6 +18,7 @@ import { AFFILIATE_FIELD } from "@/lib/affiliates/rules";
 import { ATTRIBUTION_FIELDS, attributionFrom } from "@/lib/analytics/attribution";
 import { CHECKOUT_RATE_LIMIT, ROOT_DOMAIN } from "@/lib/config";
 import { logger } from "@/lib/logger";
+import { isTestPayment } from "@/lib/payments/mode";
 import { validateAnswers } from "@/lib/orders/answers";
 import { orderAmounts } from "@/lib/orders/pricing";
 import { payableCents } from "@/lib/products/pricing";
@@ -38,7 +39,7 @@ import { mockAllowed, signMockBody } from "@/lib/payments/mock";
 import { handleWebhookRequest, markFreeOrderPaid } from "@/lib/payments/process";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
-import { err, type Result } from "@/lib/result";
+import { err, fieldErrors, firstIssuePerField, type Result } from "@/lib/result";
 import { isUuid } from "@/lib/media/media";
 
 export type CheckoutState = Result<never> | null;
@@ -68,8 +69,7 @@ export async function startCheckout(username: string, productSlug: string, _prev
     phone: formData.get("phone") ?? "",
   });
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return err(issue?.message ?? "Check the form and try again.", typeof issue?.path[0] === "string" ? issue.path[0] : undefined);
+    return fieldErrors(firstIssuePerField(parsed.error.issues));
   }
   const buyer = parsed.data;
 
@@ -156,6 +156,7 @@ export async function startCheckout(username: string, productSlug: string, _prev
       totalCents: amount.totalCents,
       currency: context.store.currency,
       provider: free ? "free" : provider!.name,
+      ...(provider ? { testMode: isTestPayment(provider.name) } : {}),
       ...(booking ? { booking } : {}),
       ...(marketingConsent ? { marketingConsent } : {}),
       ...(attribution ? { attribution } : {}),

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -13,6 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { productCreateError } from "@/lib/products/create-errors";
 import { listProducts } from "@/lib/products/queries";
+
+export const metadata: Metadata = { title: "Products" };
 
 // Products (D-030): every product of the store with its price and status.
 export default function ProductsPage({ searchParams }: PageProps<"/dashboard/products">) {

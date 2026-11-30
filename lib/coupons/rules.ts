@@ -53,7 +53,7 @@ export function couponLabel(coupon: CouponTerms, currency: string): string {
 }
 
 /** The creator's new coupon form, checked again on the server. Amounts in the store's currency. */
-export const couponInputFor = (currency: string) =>
+export const couponInputFor = (currency: string, now: () => Date = () => new Date()) =>
   z
     .object({
       code: z
@@ -103,6 +103,10 @@ export const couponInputFor = (currency: string) =>
         const time = Date.parse(input.expiresAt);
         if (!Number.isFinite(time)) {
           ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "Pick a valid end date." });
+          return z.NEVER;
+        }
+        if (time <= now().getTime()) {
+          ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "End date must be in the future." });
           return z.NEVER;
         }
         expiresAt = new Date(time);

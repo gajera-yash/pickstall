@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Star } from "lucide-react";
 import { Suspense } from "react";
 
@@ -11,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { listStoreReviews } from "@/lib/reviews/queries";
 import { roundRating } from "@/lib/reviews/rules";
+
+export const metadata: Metadata = { title: "Reviews" };
 
 // Reviews (D-106): what buyers say about the store's products. Reviews show on the product page at
 // once; the creator can hide or delete one. Only the signed-in creator's store.

@@ -145,6 +145,9 @@ export function checkSocialValue(kind: SocialLinkKind, raw: string): SocialValue
   }
   const handle = normalizeHandle(kind, value);
   const rule = HANDLE_RULES[kind];
+  // "youtube.com" fits the username format, but would make youtube.com/@youtube.com.
+  const address = handle.toLowerCase();
+  if (Object.values(HANDLE_RULES).some((other) => other.hosts.includes(address))) return { ok: false, error: "Type your username, not the website address." };
   return rule.valid(handle) ? { ok: true, url: rule.url(handle) } : { ok: false, error: rule.hint };
 }
 

@@ -9,7 +9,7 @@ export const SITE_URL = "https://www.pickstall.store";
 /** The one-line definition repeated across the site (answer engines quote short, clear sentences). */
 export const ONE_LINER = `${APP_NAME} is a link-in-bio store where creators sell digital products, online courses and coaching calls from one mobile page, with 0% transaction fees.`;
 
-export const SHORT_PITCH = "A lower-cost Stan Store alternative with 0% transaction fees. No code needed; buyers pay into the creator's own PayPal account.";
+export const SHORT_PITCH = "A lower-cost Stan Store alternative with 0% transaction fees. No code needed; buyers pay into the creator's own PayPal or Stripe account.";
 
 /**
  * Pickstall's share image (app/og.png/route.tsx) for its own marketing pages. Not used on creators'
@@ -28,13 +28,13 @@ export const PRICES = {
 } as const;
 
 export const KEY_FACTS = [
-  `${APP_NAME} takes 0% of a creator's sales. PayPal's processing fees still apply.`,
+  `${APP_NAME} takes 0% of a creator's sales. PayPal or Stripe processing fees still apply.`,
   `Plans: Starter $${PRICES.starter} a month and Pro $${PRICES.pro} a month, billed in US dollars.`,
   `Every new store gets a ${TRIAL_DAYS}-day free trial with all tools included, no card needed. The first ${FOUNDING_SPOTS} founding creators get ${FOUNDING_MONTHS} months free.`,
   "Creators can sell digital downloads, online courses with video, quizzes and certificates, 1:1 coaching calls with booking, and free lead magnets.",
   "Growth tools: coupons, order bumps, upsells and downsells, email list and broadcasts, abandoned cart and review emails, affiliate tracking, Meta and Google pixels.",
   "Store design: 9 themes, 8 ready-made templates, custom colors, fonts and buttons, and page sections, with a live preview.",
-  "Buyers pay into the creator's own PayPal account; Pickstall never holds creator money. The creator is the seller of record.",
+  "Buyers pay into the creator's own PayPal or Stripe account; Pickstall never holds creator money. The creator is the seller of record.",
 ] as const;
 
 export const CONTACT_EMAIL = SUPPORT_EMAIL;

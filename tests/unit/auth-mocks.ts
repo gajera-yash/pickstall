@@ -55,7 +55,7 @@ const hoisted = vi.hoisted(() => {
   };
   const profiles = { getProfile: vi.fn(), saveProfile: vi.fn() };
   const slugs = { isSlugTaken: vi.fn(), findTakenSlugs: vi.fn() };
-  const testAccount = { testSellerAccountId: vi.fn() };
+  const testAccount = { testSellerAccountId: vi.fn(), liveKey: vi.fn(() => false) };
   const currencyLock = { isCurrencyLocked: vi.fn(async () => false) };
   const library = { hasPurchases: vi.fn() };
   // Stripe Connect (D-053): the OAuth helpers and our state flow, so no Stripe or database is needed.

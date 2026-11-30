@@ -13,7 +13,7 @@ const BANNED: [RegExp, string][] = [
   [/\[[^\]]*\]|\{[^}]*\}|<[^>]*>/, "contains a placeholder or markup"],
   [/\btax(es)?\b|\bvat\b|\bgst\b/i, "mentions tax"],
   [/guarantee|risk[- ]free|100% (free|safe)|testimonial|trusted by|thousands of creators/i, "makes a claim we cannot back"],
-  [/apple pay|google pay|credit card checkout|card checkout|stripe/i, "promises a checkout we do not offer"],
+  [/apple pay|google pay|credit card checkout|card checkout/i, "promises a checkout we do not offer"],
 ];
 
 /** The reason a message breaks a rule, or null when it is fine. */

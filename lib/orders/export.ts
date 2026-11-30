@@ -19,7 +19,7 @@ export function ordersCsv(orders: OrderRow[], options: { withStatus: boolean }):
       order.currency.toUpperCase(),
       ...(options.withStatus ? [order.status] : []),
       order.id,
-      order.provider === "mock" ? "yes" : "no",
+      order.test ? "yes" : "no",
       ...labels.map((label) => order.answers.find((answer) => answer.label === label)?.value ?? ""),
     ]),
   );

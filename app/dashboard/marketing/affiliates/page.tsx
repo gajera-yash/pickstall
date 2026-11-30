@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AffiliateManager, type ManagedAffiliate } from "@/components/dashboard/affiliate-manager";
@@ -7,6 +8,8 @@ import { affiliateTotals, listAffiliates } from "@/lib/affiliates/queries";
 import { storeLink } from "@/lib/config";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { formatMoney } from "@/lib/products/money";
+
+export const metadata: Metadata = { title: "Affiliates" };
 
 // Affiliates (D-113): the store's affiliates, their links, sales and commission, and payments the
 // creator recorded. Tracking only: the platform never pays affiliates. Only the signed-in store.
@@ -30,6 +33,7 @@ async function AffiliatesContent() {
   const rows: ManagedAffiliate[] = affiliates.map((affiliate) => {
     const total = totals.get(affiliate._id) ?? { orders: 0, salesCents: 0, commissionCents: 0, paidCents: 0 };
     const owedCents = Math.max(0, total.commissionCents - total.paidCents);
+    const overpaidCents = Math.max(0, total.paidCents - total.commissionCents);
     return {
       id: affiliate._id,
       name: affiliate.name,
@@ -43,6 +47,7 @@ async function AffiliatesContent() {
       paid: money(total.paidCents),
       owed: money(owedCents),
       owedCents,
+      overpaid: overpaidCents > 0 ? money(overpaidCents) : null,
     };
   });
   return <AffiliateManager affiliates={rows} currency={store.currency} storeUrl={`https://${storeLink(store.slug)}`} />;

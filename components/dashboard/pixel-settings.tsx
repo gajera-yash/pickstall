@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { savePixelsAction } from "@/lib/pixels/actions";
 import type { StorePixels } from "@/lib/pixels/rules";
+import { errorFor } from "@/lib/result";
 
 /**
  * Pixel IDs for the store's pages (D-097): Meta Pixel and Google tag. IDs only; visitors are asked
@@ -20,12 +21,12 @@ export function PixelSettings({ initial }: { initial: StorePixels }) {
   const [meta, setMeta] = useState(initial.metaPixelId ?? "");
   const [google, setGoogle] = useState(initial.googleTagId ?? "");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
-  const [fieldError, setFieldError] = useState<{ field?: string; text: string } | null>(null);
+  const [failed, setFailed] = useState<{ error: string; field?: string; fields?: Record<string, string> } | null>(null);
   const [saving, startSave] = useTransition();
 
   const save = () =>
     startSave(async () => {
-      setFieldError(null);
+      setFailed(null);
       const result = await savePixelsAction({ metaPixelId: meta, googleTagId: google });
       if (result.ok) {
         setMeta(result.data.metaPixelId ?? "");
@@ -33,7 +34,7 @@ export function PixelSettings({ initial }: { initial: StorePixels }) {
         setMessage({ kind: "success", text: result.data.metaPixelId || result.data.googleTagId ? "Saved. Your store pages ask visitors before the pixels load." : "Saved. No pixels on your store." });
         router.refresh();
       } else {
-        setFieldError({ field: result.field, text: result.error });
+        setFailed(result);
         setMessage(result.field ? null : { kind: "error", text: result.error });
       }
     });
@@ -54,11 +55,11 @@ export function PixelSettings({ initial }: { initial: StorePixels }) {
         </span>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Field id="meta-pixel" label="Meta Pixel ID" error={fieldError?.field === "metaPixelId" ? fieldError.text : null} hint="Meta Events Manager > Data sources. Only the number.">
-          <Input id="meta-pixel" value={meta} inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20} placeholder="123456789012345" onChange={(event) => setMeta(event.target.value)} aria-invalid={fieldError?.field === "metaPixelId" ? true : undefined} />
+        <Field id="meta-pixel" label="Meta Pixel ID" error={errorFor(failed, "metaPixelId")} hint="Meta Events Manager > Data sources. Only the number.">
+          <Input id="meta-pixel" value={meta} inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20} placeholder="123456789012345" onChange={(event) => setMeta(event.target.value)} aria-invalid={errorFor(failed, "metaPixelId") ? true : undefined} />
         </Field>
-        <Field id="google-tag" label="Google tag ID" error={fieldError?.field === "googleTagId" ? fieldError.text : null} hint="Google Analytics or Google Ads. Starts with G- or AW-.">
-          <Input id="google-tag" value={google} autoComplete="off" spellCheck={false} maxLength={24} placeholder="G-ABC123XYZ" onChange={(event) => setGoogle(event.target.value.toUpperCase())} aria-invalid={fieldError?.field === "googleTagId" ? true : undefined} />
+        <Field id="google-tag" label="Google tag ID" error={errorFor(failed, "googleTagId")} hint="Google Analytics or Google Ads. Starts with G- or AW-.">
+          <Input id="google-tag" value={google} autoComplete="off" spellCheck={false} maxLength={24} placeholder="G-ABC123XYZ" onChange={(event) => setGoogle(event.target.value.toUpperCase())} aria-invalid={errorFor(failed, "googleTagId") ? true : undefined} />
         </Field>
       </div>
       {message && (

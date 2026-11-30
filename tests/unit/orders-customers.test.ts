@@ -125,7 +125,7 @@ describe("order and customer queries stay inside the store (ownership)", () => {
 });
 
 describe("orders CSV", () => {
-  const row = { id: ORDER, productId: PRODUCT, title: "Guide", buyerName: "+cmd", buyerEmail: "a@b.co", totalCents: 500, currency: "jpy", status: "refunded" as const, provider: "stripe" as const, answers: [], createdAt: new Date("2026-11-01T00:00:00Z") };
+  const row = { id: ORDER, productId: PRODUCT, title: "Guide", buyerName: "+cmd", buyerEmail: "a@b.co", totalCents: 500, currency: "jpy", status: "refunded" as const, provider: "stripe" as const, test: false, counted: true, answers: [], createdAt: new Date("2026-11-01T00:00:00Z") };
 
   it("writes the currency's own decimals, a status column and neutralized text", () => {
     const csv = ordersCsv([row], { withStatus: true });

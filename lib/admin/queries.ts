@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOrders } from "@/lib/payments/mode";
 import { ObjectId } from "mongodb";
 
 import { PLANNED_PRICE_CENTS, type PaidPlan } from "@/lib/config";
@@ -79,13 +80,13 @@ export async function adminOverview(now: Date = new Date()): Promise<AdminOvervi
   }
 
   const salesBy = async (match: Record<string, unknown>): Promise<MoneyByCurrency> => {
-    const rows = await orders.aggregate<{ _id: string; cents: number }>([{ $match: { status: "paid", ...NOT_BUMP, ...match } }, { $group: { _id: "$currency", cents: { $sum: "$totalCents" } } }, { $sort: { cents: -1 } }]).toArray();
+    const rows = await orders.aggregate<{ _id: string; cents: number }>([{ $match: { status: "paid", ...NOT_BUMP, ...countedOrders(), ...match } }, { $group: { _id: "$currency", cents: { $sum: "$totalCents" } } }, { $sort: { cents: -1 } }]).toArray();
     return rows.map((row) => ({ currency: row._id, cents: row.cents }));
   };
   [overview.sales30, overview.salesAll, overview.orders30, overview.subscribers, overview.broadcasts30] = await Promise.all([
     salesBy({ paidAt: { $gte: since30 } }),
     salesBy({}),
-    orders.countDocuments({ status: "paid", ...NOT_BUMP, paidAt: { $gte: since30 } }),
+    orders.countDocuments({ status: "paid", ...NOT_BUMP, ...countedOrders(), paidAt: { $gte: since30 } }),
     subscribers.countDocuments({ status: "subscribed" }),
     broadcasts.countDocuments({ createdAt: { $gte: since30 } }),
   ]);
@@ -147,8 +148,8 @@ export async function adminStoreDetail(storeId: string, now: Date = new Date()):
   const [emails, productDocs, paid, salesRows, recent, subRows, broadcastCount] = await Promise.all([
     ownerEmails([doc.ownerId]),
     products.find({ storeId, deletedAt: { $in: [null] } }, { projection: { title: 1, type: 1, status: 1, priceCents: 1 } }).sort({ createdAt: -1 }).limit(100).toArray(),
-    orders.countDocuments({ storeId, status: "paid", ...NOT_BUMP }),
-    orders.aggregate<{ _id: string; cents: number }>([{ $match: { storeId, status: "paid", ...NOT_BUMP } }, { $group: { _id: "$currency", cents: { $sum: "$totalCents" } } }]).toArray(),
+    orders.countDocuments({ storeId, status: "paid", ...NOT_BUMP, ...countedOrders() }),
+    orders.aggregate<{ _id: string; cents: number }>([{ $match: { storeId, status: "paid", ...NOT_BUMP, ...countedOrders() } }, { $group: { _id: "$currency", cents: { $sum: "$totalCents" } } }]).toArray(),
     orders.find({ storeId, ...NOT_BUMP }, { projection: { item: 1, buyerEmail: 1, totalCents: 1, currency: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(10).toArray(),
     subscribers.aggregate<{ _id: { status: string; reason: string | null }; count: number }>([{ $match: { storeId } }, { $group: { _id: { status: "$status", reason: { $ifNull: ["$unsubscribeReason", null] } }, count: { $sum: 1 } } }]).toArray(),
     broadcasts.countDocuments({ storeId }),
@@ -338,7 +339,7 @@ export async function adminActivity(now: Date = new Date()): Promise<AdminActivi
   const perDay = (field: "createdAt" | "paidAt") => ({ $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$" + field, timezone: "UTC" } }, count: { $sum: 1 } } });
   const [signupRows, orderRows] = await Promise.all([
     stores.aggregate<{ _id: string; count: number }>([{ $match: { createdAt: { $gte: start } } }, perDay("createdAt")]).toArray(),
-    orders.aggregate<{ _id: string; count: number }>([{ $match: { status: "paid", ...NOT_BUMP, paidAt: { $gte: start } } }, perDay("paidAt")]).toArray(),
+    orders.aggregate<{ _id: string; count: number }>([{ $match: { status: "paid", ...NOT_BUMP, ...countedOrders(), paidAt: { $gte: start } } }, perDay("paidAt")]).toArray(),
   ]);
   const signupMap = new Map(signupRows.map((row) => [row._id, row.count]));
   const orderMap = new Map(orderRows.map((row) => [row._id, row.count]));

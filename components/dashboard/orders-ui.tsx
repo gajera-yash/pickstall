@@ -23,11 +23,11 @@ export function OrderStatusBadge({ status }: { status: OrderRow["status"] }) {
 }
 
 /** Status plus a "Test" tag for orders paid through the development mock. */
-export function OrderBadges({ status, provider }: Pick<OrderRow, "status" | "provider">) {
+export function OrderBadges({ status, test }: Pick<OrderRow, "status" | "test">) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <OrderStatusBadge status={status} />
-      {provider === "mock" && <Badge variant="testMode">Test</Badge>}
+      {test && <Badge variant="testMode">Test</Badge>}
     </span>
   );
 }
@@ -151,7 +151,7 @@ export function OrderAccordion({ orders }: { orders: OrderRow[] }) {
             <span className="hidden text-sm text-mute sm:block">{formatDay(order.createdAt)}</span>
             <span className="flex flex-col items-end gap-1">
               <span className="font-semibold tabular-nums">{formatMoney(order.totalCents, order.currency)}</span>
-              <OrderBadges status={order.status} provider={order.provider} />
+              <OrderBadges status={order.status} test={order.test} />
             </span>
           </AccordionTrigger>
           <AccordionContent className="flex flex-col gap-3 border-t border-line bg-bg-subtle px-4 py-4 sm:px-6">

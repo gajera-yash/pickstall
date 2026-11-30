@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Filter } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,6 +13,8 @@ import { can } from "@/lib/plans/access";
 import { formatMoney } from "@/lib/products/money";
 import { funnelStats } from "@/lib/upsells/queries";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Funnels" };
 
 // Funnels (D-115): for each product with an after-purchase offer, how many buyers took the upsell
 // and the downsell. Counts come from paid orders only; offer views are not tracked. Only the
@@ -61,9 +64,9 @@ async function FunnelsContent({ searchParams }: Pick<PageProps<"/dashboard/marke
       {!can(store.access, "upsells") && (
         <p className="text-sm text-mute">
           Upsells and downsells are part of Pro.{" "}
-          <a href="/dashboard/settings/plan" className="font-semibold text-blue underline underline-offset-4">
+          <Link href="/dashboard/settings/plan" className="font-semibold text-blue underline underline-offset-4">
             Upgrade your plan
-          </a>{" "}
+          </Link>{" "}
           to offer them.
         </p>
       )}

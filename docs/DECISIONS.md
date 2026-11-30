@@ -4,6 +4,30 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-141: Test sales count only until payments are live; PayPal and Stripe both stay
+- **Date:** 2026-11-30
+- **Decision (founder, 2026-11-30, QA #22, #7 and #49):** test revenue shows while the payment keys are test keys; once a live key is added it goes away and never counts again. Stripe stays next to PayPal (this replaces "dormant" in D-118: creators connect either one), and the site names both.
+- **Test or live (`lib/payments/mode.ts`):** each paid order saves `testMode` from its provider's keys when the checkout starts. Payments are live as soon as Stripe has a live key or `PAYPAL_MODE=live`. Then no test sale counts, also from the provider still in test mode. Going back to test keys only would show them again.
+- **Older orders** have no `testMode`: PayPal ones are test (live mode was never on), and Stripe ones are test when the session id starts with `cs_test_`. Stripe's docs do not promise that prefix, so it is used only for old orders. **This must be deployed before the first live payment.**
+- **Where:** My Store, Income, Analytics, sales by product, funnels, customers, affiliate commission, the admin's sales and paid order numbers, and the growth report. Test orders stay in the order lists, marked "Test" ("yes" in the CSV), and buyers keep access. Someone with only test orders leaves Customers. Free orders are not test money and still count. An affiliate payment recorded in test mode (or before this) does not lower what is owed on real sales.
+- **Not covered:** Pickstall's own plan payments (Admin > Billing) do not save their mode, and "then bought" in the cart reminder numbers counts orders, not money.
+- **Stripe's payment page (#7):** shows the store's name at the top (`branding_settings.display_name`). Receipts and terms keep the Stripe account's business name. Not tried on real Stripe yet.
+- **Wording (#49):** creators' sales name PayPal or Stripe on the site, in Terms, Privacy and Refunds, in the dashboard and in outreach and social posts, which may now name Stripe. They still may not promise card checkout, and 0% still needs PayPal named. Our own plans stay "billed through PayPal".
+- **Data:** optional `OrderDoc.testMode` and `AffiliatePayoutDoc.testMode`. No migration and no new index.
+- **Open, before a live Stripe key:** `testSellerAccountId()` returns `STRIPE_PLATFORM_ACCOUNT_ID` with a live key too, against its own rule, and `storeCanTakeStripe` does not compare the saved `stripeLivemode` with the key. Until the founder approves that fix, remove `STRIPE_PLATFORM_ACCOUNT_ID` before adding a live key, and have creators who used the test account connect their own.
+
+## D-140: Fixes from the QA sheet "Pickstall Issues" (#14 to #50)
+- **Date:** 2026-11-30
+- **Opening a purchase (#17, security check changed):** the buyer got "Forbidden". `/welcome/[token]` has a no-referrer policy, which stays on when the buyer goes on to the library without a reload, so the form sends `Origin: null`. `POST /library/[orderId]/open` now accepts `null` only with `Sec-Fetch-Site: same-origin`, a header a page cannot set. Other origins, and `null` without it, are still refused.
+- **Search (#14, #20):** Ctrl+K finds the store's own products, orders (by buyer or product) and customers. The store id comes from the session, the action is rate-limited, the text is never logged, and no email goes into a link.
+- **Unsaved changes (#16, #29):** one guard (`unsaved-changes.tsx`) for Store design, Settings > Store and the three product editors: links, Ctrl+K, reload and closing the tab. The browser's Back button inside the app cannot be stopped this way.
+- **Affiliates (#26):** a payment above the commission owed is refused. Money already paid above it (also after a refund) shows as "Overpaid".
+- **Coupons (#15, #25):** the end date must be in the future, and an ended code shows as off.
+- **Honest copy:** the trial keeps its own limits and the Plan page says so (#27); TikTok is no longer listed as a pixel (#28, postponed in D-097); My Store's Analytics tab shows recorded sales and says visits are not counted (#21).
+- **Also:** page titles, a 404 inside the dashboard, signed-in people skip `/login` (same destination as after signing in), `?range=` in the URL, one period on Income, every field error at once in pixels and in the checkout's contact fields, separate sale and coupon lines in an order, and one date format.
+- **Not changed, needs the founder:** visit counting (#21: needs new data). #7, #22 and #49 are in D-141.
+- **Not reproduced:** #19 (both orders used undeliverable example.com addresses; retest with a real inbox) and #39 (the QA link shows "Order not found"; a link with a malformed id now shows it too).
+
 ## D-139: Marketing emails show the creator's postal address, or are not sent
 - **Date:** 2026-11-30
 - **Why:** the FTC's CAN-SPAM guide says a commercial email must include the sender's valid physical postal address, and that both the promoted business and the company that sends the email may be responsible. Rules outside the US were not checked; a lawyer should confirm who the sender is and which emails count.

@@ -111,6 +111,11 @@ describe("affiliate actions", () => {
 
   it("record a payout only for this store's affiliate, in the store's currency", async () => {
     db.affiliates.countDocuments.mockResolvedValue(1);
+    db.orders.aggregate.mockReturnValue({ toArray: async () => [{ _id: AFF, orders: 2, salesCents: 10000, commissionCents: 3000 }] });
+    db.affiliatePayouts.aggregate.mockReturnValue({ toArray: async () => [{ _id: AFF, paidCents: 500 }] });
+    // $30.00 earned and $5.00 paid: $25.00 is owed, and one cent more is refused.
+    expect(await recordAffiliatePayoutAction(AFF, { amount: "25.01", note: "" })).toEqual({ ok: false, field: "amount", error: "Payment is more than the commission owed ($25.00)." });
+    expect(db.affiliatePayouts.insertOne).not.toHaveBeenCalled();
     expect(await recordAffiliatePayoutAction(AFF, { amount: "25", note: "Nov" })).toEqual({ ok: true, data: { amountCents: 2500 } });
     expect(db.affiliates.countDocuments.mock.calls[0]?.[0]).toEqual({ _id: AFF, storeId: "store-1" });
     expect(db.affiliatePayouts.insertOne).toHaveBeenCalledWith(expect.objectContaining({ storeId: "store-1", affiliateId: AFF, amountCents: 2500, currency: "usd", note: "Nov" }));

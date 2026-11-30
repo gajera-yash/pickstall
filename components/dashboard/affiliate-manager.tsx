@@ -28,6 +28,8 @@ export type ManagedAffiliate = {
   paid: string;
   owed: string;
   owedCents: number;
+  /** Paid above the commission (a later refund, for example), or null. */
+  overpaid: string | null;
 };
 
 /**
@@ -101,7 +103,7 @@ function AffiliateRow({ affiliate, currency, link }: { affiliate: ManagedAffilia
     { label: "Sales", value: affiliate.sales },
     { label: "Commission", value: affiliate.commission },
     { label: "Paid", value: affiliate.paid },
-    { label: "Owed", value: affiliate.owed },
+    affiliate.overpaid ? { label: "Overpaid", value: affiliate.overpaid } : { label: "Owed", value: affiliate.owed },
   ];
 
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PaymentsConnection, paypalSandbox } from "@/components/dashboard/payments-connection";
@@ -7,6 +8,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { liveKey } from "@/lib/payments/test-account";
+
+export const metadata: Metadata = { title: "Payment settings" };
 
 // Settings > Payments (PRD F8, D-053, D-118): status, test mode badge, connect or disconnect, and the fees note.
 export default function PaymentsSettingsPage({ searchParams }: PageProps<"/dashboard/settings/payments">) {

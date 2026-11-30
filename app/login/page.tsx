@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AuthHeading, AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm, type LoginNotice } from "@/components/auth/login-form";
 import { LoginFormSkeleton } from "@/components/auth/login-form-skeleton";
+import { getCurrentUser } from "@/lib/auth/guards";
+import { resolvePostLoginPath } from "@/lib/auth/post-login";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { APP_NAME } from "@/lib/config";
 import { publicEnv } from "@/lib/env";
@@ -66,6 +69,10 @@ async function LoginFormWithParams({ searchParams }: Pick<PageProps<"/login">, "
   const params = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const error = first(params.error);
+
+  // Already signed in: the same destination as right after signing in (a safe `next`, or home).
+  const user = await getCurrentUser();
+  if (user) redirect(await resolvePostLoginPath(user.id, first(params.next), user.email));
 
   return (
     <LoginForm

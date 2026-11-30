@@ -7,6 +7,7 @@ import { appOrigin } from "@/lib/app-origin";
 import { requireCreator } from "@/lib/auth/guards";
 import { CHECKOUT_RATE_LIMIT, PRODUCT_RATE_LIMIT } from "@/lib/config";
 import { logger } from "@/lib/logger";
+import { isTestPayment } from "@/lib/payments/mode";
 import { isUuid } from "@/lib/media/media";
 import { attachProviderSession, createPendingOrder, loadCheckoutContext, markOrderFailed, originOfOrder } from "@/lib/orders/queries";
 import { providerForStore, sellerAccountFor } from "@/lib/payments";
@@ -82,6 +83,7 @@ export async function startUpsellCheckout(username: string, productSlug: string,
       totalCents: offer.priceCents,
       currency: context.store.currency,
       provider: free ? "free" : provider!.name,
+      ...(provider ? { testMode: isTestPayment(provider.name) } : {}),
       upsellOf: orderId,
       offer: offerKind,
       // The upsell came from the same visit (D-112) and affiliate (D-113) as the order before it.
