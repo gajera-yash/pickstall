@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { BROADCAST_BATCH_SIZE, type ListEmailInput } from "@/lib/broadcasts/rules";
 import { ensureUnsubscribeTokens, listEmailsFor } from "@/lib/broadcasts/delivery";
 import { collections, type BroadcastDoc } from "@/lib/db/collections";
+import { postalAddressOf, type PostalAddress } from "@/lib/postal-address/rules";
 import { emailDesignOf } from "@/lib/email/looks";
 import { sendListEmails } from "@/lib/email/send";
 
@@ -28,11 +29,11 @@ export async function countBroadcastsStartedSince(storeId: string, now: Date): P
   return broadcasts.countDocuments({ storeId, startedAt: { $gte: new Date(now.getTime() - DAY_MS) } });
 }
 
-/** Saves a broadcast as sending to `recipientCount` people; the job does the rest. */
-export async function createSendingBroadcast(storeId: string, input: ListEmailInput, replyTo: string | null, recipientCount: number, now: Date = new Date()): Promise<string> {
+/** Saves a broadcast as sending to `recipientCount` people, with the address its emails show; the job does the rest. */
+export async function createSendingBroadcast(storeId: string, input: ListEmailInput, replyTo: string | null, recipientCount: number, postalAddress: PostalAddress, now: Date = new Date()): Promise<string> {
   const { broadcasts } = await collections();
   const id = randomUUID();
-  await broadcasts.insertOne({ _id: id, storeId, subject: input.subject, body: input.body, replyTo, status: "sending", recipientCount, sentCount: 0, cursor: null, createdAt: now, updatedAt: now, startedAt: now, finishedAt: null });
+  await broadcasts.insertOne({ _id: id, storeId, subject: input.subject, body: input.body, replyTo, status: "sending", recipientCount, postalAddress, sentCount: 0, cursor: null, createdAt: now, updatedAt: now, startedAt: now, finishedAt: null });
   return id;
 }
 
@@ -69,8 +70,10 @@ export async function sendNextBatch(broadcastId: string): Promise<{ done: boolea
   const broadcast = await broadcasts.findOne({ _id: broadcastId, status: "sending" });
   if (!broadcast) return { done: true, sent: 0 };
   const store = await stores.findOne({ _id: broadcast.storeId }, { projection: { name: 1, broadcastsBlocked: 1, suspendedAt: 1, emailLook: 1, "theme.accent": 1 } });
-  // Blocked or suspended by a platform admin while sending (D-105): stop here.
-  if (!store || store.broadcastsBlocked || store.suspendedAt) {
+  // Blocked or suspended by a platform admin while sending (D-105), or no address saved with the
+  // broadcast (started before D-139, or the account was deleted): stop here.
+  const postalAddress = postalAddressOf(broadcast.postalAddress);
+  if (!store || store.broadcastsBlocked || store.suspendedAt || !postalAddress) {
     await markBroadcastFailed(broadcastId);
     return { done: true, sent: 0 };
   }
@@ -88,7 +91,7 @@ export async function sendNextBatch(broadcastId: string): Promise<{ done: boolea
   }
 
   const tokens = await ensureUnsubscribeTokens(broadcast.storeId, people);
-  const emails = listEmailsFor({ storeId: broadcast.storeId, storeName: store.name, subject: broadcast.subject, body: broadcast.body, replyTo: broadcast.replyTo, kind: "broadcast", people, tokens, design: emailDesignOf(store) });
+  const emails = listEmailsFor({ storeId: broadcast.storeId, storeName: store.name, subject: broadcast.subject, body: broadcast.body, replyTo: broadcast.replyTo, kind: "broadcast", people, tokens, postalAddress, design: emailDesignOf(store) });
   await sendListEmails(emails, `broadcast-${broadcastId}-${broadcast.cursor ?? "start"}`);
 
   const last = people.at(-1)!._id;

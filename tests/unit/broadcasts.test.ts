@@ -56,7 +56,9 @@ describe("list email rules (D-095)", () => {
   });
 
   it("fills the name, escapes the creator's text and always adds the footer with the unsubscribe link", () => {
-    const email = renderListEmail({ storeName: "Asha's Studio", subject: "Hi {{customer_name}}", body: "<script>x</script>\n\nSee https://example.com", name: null, unsubscribeUrl: "https://www.pickstall.store/u/abc" });
+    const email = renderListEmail({ storeName: "Asha's Studio", subject: "Hi {{customer_name}}", body: "<script>x</script>\n\nSee https://example.com", name: null, unsubscribeUrl: "https://www.pickstall.store/u/abc", postalAddress: "12 <Main> St, Surat, 395010, India" });
+    expect(email.text).toContain("12 <Main> St, Surat, 395010, India");
+    expect(email.html).toContain("12 &lt;Main&gt; St, Surat, 395010, India");
     expect(email.subject).toBe("Hi there");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");
@@ -80,12 +82,14 @@ describe("list email rules (D-095)", () => {
 
   it("never builds an email for someone without an unsubscribe token", () => {
     const list = people(2);
-    const emails = listEmailsFor({ storeId: STORE, storeName: "Asha", subject: "S", body: "B", replyTo: "asha@x.co", kind: "broadcast", people: list, tokens: new Map([[list[0]!._id, TOKEN]]) });
+    const emails = listEmailsFor({ storeId: STORE, storeName: "Asha", subject: "S", body: "B", replyTo: "asha@x.co", kind: "broadcast", people: list, tokens: new Map([[list[0]!._id, TOKEN]]), postalAddress: ADDRESS });
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: "p0@x.co", replyTo: "asha@x.co", headers: { "List-Unsubscribe": `<https://www.pickstall.store/api/unsubscribe/${TOKEN}>` } });
     expect(emails[0]!.tags).toEqual([{ name: "kind", value: "broadcast" }, { name: "store_id", value: STORE }, { name: "subscriber_id", value: list[0]!._id }]);
   });
 });
+
+const ADDRESS = { line1: "12 Main St", line2: null, city: "Surat", region: null, postalCode: "395010", country: "India" };
 
 describe("sending a broadcast in batches (D-095)", () => {
   beforeEach(() => {
@@ -95,7 +99,7 @@ describe("sending a broadcast in batches (D-095)", () => {
   });
 
   it("sends 100 subscribed people of the broadcast's store after the cursor, with an idempotency key, and moves on", async () => {
-    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: "sub-0099", status: "sending" });
+    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: "sub-0099", status: "sending", postalAddress: ADDRESS });
     db.subscribers.find.mockReturnValue(cursor(people(100, 100)));
     expect(await sendNextBatch("b1")).toEqual({ done: false, sent: 100 });
     expect(db.subscribers.find.mock.calls[0]![0]).toEqual({ storeId: STORE, status: "subscribed", _id: { $gt: "sub-0099" } });
@@ -104,11 +108,33 @@ describe("sending a broadcast in batches (D-095)", () => {
   });
 
   it("finishes on a short batch", async () => {
-    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: null, status: "sending" });
+    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: null, status: "sending", postalAddress: ADDRESS });
     db.subscribers.find.mockReturnValue(cursor(people(3)));
     expect(await sendNextBatch("b1")).toEqual({ done: true, sent: 3 });
     expect(send.sendListEmails).toHaveBeenCalledWith(expect.any(Array), "broadcast-b1-start");
     expect(db.broadcasts.updateOne.mock.calls[0]![1].$set).toMatchObject({ status: "sent" });
+  });
+
+  it("keeps the address saved with the broadcast, even when the store's address changed (D-139)", async () => {
+    db.stores.findOne.mockResolvedValue({ name: "Asha", postalAddress: { ...ADDRESS, line1: "99 New Road" } });
+    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: null, status: "sending", postalAddress: ADDRESS });
+    db.subscribers.find.mockImplementation(() => cursor(people(2)));
+    await sendNextBatch("b1");
+    await sendNextBatch("b1"); // a retry of the same batch
+    const calls = send.sendListEmails.mock.calls as unknown as [{ text: string; html: string }[], string][];
+    const [first, retry] = calls;
+    expect(retry).toEqual(first);
+    expect(first![0][0]!.text).toContain("12 Main St, Surat, 395010, India");
+    expect(first![0][0]!.html).toContain("12 Main St, Surat, 395010, India");
+    expect(first![0][0]!.text).not.toContain("99 New Road");
+  });
+
+  it("stops as failed and sends nothing when the broadcast has no address (D-139)", async () => {
+    db.stores.findOne.mockResolvedValue({ name: "Asha", postalAddress: ADDRESS });
+    db.broadcasts.findOne.mockResolvedValue({ _id: "b1", storeId: STORE, subject: "S", body: "B", replyTo: null, cursor: null, status: "sending" });
+    expect(await sendNextBatch("b1")).toEqual({ done: true, sent: 0 });
+    expect(send.sendListEmails).not.toHaveBeenCalled();
+    expect(db.broadcasts.updateOne).toHaveBeenCalledWith({ _id: "b1", status: "sending" }, { $set: expect.objectContaining({ status: "failed" }) });
   });
 
   it("does nothing for a broadcast that is not sending", async () => {
@@ -160,13 +186,20 @@ describe("the welcome email (D-095)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("is sent once: welcomedAt is claimed first", async () => {
-    db.stores.findOne.mockResolvedValue({ name: "Asha", welcomeEmail: { enabled: true, subject: "Welcome", body: "Hi {{customer_name}}" } });
+    db.stores.findOne.mockResolvedValue({ name: "Asha", postalAddress: ADDRESS, welcomeEmail: { enabled: true, subject: "Welcome", body: "Hi {{customer_name}}" } });
     db.subscribers.findOneAndUpdate.mockResolvedValue({ _id: SUB, email: "p@x.co", name: "Pia", unsubscribeToken: TOKEN });
     expect(await sendWelcomeEmail(STORE, SUB)).toBe("sent");
     expect(db.subscribers.findOneAndUpdate).toHaveBeenCalledWith({ _id: SUB, storeId: STORE, status: "subscribed", welcomedAt: { $in: [null] } }, expect.anything(), expect.anything());
-    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "p@x.co", subject: "Welcome" })], `welcome-${SUB}`);
+    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "p@x.co", subject: "Welcome", text: expect.stringContaining("12 Main St, Surat"), html: expect.stringContaining("12 Main St, Surat") })], `welcome-${SUB}`);
     db.subscribers.findOneAndUpdate.mockResolvedValue(null);
     expect(await sendWelcomeEmail(STORE, SUB)).toBe("skipped");
+  });
+
+  it("is not sent, or marked as sent, without a postal address (D-139)", async () => {
+    db.stores.findOne.mockResolvedValue({ name: "Asha", welcomeEmail: { enabled: true, subject: "Welcome", body: "Hi" } });
+    expect(await sendWelcomeEmail(STORE, SUB)).toBe("skipped");
+    expect(db.subscribers.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(send.sendListEmails).not.toHaveBeenCalled();
   });
 
   it("is not sent when it is off", async () => {

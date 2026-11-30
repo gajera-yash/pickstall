@@ -7,6 +7,8 @@ import { cartSettingsInput } from "@/lib/abandoned-cart/rules";
 import { requireCreator } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { can } from "@/lib/plans/access";
+import { findPostalAddress } from "@/lib/postal-address/queries";
+import { POSTAL_ADDRESS_MISSING } from "@/lib/postal-address/rules";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, ok, type Result } from "@/lib/result";
 
@@ -25,6 +27,7 @@ export async function saveCartSettingsAction(raw: unknown): Promise<Result<{ ena
   if (parsed.data.enabled && !can(store.access, "abandonedCart")) return err("Choose a plan to turn on abandoned cart recovery.");
   if (!(await takeRateLimit(rateLimitKey("cart-settings:owner", user.id), 30, 10))) return err("Slow down a little, then try again.");
   try {
+    if (parsed.data.enabled && !(await findPostalAddress(store.id))) return err(POSTAL_ADDRESS_MISSING);
     await saveCartSettings(store.id, parsed.data);
   } catch (error) {
     logger.error("abandoned_cart.save_failed", { name: error instanceof Error ? error.name : undefined });

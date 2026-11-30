@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BroadcastComposer } from "@/components/dashboard/list-email-composer";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { PostalAddressNotice } from "@/components/dashboard/postal-address-notice";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +12,8 @@ import { countBroadcastsStartedSince, listBroadcasts, type BroadcastListItem } f
 import { broadcastProblem } from "@/lib/broadcasts/rules";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { subscriberLimit } from "@/lib/plans/access";
+import { findPostalAddress } from "@/lib/postal-address/queries";
+import { formatPostalAddress } from "@/lib/postal-address/rules";
 import { countSubscribed } from "@/lib/subscribers/queries";
 
 // Broadcasts (D-095): write an email, send yourself a test, then send it to everyone subscribed.
@@ -31,12 +34,13 @@ export default function BroadcastsPage() {
 async function BroadcastsContent() {
   const { store } = await requireUnlockedCreator(PATH);
   const now = new Date();
-  const [subscribed, startedToday, broadcasts] = await Promise.all([countSubscribed(store.id), countBroadcastsStartedSince(store.id, now), listBroadcasts(store.id)]);
+  const [subscribed, startedToday, broadcasts, address] = await Promise.all([countSubscribed(store.id), countBroadcastsStartedSince(store.id, now), listBroadcasts(store.id), findPostalAddress(store.id)]);
   const blocked = broadcastProblem({ subscribed, startedToday, limit: subscriberLimit(store.access), blocked: store.broadcastsBlocked || store.access.state === "suspended" });
 
   return (
     <div className="flex flex-col gap-6">
-      <BroadcastComposer storeName={store.name} subscribed={subscribed} blocked={blocked} />
+      {!address && <PostalAddressNotice />}
+      <BroadcastComposer storeName={store.name} address={address && formatPostalAddress(address)} subscribed={subscribed} blocked={blocked} />
       <section aria-labelledby="past-broadcasts" className="flex flex-col gap-3">
         <h2 id="past-broadcasts" className="font-display text-h3">
           Sent

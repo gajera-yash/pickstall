@@ -47,12 +47,12 @@ describe("email looks", () => {
     expect(order.html).toContain(vars.accessLink);
     expect(order.html).toContain("Sent for Maya through Pickstall");
 
-    const list = renderListEmail({ storeName: "Maya", subject: "Hi", body: "News", name: "Asha", unsubscribeUrl: "https://www.pickstall.store/u/tok", design });
+    const list = renderListEmail({ storeName: "Maya", subject: "Hi", body: "News", name: "Asha", unsubscribeUrl: "https://www.pickstall.store/u/tok", postalAddress: "12 Main St, Surat, India", design });
     expect(list.html).toContain("https://www.pickstall.store/u/tok");
     expect(list.html).toContain("background:#C2410C");
 
-    expect(renderCartReminder({ storeName: "Maya", productTitle: "W", buyerName: "Asha", subject: "", body: "", checkoutUrl: "https://x.test/c", design }).html).toContain("Finish your order");
-    expect(renderReviewRequest({ storeName: "Maya", productTitle: "W", buyerName: "Asha", subject: "", body: "", reviewUrl: "https://x.test/r", design }).html).toContain("Leave a review");
+    expect(renderCartReminder({ storeName: "Maya", productTitle: "W", buyerName: "Asha", subject: "", body: "", checkoutUrl: "https://x.test/c", postalAddress: "12 Main St, Surat, India", design }).html).toContain("Finish your order");
+    expect(renderReviewRequest({ storeName: "Maya", productTitle: "W", buyerName: "Asha", subject: "", body: "", reviewUrl: "https://x.test/r", postalAddress: "12 Main St, Surat, India", design }).html).toContain("Leave a review");
   });
 });
 

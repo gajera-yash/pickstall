@@ -18,7 +18,8 @@ import { DEFAULT_CART_SUBJECT, cartSettingsInput, renderCartReminder } from "@/l
 
 const NOW = new Date("2026-11-19T12:00:00Z");
 const order = { _id: "order-1", storeId: "store-a", productId: "p1", buyerEmail: "asha@example.com", buyerName: "Asha Patel", createdAt: new Date("2026-11-19T09:50:00Z") };
-const store = { _id: "store-a", name: "Maya Studio", slug: "maya", abandonedCart: { enabled: true, subject: "", body: "" }, planTier: "founding", foundingEndsAt: new Date("2027-01-01"), trialEndsAt: null, billing: null };
+const ADDRESS = { line1: "12 Main St", line2: null, city: "Surat", region: null, postalCode: "395010", country: "India" };
+const store = { _id: "store-a", name: "Maya Studio", postalAddress: ADDRESS, slug: "maya", abandonedCart: { enabled: true, subject: "", body: "" }, planTier: "founding", foundingEndsAt: new Date("2027-01-01"), trialEndsAt: null, billing: null };
 
 describe("abandoned cart rules (D-096)", () => {
   it("allows only the two variables and keeps text plain", () => {
@@ -28,7 +29,9 @@ describe("abandoned cart rules (D-096)", () => {
   });
 
   it("uses the defaults, fills the first name and product, and always adds the button and the only-reminder line", () => {
-    const email = renderCartReminder({ storeName: "Maya Studio", productTitle: "Playbook", buyerName: "Asha Patel", subject: "", body: "Hey {{customer_name}} <script>", checkoutUrl: "https://www.pickstall.store/@maya/playbook/checkout" });
+    const email = renderCartReminder({ storeName: "Maya Studio", productTitle: "Playbook", buyerName: "Asha Patel", subject: "", body: "Hey {{customer_name}} <script>", checkoutUrl: "https://www.pickstall.store/@maya/playbook/checkout", postalAddress: "12 <Main> St, Surat, 395010, India" });
+    expect(email.text).toContain("12 <Main> St, Surat, 395010, India");
+    expect(email.html).toContain("12 &lt;Main&gt; St, Surat, 395010, India");
     expect(email.subject).toBe(DEFAULT_CART_SUBJECT.replace("{{product_title}}", "Playbook"));
     expect(email.text).toContain("Hey Asha <script>");
     expect(email.html).not.toContain("<script>");
@@ -52,7 +55,16 @@ describe("sending the reminder (D-096)", () => {
     expect(await sendCartReminder("order-1", NOW)).toBe("sent");
     expect(db.orders.findOne).toHaveBeenCalledWith({ _id: "order-1", status: { $in: ["pending", "failed"] }, totalCents: { $gt: 0 }, reminderSentAt: { $in: [null] } }, expect.anything());
     expect(db.orders.updateOne).toHaveBeenCalledWith({ _id: "order-1", status: { $in: ["pending", "failed"] }, reminderSentAt: { $in: [null] } }, { $set: { reminderSentAt: NOW } });
-    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "asha@example.com", fromName: "Maya Studio via Pickstall", text: expect.stringContaining("https://www.pickstall.store/@maya/playbook/checkout") })], "cart-order-1");
+    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "asha@example.com", fromName: "Maya Studio via Pickstall", text: expect.stringMatching(/pickstall\.store[\s\S]*12 Main St, Surat, 395010, India/), html: expect.stringContaining("12 Main St, Surat") })], "cart-order-1");
+  });
+
+  it("is not sent, or marked as sent, without a complete postal address (D-139)", async () => {
+    for (const postalAddress of [undefined, null, { ...ADDRESS, city: "" }]) {
+      db.stores.findOne.mockResolvedValueOnce({ ...store, postalAddress });
+      expect(await sendCartReminder("order-1", NOW)).toBe("skipped");
+    }
+    expect(db.orders.updateOne).not.toHaveBeenCalled();
+    expect(send.sendListEmails).not.toHaveBeenCalled();
   });
 
   it("skips a paid, free or already reminded order", async () => {

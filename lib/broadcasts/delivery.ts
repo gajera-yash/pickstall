@@ -1,6 +1,7 @@
 import "server-only";
 
 import { renderListEmail, senderName, unsubscribeHeaders } from "@/lib/broadcasts/rules";
+import { formatPostalAddress, type PostalAddress } from "@/lib/postal-address/rules";
 import { collections, type SubscriberDoc } from "@/lib/db/collections";
 import { publicEnv } from "@/lib/env";
 import type { EmailDesign } from "@/lib/email/looks";
@@ -48,14 +49,16 @@ export function listEmailsFor(input: {
   kind: "broadcast" | "welcome";
   people: Pick<SubscriberDoc, "_id" | "email" | "name">[];
   tokens: Map<string, string>;
+  postalAddress: PostalAddress;
   /** The store's email design (D-124); null: the simple look. */
   design?: EmailDesign | null;
 }): ListEmail[] {
   const emails: ListEmail[] = [];
+  const postalAddress = formatPostalAddress(input.postalAddress);
   for (const person of input.people) {
     const token = input.tokens.get(person._id);
     if (!token) continue; // never send without a working unsubscribe link
-    const rendered = renderListEmail({ storeName: input.storeName, subject: input.subject, body: input.body, name: person.name, unsubscribeUrl: unsubscribePageUrl(token), design: input.design });
+    const rendered = renderListEmail({ storeName: input.storeName, subject: input.subject, body: input.body, name: person.name, unsubscribeUrl: unsubscribePageUrl(token), postalAddress, design: input.design });
     emails.push({
       to: person.email,
       ...rendered,

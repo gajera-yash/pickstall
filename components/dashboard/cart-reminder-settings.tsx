@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 
 import { Field } from "@/components/dashboard/editor-fields";
 import { EmailTemplatePicker } from "@/components/dashboard/email-template-picker";
+import { POSTAL_ADDRESS_PLACEHOLDER } from "@/lib/postal-address/rules";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import { CART_EMAIL_LIMITS, DEFAULT_CART_BODY, DEFAULT_CART_SUBJECT, renderCartR
  * Abandoned cart reminder settings (D-096): on/off, optional subject and message, a preview, and
  * how many reminders went out in the last 30 days and how many of those buyers then paid.
  */
-export function CartReminderSettings({ storeName, initial, stats, locked = false }: { storeName: string; initial: { enabled: boolean; subject: string; body: string }; stats: { sent: number; recovered: number }; locked?: boolean }) {
+export function CartReminderSettings({ storeName, address, initial, stats, locked = false }: { storeName: string; address: string | null; initial: { enabled: boolean; subject: string; body: string }; stats: { sent: number; recovered: number }; locked?: boolean }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [subject, setSubject] = useState(initial.subject);
@@ -28,7 +29,7 @@ export function CartReminderSettings({ storeName, initial, stats, locked = false
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [fieldError, setFieldError] = useState<{ field?: string; text: string } | null>(null);
   const [saving, startSave] = useTransition();
-  const rendered = renderCartReminder({ storeName, productTitle: "Your product", buyerName: "Asha", subject, body, checkoutUrl: "(checkout link)" });
+  const rendered = renderCartReminder({ storeName, productTitle: "Your product", buyerName: "Asha", subject, body, checkoutUrl: "(checkout link)", postalAddress: address ?? POSTAL_ADDRESS_PLACEHOLDER });
 
   const save = () =>
     startSave(async () => {
@@ -57,7 +58,7 @@ export function CartReminderSettings({ storeName, initial, stats, locked = false
             <span className="text-sm text-mute">One email, two hours later, to buyers who started a paid checkout and didn&apos;t finish. It says it&apos;s the only reminder.</span>
           </span>
         </span>
-        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked} aria-label="Send abandoned cart reminders" />
+        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked || (!address && !enabled)} aria-label="Send abandoned cart reminders" />
       </label>
       {locked && (
         <p className="text-sm text-mute">

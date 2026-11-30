@@ -4,12 +4,15 @@ import { AutomationTabs } from "@/components/dashboard/automation-tabs";
 import { CartReminderSettings } from "@/components/dashboard/cart-reminder-settings";
 import { WelcomeEmailForm } from "@/components/dashboard/list-email-composer";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { PostalAddressNotice } from "@/components/dashboard/postal-address-notice";
 import { ReviewRequestSettings } from "@/components/dashboard/review-request-settings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cartStats, findCartSettings } from "@/lib/abandoned-cart/queries";
 import { findWelcomeEmail } from "@/lib/broadcasts/queries";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { can } from "@/lib/plans/access";
+import { findPostalAddress } from "@/lib/postal-address/queries";
+import { formatPostalAddress } from "@/lib/postal-address/rules";
 import { findReviewRequestSettings, reviewRequestsSent } from "@/lib/review-request/queries";
 
 // Automatic emails (D-129): the welcome email (D-095), the abandoned cart reminder (D-096) and the
@@ -29,19 +32,24 @@ export default function AutomationsPage() {
 
 async function AutomationsContent() {
   const { store } = await requireUnlockedCreator("/dashboard/marketing/automations");
-  const [welcome, cart, stats, review, reviewSent] = await Promise.all([
+  const [welcome, cart, stats, review, reviewSent, saved] = await Promise.all([
     findWelcomeEmail(store.id),
     findCartSettings(store.id),
     cartStats(store.id),
     findReviewRequestSettings(store.id),
     reviewRequestsSent(store.id),
+    findPostalAddress(store.id),
   ]);
+  const address = saved && formatPostalAddress(saved);
   const locked = !can(store.access, "automations");
   return (
-    <AutomationTabs
-      welcome={<WelcomeEmailForm storeName={store.name} initial={welcome ?? { enabled: false, subject: `Welcome to ${store.name}`, body: WELCOME_DRAFT }} locked={locked} />}
-      cart={<CartReminderSettings storeName={store.name} initial={cart} stats={stats} locked={locked} />}
-      review={<ReviewRequestSettings storeName={store.name} initial={review} sent={reviewSent} locked={locked} />}
-    />
+    <div className="flex flex-col gap-6">
+      {!address && <PostalAddressNotice />}
+      <AutomationTabs
+        welcome={<WelcomeEmailForm storeName={store.name} address={address} initial={welcome ?? { enabled: false, subject: `Welcome to ${store.name}`, body: WELCOME_DRAFT }} locked={locked} />}
+        cart={<CartReminderSettings storeName={store.name} address={address} initial={cart} stats={stats} locked={locked} />}
+        review={<ReviewRequestSettings storeName={store.name} address={address} initial={review} sent={reviewSent} locked={locked} />}
+      />
+    </div>
   );
 }

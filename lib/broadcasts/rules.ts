@@ -49,27 +49,27 @@ export function unsubscribeHeaders(oneClickUrl: string): Record<string, string> 
 }
 
 /** `design` is the store's email design (D-124); missing: the simple look. */
-type RenderInput = { storeName: string; subject: string; body: string; name: string | null; unsubscribeUrl: string; design?: EmailDesign | null };
+type RenderInput = { storeName: string; subject: string; body: string; name: string | null; unsubscribeUrl: string; /** The creator's address on one line (D-139). */ postalAddress: string; design?: EmailDesign | null };
 
 /**
  * The email for one subscriber. `{{customer_name}}` becomes their name (or "there"). The footer
- * with the store name, why they get it and the unsubscribe link is always added and cannot be
+ * with the store name, why they get it, the postal address and the unsubscribe link is always added and cannot be
  * edited by the creator (CLAUDE.md 5).
  */
-export function renderListEmail({ storeName, subject, body, name, unsubscribeUrl, design }: RenderInput): RenderedEmail {
+export function renderListEmail({ storeName, subject, body, name, unsubscribeUrl, postalAddress, design }: RenderInput): RenderedEmail {
   const fill = (value: string) => value.replace(NAME_VARIABLE, name?.trim() || "there");
   const filledSubject = fill(subject).replace(/[\r\n]+/g, " ").trim().slice(0, LIST_EMAIL_LIMITS.subject);
   const filledBody = fill(body);
   const why = `You get this email because you joined the email list of ${storeName}.`;
 
-  const text = `${filledBody}\n\n--\n${why}\nUnsubscribe: ${unsubscribeUrl}`;
+  const text = `${filledBody}\n\n--\n${why}\n${postalAddress}\nUnsubscribe: ${unsubscribeUrl}`;
   const look = design ?? { look: "simple" as const, accent: DEFAULT_EMAIL_ACCENT };
   const html = renderLook({
     look: look.look,
     accent: look.accent,
     storeName,
     contentHtml: paragraphsHtml(filledBody, look.accent),
-    footerHtml: `${escapeHtml(why)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:inherit">Unsubscribe</a>`,
+    footerHtml: `${escapeHtml(why)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:inherit">Unsubscribe</a><br>${escapeHtml(postalAddress)}`,
   });
   return { subject: filledSubject, text, html };
 }

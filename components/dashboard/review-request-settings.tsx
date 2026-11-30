@@ -8,6 +8,7 @@ import { useState, useTransition } from "react";
 import { Field } from "@/components/dashboard/editor-fields";
 import { EmailTemplatePicker } from "@/components/dashboard/email-template-picker";
 import { Hotspot } from "@/components/tours/hotspot";
+import { POSTAL_ADDRESS_PLACEHOLDER } from "@/lib/postal-address/rules";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ import { DEFAULT_REVIEW_BODY, DEFAULT_REVIEW_SUBJECT, REVIEW_EMAIL_LIMITS, rende
  * "Please review" email settings (D-117): on/off, optional subject and message, a preview, and how
  * many requests went out in the last 30 days.
  */
-export function ReviewRequestSettings({ storeName, initial, sent, locked = false }: { storeName: string; initial: { enabled: boolean; subject: string; body: string }; sent: number; locked?: boolean }) {
+export function ReviewRequestSettings({ storeName, address, initial, sent, locked = false }: { storeName: string; address: string | null; initial: { enabled: boolean; subject: string; body: string }; sent: number; locked?: boolean }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [subject, setSubject] = useState(initial.subject);
@@ -29,7 +30,7 @@ export function ReviewRequestSettings({ storeName, initial, sent, locked = false
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [fieldError, setFieldError] = useState<{ field?: string; text: string } | null>(null);
   const [saving, startSave] = useTransition();
-  const rendered = renderReviewRequest({ storeName, productTitle: "Your product", buyerName: "Asha", subject, body, reviewUrl: "(review link)" });
+  const rendered = renderReviewRequest({ storeName, productTitle: "Your product", buyerName: "Asha", subject, body, reviewUrl: "(review link)", postalAddress: address ?? POSTAL_ADDRESS_PLACEHOLDER });
 
   const save = () =>
     startSave(async () => {
@@ -59,7 +60,7 @@ export function ReviewRequestSettings({ storeName, initial, sent, locked = false
             <span className="text-sm text-mute">One email, a week after each purchase, asking the buyer to rate the product. Not sent if they already reviewed it, were refunded or unsubscribed.</span>
           </span>
         </span>
-        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked} aria-label="Send review requests" />
+        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked || (!address && !enabled)} aria-label="Send review requests" />
       </label>
       {locked && (
         <p className="text-sm text-mute">

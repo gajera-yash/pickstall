@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 
 import { startBroadcastJob } from "@/lib/broadcasts/job";
+import { findPostalAddress } from "@/lib/postal-address/queries";
+import { formatPostalAddress, POSTAL_ADDRESS_MISSING } from "@/lib/postal-address/rules";
 import { countBroadcastsStartedSince, createSendingBroadcast, markBroadcastFailed, saveWelcomeEmail } from "@/lib/broadcasts/queries";
 import { broadcastProblem, listEmailInput, renderListEmail, senderName, type ListEmailInput } from "@/lib/broadcasts/rules";
 import { requireCreator } from "@/lib/auth/guards";
@@ -37,8 +39,10 @@ export async function sendTestListEmail(raw: unknown): Promise<Result<{ to: stri
   const to = user.email;
   if (!(await takeRateLimit(rateLimitKey("list-test:owner", user.id), 10, 60))) return err("You have sent a lot of tests. Try again in a little while.");
   try {
+    const address = await findPostalAddress(store.id);
+    if (!address) return err(POSTAL_ADDRESS_MISSING);
     // The test's footer link opens the creator's own list instead of unsubscribing anyone.
-    const rendered = renderListEmail({ storeName: store.name, subject: `[Test] ${input.data.subject}`, body: input.data.body, name: null, unsubscribeUrl: `${publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${SUBSCRIBERS_PATH}` });
+    const rendered = renderListEmail({ storeName: store.name, subject: `[Test] ${input.data.subject}`, body: input.data.body, name: null, unsubscribeUrl: `${publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}${SUBSCRIBERS_PATH}`, postalAddress: formatPostalAddress(address) });
     await sendListEmails([{ to, ...rendered, fromName: senderName(store.name), replyTo: null, headers: {}, tags: [{ name: "kind", value: "test" }] }], `test-${user.id}-${Date.now()}`);
     return ok({ to });
   } catch (error) {
@@ -56,11 +60,12 @@ export async function sendBroadcastAction(raw: unknown): Promise<Result<{ id: st
 
   try {
     const now = new Date();
-    const [subscribed, startedToday] = await Promise.all([countSubscribed(store.id), countBroadcastsStartedSince(store.id, now)]);
+    const [subscribed, startedToday, address] = await Promise.all([countSubscribed(store.id), countBroadcastsStartedSince(store.id, now), findPostalAddress(store.id)]);
     const problem = broadcastProblem({ subscribed, startedToday, limit: subscriberLimit(store.access), blocked: store.broadcastsBlocked || store.access.state === "suspended" });
     if (problem) return err(problem);
+    if (!address) return err(POSTAL_ADDRESS_MISSING);
 
-    const id = await createSendingBroadcast(store.id, input.data, user.email, subscribed, now);
+    const id = await createSendingBroadcast(store.id, input.data, user.email, subscribed, address, now);
     if (!(await startBroadcastJob(id))) {
       await markBroadcastFailed(id);
       return err("Sending isn't set up yet. Try again later.");
@@ -83,6 +88,7 @@ export async function saveWelcomeEmailAction(raw: unknown): Promise<Result<{ ena
   if (enabled && !can(store.access, "automations")) return err(AUTOMATIONS_PRO);
   if (!(await takeRateLimit(rateLimitKey("welcome-write:owner", user.id), 30, 10))) return err("Slow down a little, then try again.");
   try {
+    if (enabled && !(await findPostalAddress(store.id))) return err(POSTAL_ADDRESS_MISSING);
     await saveWelcomeEmail(store.id, { enabled, subject: input.data.subject, body: input.data.body });
   } catch (error) {
     logger.error("subscribers.welcome_save_failed", { name: error instanceof Error ? error.name : undefined });

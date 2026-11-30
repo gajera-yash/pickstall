@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { saveWelcomeEmailAction, sendBroadcastAction, sendTestListEmail } from "@/lib/broadcasts/actions";
 import { LIST_EMAIL_LIMITS, renderListEmail } from "@/lib/broadcasts/rules";
+import { POSTAL_ADDRESS_PLACEHOLDER } from "@/lib/postal-address/rules";
 import { EmailTemplatePicker } from "@/components/dashboard/email-template-picker";
 
 type Message = { kind: "success" | "error"; text: string } | null;
@@ -26,6 +27,7 @@ function EmailFields({
   onSubject,
   onBody,
   storeName,
+  address,
   error,
 }: {
   idPrefix: string;
@@ -34,11 +36,12 @@ function EmailFields({
   onSubject: (value: string) => void;
   onBody: (value: string) => void;
   storeName: string;
+  address: string | null;
   error: { field?: string; text: string } | null;
 }) {
   const [preview, setPreview] = useState(false);
   const kind = idPrefix === "welcome" ? "welcome" : "broadcast";
-  const rendered = renderListEmail({ storeName, subject: subject || "(no subject)", body: body || "(no message)", name: "Asha", unsubscribeUrl: "#" });
+  const rendered = renderListEmail({ storeName, subject: subject || "(no subject)", body: body || "(no message)", name: "Asha", unsubscribeUrl: "#", postalAddress: address ?? POSTAL_ADDRESS_PLACEHOLDER });
   return (
     <div className="flex flex-col gap-4">
       <EmailTemplatePicker
@@ -87,7 +90,7 @@ function Feedback({ message }: { message: Message }) {
 }
 
 /** Writing and sending a broadcast to everyone subscribed (D-095). */
-export function BroadcastComposer({ storeName, subscribed, blocked }: { storeName: string; subscribed: number; blocked: string | null }) {
+export function BroadcastComposer({ storeName, address, subscribed, blocked }: { storeName: string; address: string | null; subscribed: number; blocked: string | null }) {
   const router = useRouter();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -132,7 +135,7 @@ export function BroadcastComposer({ storeName, subscribed, blocked }: { storeNam
         </h2>
         <p className="text-sm text-mute">Goes to everyone subscribed to your list. Send yourself a test first.</p>
       </div>
-      <EmailFields idPrefix="broadcast" subject={subject} body={body} onSubject={setSubject} onBody={setBody} storeName={storeName} error={error} />
+      <EmailFields idPrefix="broadcast" subject={subject} body={body} onSubject={setSubject} onBody={setBody} storeName={storeName} address={address} error={error} />
       <Feedback message={message} />
       {blocked && (
         <Alert variant="info">
@@ -140,10 +143,10 @@ export function BroadcastComposer({ storeName, subscribed, blocked }: { storeNam
         </Alert>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="secondary" onClick={test} loading={testing} disabled={!subject.trim() || !body.trim()}>
+        <Button type="button" variant="secondary" onClick={test} loading={testing} disabled={!address || !subject.trim() || !body.trim()}>
           Send me a test
         </Button>
-        <Button type="button" onClick={() => setConfirming(true)} disabled={!subject.trim() || !body.trim() || blocked !== null}>
+        <Button type="button" onClick={() => setConfirming(true)} disabled={!address || !subject.trim() || !body.trim() || blocked !== null}>
           <Send aria-hidden="true" className="size-4" />
           Send to {subscribed.toLocaleString("en")} {subscribed === 1 ? "subscriber" : "subscribers"}
         </Button>
@@ -172,7 +175,7 @@ export function BroadcastComposer({ storeName, subscribed, blocked }: { storeNam
 }
 
 /** The welcome email new subscribers get once (D-095). */
-export function WelcomeEmailForm({ storeName, initial, locked = false }: { storeName: string; initial: { enabled: boolean; subject: string; body: string }; locked?: boolean }) {
+export function WelcomeEmailForm({ storeName, address, initial, locked = false }: { storeName: string; address: string | null; initial: { enabled: boolean; subject: string; body: string }; locked?: boolean }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [subject, setSubject] = useState(initial.subject);
@@ -203,7 +206,7 @@ export function WelcomeEmailForm({ storeName, initial, locked = false }: { store
           </span>
           <span className="text-sm text-mute">Sent once to each new subscriber, right after they join.</span>
         </span>
-        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked} aria-label="Send a welcome email" />
+        <Switch checked={enabled && !locked} onCheckedChange={setEnabled} disabled={locked || (!address && !enabled)} aria-label="Send a welcome email" />
       </label>
       {locked && (
         <p className="text-sm text-mute">
@@ -215,7 +218,7 @@ export function WelcomeEmailForm({ storeName, initial, locked = false }: { store
         </p>
       )}
 
-      <EmailFields idPrefix="welcome" subject={subject} body={body} onSubject={setSubject} onBody={setBody} storeName={storeName} error={error} />
+      <EmailFields idPrefix="welcome" subject={subject} body={body} onSubject={setSubject} onBody={setBody} storeName={storeName} address={address} error={error} />
       <Feedback message={message} />
       <Button type="button" className="self-end" onClick={save} loading={saving}>
         Save welcome email

@@ -27,14 +27,15 @@ const GIVES_ACCESS = ["active", "trialing", "past_due"];
  * Cleans up everything of this user before Better Auth deletes the account:
  * - a running paid plan is cancelled at Stripe right away (no charges after deletion);
  * - Stripe Connect is disconnected;
- * - the store is unpublished and anonymised (name, bio, photo, links), its username is freed, and its
+ * - the store is unpublished and anonymised (name, bio, photo, links, postal address, also the
+ *   address saved with its broadcasts), its username is freed, and its
  *   products are unpublished. Products stay stored so buyers keep what they paid for, and orders stay
  *   for tax records (Privacy Policy);
  * - the profile (name, phone) is deleted;
  * - a one-way hash of the email is kept so a new store does not get another free trial.
  */
 export async function prepareAccountDeletion(user: { id: string; email: string | null }, now = new Date()): Promise<void> {
-  const { stores, products, profiles, deletedAccounts, tourProgress, pushSubscriptions } = await collections();
+  const { stores, products, broadcasts, profiles, deletedAccounts, tourProgress, pushSubscriptions } = await collections();
   const store = await stores.findOne({ ownerId: user.id }, { projection: { _id: 1, billing: 1, stripeAccountId: 1 } });
 
   if (store) {
@@ -74,9 +75,10 @@ export async function prepareAccountDeletion(user: { id: string; email: string |
           updatedAt: now,
         },
         // Free the inbox and Stripe keys (D-071) so the person can start again later.
-        $unset: { ownerEmailKey: "", stripeClaimKey: "", link: "" },
+        $unset: { ownerEmailKey: "", stripeClaimKey: "", link: "", postalAddress: "" },
       },
     );
+    await broadcasts.updateMany({ storeId: store._id }, { $unset: { postalAddress: "" } });
     await products.updateMany({ storeId: store._id, status: "published" }, { $set: { status: "draft", updatedAt: now } });
   }
 

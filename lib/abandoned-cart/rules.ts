@@ -42,21 +42,21 @@ export const cartSettingsInput = z.object({
 });
 export type CartSettings = z.infer<typeof cartSettingsInput>;
 
-type RenderInput = { storeName: string; productTitle: string; buyerName: string; subject: string; body: string; checkoutUrl: string; design?: EmailDesign | null };
+type RenderInput = { storeName: string; productTitle: string; buyerName: string; subject: string; body: string; checkoutUrl: string; /** The creator's address on one line (D-139). */ postalAddress: string; design?: EmailDesign | null };
 
 /**
  * The reminder email. The creator's text (or the default) comes first; the checkout button, the
  * store name and the "only reminder" line are always added and cannot be edited away.
  */
-export function renderCartReminder({ storeName, productTitle, buyerName, subject, body, checkoutUrl, design }: RenderInput): RenderedEmail {
+export function renderCartReminder({ storeName, productTitle, buyerName, subject, body, checkoutUrl, postalAddress, design }: RenderInput): RenderedEmail {
   const firstName = buyerName.trim().split(/\s+/)[0] || "there";
   const fill = (value: string) => value.replace(VARIABLE, (_match, name: string) => (name === "customer_name" ? firstName : productTitle));
   const filledSubject = fill(subject.trim() || DEFAULT_CART_SUBJECT).replace(/[\r\n]+/g, " ").trim().slice(0, CART_EMAIL_LIMITS.subject);
   const filledBody = fill(body.trim() || DEFAULT_CART_BODY);
   const footer = `You started a checkout at ${storeName}. This is the only reminder you'll get for it.`;
 
-  const text = `${filledBody}\n\nFinish your order: ${checkoutUrl}\n\n--\n${footer}`;
+  const text = `${filledBody}\n\nFinish your order: ${checkoutUrl}\n\n--\n${footer}\n${postalAddress}`;
   const look = design ?? { look: "simple" as const, accent: DEFAULT_EMAIL_ACCENT };
-  const html = renderLook({ look: look.look, accent: look.accent, storeName, contentHtml: paragraphsHtml(filledBody, look.accent), button: { label: "Finish your order", url: checkoutUrl }, footerHtml: escapeHtml(footer) });
+  const html = renderLook({ look: look.look, accent: look.accent, storeName, contentHtml: paragraphsHtml(filledBody, look.accent), button: { label: "Finish your order", url: checkoutUrl }, footerHtml: `${escapeHtml(footer)}<br>${escapeHtml(postalAddress)}` });
   return { subject: filledSubject, text, html };
 }

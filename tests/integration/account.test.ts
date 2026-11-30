@@ -11,7 +11,10 @@ vi.mock("@/lib/stores/stripe-connect", () => ({ releaseAccount: stripe.releaseAc
 
 import { AccountDeletionBlocked, prepareAccountDeletion } from "@/lib/account/delete-account";
 import { exportUserData } from "@/lib/account/export";
+import { createSendingBroadcast } from "@/lib/broadcasts/queries";
 import { collections } from "@/lib/db/collections";
+import { findPostalAddress, savePostalAddress } from "@/lib/postal-address/queries";
+import { findPublicStore } from "@/lib/stores/public";
 import { createDraftStore } from "@/lib/stores/create-draft-store";
 import { findStoreByOwner } from "@/lib/stores/queries";
 
@@ -28,6 +31,47 @@ async function creator(email: string, extra: Parameters<typeof seedStore>[0] = {
   const product = await seedProduct(store._id);
   return { store, product };
 }
+
+const ADDRESS = { line1: "12 Main St", line2: null, city: "Surat", region: null, postalCode: "395010", country: "India" };
+
+describe("postal address (D-139)", () => {
+  it("is in its owner's export only, never in the public store, and one store cannot change another's", async () => {
+    const a = await creator(`addr-a-${randomUUID().slice(0, 6)}@example.com`);
+    const b = await creator(`addr-b-${randomUUID().slice(0, 6)}@example.com`);
+    expect(await savePostalAddress(a.store._id, ADDRESS)).toBe(true);
+    expect(await findPostalAddress(a.store._id)).toEqual(ADDRESS);
+    expect(await findPostalAddress(b.store._id)).toBeNull();
+
+    expect(await savePostalAddress(b.store._id, { ...ADDRESS, line1: "5 Other Road" })).toBe(true);
+    expect(await findPostalAddress(a.store._id)).toEqual(ADDRESS);
+
+    expect((await exportUserData({ id: a.store.ownerId, email: null })).store).toMatchObject({ postalAddress: ADDRESS });
+    expect(JSON.stringify(await exportUserData({ id: b.store.ownerId, email: null }))).not.toContain("12 Main St");
+    const shown = await findPublicStore(a.store.slug);
+    expect(shown).not.toBeNull();
+    expect(JSON.stringify(shown)).not.toContain("12 Main St");
+  });
+
+  it("is removed from the store and its broadcasts when the account is deleted, and cannot be saved again", async () => {
+    const email = `addr-del-${randomUUID().slice(0, 6)}@example.com`;
+    const gone = await creator(email);
+    const kept = await creator(`addr-kept-${randomUUID().slice(0, 6)}@example.com`);
+    const ids: string[] = [];
+    for (const { store } of [gone, kept]) {
+      await savePostalAddress(store._id, ADDRESS);
+      ids.push(await createSendingBroadcast(store._id, { subject: "S", body: "B" }, null, 1, ADDRESS));
+    }
+
+    await prepareAccountDeletion({ id: gone.store.ownerId, email });
+
+    const { stores, broadcasts } = await collections();
+    expect(await stores.findOne({ _id: gone.store._id })).not.toHaveProperty("postalAddress");
+    expect(await broadcasts.findOne({ _id: ids[0] })).not.toHaveProperty("postalAddress");
+    expect(await savePostalAddress(gone.store._id, ADDRESS)).toBe(false);
+    expect(await findPostalAddress(kept.store._id)).toEqual(ADDRESS);
+    expect(await broadcasts.findOne({ _id: ids[1] })).toMatchObject({ postalAddress: ADDRESS });
+  });
+});
 
 describe("exportUserData", () => {
   it("contains the person's own profile, store, products, sales and purchases, and nobody else's", async () => {

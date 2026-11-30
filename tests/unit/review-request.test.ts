@@ -23,7 +23,8 @@ import { DEFAULT_REVIEW_SUBJECT, renderReviewRequest, reviewRequestSettingsInput
 
 const NOW = new Date("2026-11-27T12:00:00Z");
 const order = { _id: "order-1", storeId: "store-a", productId: "p1", buyerEmail: "asha@example.com", buyerName: "Asha Patel", bumpOf: null };
-const store = { _id: "store-a", name: "Maya Studio", reviewRequest: { enabled: true, subject: "", body: "" }, planTier: "founding", foundingEndsAt: new Date("2027-01-01"), trialEndsAt: null, billing: null, suspendedAt: null };
+const ADDRESS = { line1: "12 Main St", line2: null, city: "Surat", region: null, postalCode: "395010", country: "India" };
+const store = { _id: "store-a", name: "Maya Studio", postalAddress: ADDRESS, reviewRequest: { enabled: true, subject: "", body: "" }, planTier: "founding", foundingEndsAt: new Date("2027-01-01"), trialEndsAt: null, billing: null, suspendedAt: null };
 
 describe("review request rules", () => {
   it("allows only the two variables and keeps text plain", () => {
@@ -34,7 +35,9 @@ describe("review request rules", () => {
   });
 
   it("uses the defaults, escapes the text, and always adds the button and the store line", () => {
-    const email = renderReviewRequest({ storeName: "Maya Studio", productTitle: "Playbook", buyerName: "Asha Patel", subject: "", body: "Hey {{customer_name}} <script>", reviewUrl: "https://www.pickstall.store/library/order-1" });
+    const email = renderReviewRequest({ storeName: "Maya Studio", productTitle: "Playbook", buyerName: "Asha Patel", subject: "", body: "Hey {{customer_name}} <script>", reviewUrl: "https://www.pickstall.store/library/order-1", postalAddress: "12 <Main> St, Surat, 395010, India" });
+    expect(email.text).toContain("12 <Main> St, Surat, 395010, India");
+    expect(email.html).toContain("12 &lt;Main&gt; St, Surat, 395010, India");
     expect(email.subject).toBe(DEFAULT_REVIEW_SUBJECT.replace("{{product_title}}", "Playbook"));
     expect(email.text).toContain("Hey Asha <script>");
     expect(email.html).not.toContain("<script>");
@@ -54,11 +57,20 @@ describe("sending the review request", () => {
     db.orders.updateOne.mockResolvedValue({ modifiedCount: 1 });
   });
 
+  it("is not sent, or marked as sent, without a complete postal address (D-139)", async () => {
+    for (const postalAddress of [undefined, null, { ...ADDRESS, city: "" }]) {
+      db.stores.findOne.mockResolvedValueOnce({ ...store, postalAddress });
+      expect(await sendReviewRequest("order-1", NOW)).toBe("skipped");
+    }
+    expect(db.orders.updateOne).not.toHaveBeenCalled();
+    expect(send.sendListEmails).not.toHaveBeenCalled();
+  });
+
   it("claims the paid order, then sends once with the library link", async () => {
     expect(await sendReviewRequest("order-1", NOW)).toBe("sent");
     expect(db.orders.findOne).toHaveBeenCalledWith({ _id: "order-1", status: "paid", reviewRequestSentAt: { $in: [null] } }, expect.anything());
     expect(db.orders.updateOne).toHaveBeenCalledWith({ _id: "order-1", status: "paid", reviewRequestSentAt: { $in: [null] } }, { $set: { reviewRequestSentAt: NOW } });
-    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "asha@example.com", fromName: "Maya Studio via Pickstall", text: expect.stringContaining("https://www.pickstall.store/library/order-1") })], "review-order-1");
+    expect(send.sendListEmails).toHaveBeenCalledWith([expect.objectContaining({ to: "asha@example.com", fromName: "Maya Studio via Pickstall", text: expect.stringMatching(/pickstall\.store[\s\S]*12 Main St, Surat, 395010, India/), html: expect.stringContaining("12 Main St, Surat") })], "review-order-1");
   });
 
   it("skips a refunded, already asked or bump order", async () => {

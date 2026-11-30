@@ -1,5 +1,6 @@
 import "server-only";
 import type { PageBlock } from "@/lib/page-blocks/rules";
+import type { PostalAddress } from "@/lib/postal-address/rules";
 import type { RichDoc } from "@/lib/products/rich-text";
 
 import type { Binary, Collection } from "mongodb";
@@ -109,6 +110,11 @@ export type StoreDoc = {
    * abandoned cart and review request, in the store's accent. Missing: each email's default look.
    */
   emailLook?: EmailLook | null;
+  /**
+   * The creator's postal address, in the footer of their marketing emails (D-139). Missing: those
+   * emails are not sent. Never public store data; removed when the account is deleted.
+   */
+  postalAddress?: PostalAddress | null;
   /**
    * Ad and analytics pixels on the store's own pages (D-097): IDs only, put into our fixed
    * snippets, loaded only after the visitor accepts. Never creator scripts. Missing: none.
@@ -798,6 +804,12 @@ export type BroadcastDoc = {
   status: "draft" | "sending" | "sent" | "failed";
   /** Subscribed people when sending started. */
   recipientCount: number;
+  /**
+   * The store's postal address when sending started (D-139), so every batch, and a retry with the
+   * same idempotency key, sends the same email. Missing: nothing more is sent. Removed when the
+   * account is deleted.
+   */
+  postalAddress?: PostalAddress | null;
   sentCount: number;
   cursor: string | null;
   createdAt: Date;

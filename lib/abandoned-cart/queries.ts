@@ -8,6 +8,7 @@ import { publicEnv } from "@/lib/env";
 import { sendListEmails } from "@/lib/email/send";
 import { logger } from "@/lib/logger";
 import { can, storeAccess } from "@/lib/plans/access";
+import { formatPostalAddress, postalAddressOf } from "@/lib/postal-address/rules";
 import { emailKeyOf } from "@/lib/subscribers/rules";
 
 // Abandoned cart reminders (D-096). `sendCartReminder` is the job's step (system code keyed by the
@@ -30,10 +31,12 @@ export async function sendCartReminder(orderId: string, now: Date = new Date()):
     );
     if (!order || order.bumpOf) return "skipped";
 
-    const store = await stores.findOne({ _id: order.storeId, isPublished: true }, { projection: { name: 1, slug: 1, abandonedCart: 1, planTier: 1, suspendedAt: 1, trialEndsAt: 1, foundingEndsAt: 1, billing: 1, emailLook: 1, "theme.accent": 1 } });
+    const store = await stores.findOne({ _id: order.storeId, isPublished: true }, { projection: { name: 1, slug: 1, abandonedCart: 1, planTier: 1, suspendedAt: 1, trialEndsAt: 1, foundingEndsAt: 1, billing: 1, emailLook: 1, postalAddress: 1, "theme.accent": 1 } });
     const access = store ? storeAccess(store, now) : null;
     // Reminders need the store to sell and to have cart recovery on its plan.
     if (!store?.abandonedCart?.enabled || !access || !can(access, "sell") || !can(access, "abandonedCart")) return "skipped";
+    const address = postalAddressOf(store.postalAddress);
+    if (!address) return "skipped"; // before the claim: nothing is marked as sent (D-139)
     const product = await products.findOne({ _id: order.productId, storeId: order.storeId, status: "published", deletedAt: { $in: [null] } }, { projection: { slug: 1, title: 1 } });
     if (!product) return "skipped";
 
@@ -49,7 +52,7 @@ export async function sendCartReminder(orderId: string, now: Date = new Date()):
     if (claimed.modifiedCount !== 1) return "skipped";
 
     const checkoutUrl = `${publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/@${store.slug}/${product.slug}/checkout`;
-    const rendered = renderCartReminder({ storeName: store.name, productTitle: product.title, buyerName: order.buyerName, subject: store.abandonedCart.subject, body: store.abandonedCart.body, checkoutUrl, design: emailDesignOf(store) });
+    const rendered = renderCartReminder({ storeName: store.name, productTitle: product.title, buyerName: order.buyerName, subject: store.abandonedCart.subject, body: store.abandonedCart.body, checkoutUrl, postalAddress: formatPostalAddress(address), design: emailDesignOf(store) });
     await sendListEmails([{ to: order.buyerEmail, ...rendered, fromName: senderName(store.name), replyTo: null, headers: {}, tags: [{ name: "kind", value: "cart" }, { name: "store_id", value: order.storeId }] }], `cart-${orderId}`);
     return "sent";
   } catch (error) {

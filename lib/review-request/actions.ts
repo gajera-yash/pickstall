@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { AUTOMATIONS_PRO, can } from "@/lib/plans/access";
+import { findPostalAddress } from "@/lib/postal-address/queries";
+import { POSTAL_ADDRESS_MISSING } from "@/lib/postal-address/rules";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, ok, type Result } from "@/lib/result";
 import { saveReviewRequestSettings } from "@/lib/review-request/queries";
@@ -25,6 +27,7 @@ export async function saveReviewRequestSettingsAction(raw: unknown): Promise<Res
   if (parsed.data.enabled && !can(store.access, "automations")) return err(AUTOMATIONS_PRO);
   if (!(await takeRateLimit(rateLimitKey("review-request-settings:owner", user.id), 30, 10))) return err("Slow down a little, then try again.");
   try {
+    if (parsed.data.enabled && !(await findPostalAddress(store.id))) return err(POSTAL_ADDRESS_MISSING);
     await saveReviewRequestSettings(store.id, parsed.data);
   } catch (error) {
     logger.error("review_request.save_failed", { name: error instanceof Error ? error.name : undefined });

@@ -39,21 +39,21 @@ export const reviewRequestSettingsInput = z.object({
 });
 export type ReviewRequestSettings = z.infer<typeof reviewRequestSettingsInput>;
 
-type RenderInput = { storeName: string; productTitle: string; buyerName: string; subject: string; body: string; reviewUrl: string; design?: EmailDesign | null };
+type RenderInput = { storeName: string; productTitle: string; buyerName: string; subject: string; body: string; reviewUrl: string; /** The creator's address on one line (D-139). */ postalAddress: string; design?: EmailDesign | null };
 
 /**
  * The email. The creator's text (or the default) comes first; the review button, the store name and
  * the "only one" line are always added and cannot be edited away.
  */
-export function renderReviewRequest({ storeName, productTitle, buyerName, subject, body, reviewUrl, design }: RenderInput): RenderedEmail {
+export function renderReviewRequest({ storeName, productTitle, buyerName, subject, body, reviewUrl, postalAddress, design }: RenderInput): RenderedEmail {
   const firstName = buyerName.trim().split(/\s+/)[0] || "there";
   const fill = (value: string) => value.replace(VARIABLE, (_match, name: string) => (name === "customer_name" ? firstName : productTitle));
   const filledSubject = fill(subject.trim() || DEFAULT_REVIEW_SUBJECT).replace(/[\r\n]+/g, " ").trim().slice(0, REVIEW_EMAIL_LIMITS.subject);
   const filledBody = fill(body.trim() || DEFAULT_REVIEW_BODY);
   const footer = `You bought this from ${storeName}. This is the only review request you'll get for this order.`;
 
-  const text = `${filledBody}\n\nLeave a review: ${reviewUrl}\n\n--\n${footer}`;
+  const text = `${filledBody}\n\nLeave a review: ${reviewUrl}\n\n--\n${footer}\n${postalAddress}`;
   const look = design ?? { look: "simple" as const, accent: DEFAULT_EMAIL_ACCENT };
-  const html = renderLook({ look: look.look, accent: look.accent, storeName, contentHtml: paragraphsHtml(filledBody, look.accent), button: { label: "Leave a review", url: reviewUrl }, footerHtml: escapeHtml(footer) });
+  const html = renderLook({ look: look.look, accent: look.accent, storeName, contentHtml: paragraphsHtml(filledBody, look.accent), button: { label: "Leave a review", url: reviewUrl }, footerHtml: `${escapeHtml(footer)}<br>${escapeHtml(postalAddress)}` });
   return { subject: filledSubject, text, html };
 }

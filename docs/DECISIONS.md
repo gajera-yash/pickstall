@@ -4,6 +4,17 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-139: Marketing emails show the creator's postal address, or are not sent
+- **Date:** 2026-11-30
+- **Why:** the FTC's CAN-SPAM guide says a commercial email must include the sender's valid physical postal address, and that both the promoted business and the company that sends the email may be responsible. Rules outside the US were not checked; a lawyer should confirm who the sender is and which emails count.
+- **Decision (founder approved, 2026-11-30):**
+  - **Which emails:** broadcasts (and their test), the welcome email, the abandoned cart reminder and the review request show the creator's own address in the text and HTML footer. The renderers require it, so a new caller cannot leave it out. Order, call and sign-in emails are unchanged.
+  - **No address:** these emails are not sent, checked on the server. Automations check before they claim the order or subscriber, so nothing is marked as sent. They can be turned off but not on. Skipped emails are not sent later.
+  - **Form:** Marketing > Email design. Line 1, city and country are required; region and postal code are optional, because not every country has them. The creator confirms the address on every save. We cannot check that mail reaches it.
+  - **Data:** new optional fields `StoreDoc.postalAddress` and `BroadcastDoc.postalAddress` (the address when sending started, so a retry with the same Resend idempotency key sends the same email). No migration and no new index. A broadcast that was already sending without one stops as failed.
+  - **Privacy:** the address is saved on the session's own store, is never public store data or logged, and is in the creator's data export. Deleting the account removes it from the store and its broadcasts. The Privacy Policy describes it.
+- **Not done:** the cart reminder and the review request have no unsubscribe link; that needs its own plan. The policy line about marketing emails and consent must be checked against cart reminders (D-096) in the same plan.
+
 ## D-138: Coaching times are held and confirmed in transactions (fixes double booking)
 - **Date:** 2026-11-30
 - **Found:** a CI failure. Two overlapping calls with different start times could both be held, and both confirmed. The winner was chosen by a time taken before the save, so a request that started first but saved last did not stop the other one. The unique index only covers the same start.
