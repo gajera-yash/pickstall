@@ -12,6 +12,8 @@ export type DraftInput = {
   country: string | null;
   /** The founder's own DMs, so drafts sound like them. Up to 4, each cut to 600 characters. */
   voiceExamples: string[];
+  /** A founding spot is free right now (D-143). Missing means no: the draft must not mention the offer. */
+  foundingOpen?: boolean;
 };
 
 export type DraftPair = { firstMessage: string; followUp: string };

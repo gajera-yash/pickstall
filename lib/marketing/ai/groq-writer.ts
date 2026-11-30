@@ -96,7 +96,7 @@ export function groqWriter(apiKey: string, model: string = GROQ_DEFAULT_MODEL, f
       const parsed = await groqJson({
         apiKey,
         model,
-        system: draftSystemPrompt(input.voiceExamples),
+        system: draftSystemPrompt(input.voiceExamples, input.foundingOpen),
         user: draftUserPrompt(input),
         schemaName: "dm_draft",
         schema: JSON_SCHEMA,

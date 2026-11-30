@@ -7,6 +7,7 @@ import type { DraftInput, DraftWriter } from "@/lib/marketing/ai/types";
 import { configuredWriter, writeDraft } from "@/lib/marketing/ai/writer";
 import { followerBand, leadFit, type Fit } from "@/lib/marketing/fit";
 import { DEFAULT_GROWTH_SETTINGS, FOLLOW_UP_AFTER_DAYS, firstNameOf, type GrowthSettings } from "@/lib/marketing/growth-settings-rules";
+import { foundingOpenNow } from "@/lib/plans/founding";
 
 // DM drafts, the Today queue and follow-ups (D-121). Platform-wide data: called only behind
 // requireAdmin (lib/marketing/draft-actions.ts and the Growth pages).
@@ -62,7 +63,7 @@ export async function createDraft(leadId: string, actor: string, now: Date = new
   const settings = await getGrowthSettings();
   if ((await draftsWrittenToday(now)) >= settings.dailyDraftLimit) return { ok: false, reason: "limit" };
 
-  const written = await writeDraft(draftInputFor(lead, settings.voiceExamples), writer);
+  const written = await writeDraft({ ...draftInputFor(lead, settings.voiceExamples), foundingOpen: await foundingOpenNow() }, writer);
   const draft: MktDraftDoc = { _id: randomUUID(), leadId, firstMessage: written.firstMessage, followUp: written.followUp, writer: written.writer, model: written.model, note: written.note, createdAt: now };
   await mktDrafts.insertOne(draft);
   await mktEvents.insertOne({ _id: randomUUID(), leadId, type: "draft_written", from: null, to: written.writer, actor, at: now });

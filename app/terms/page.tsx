@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { LegalLink, LegalPage, type LegalSection } from "@/components/legal/legal-page";
-import { APP_NAME, FOUNDING_MONTHS, TRIAL_DAYS } from "@/lib/config";
+import { APP_NAME, FOUNDING_MONTHS, FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
 import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: `Terms of Service | ${APP_NAME}`, description: `The rules for using ${APP_NAME}, for creators and buyers.` };
@@ -58,7 +58,17 @@ const sections: LegalSection[] = [
     body: (
       <>
         <ul>
-          <li>Every new store starts with a {TRIAL_DAYS}-day free trial. No card is needed for the trial. Founding creators chosen by us get {FOUNDING_MONTHS} months free.</li>
+          <li>
+            A new store starts with a {TRIAL_DAYS}-day free trial, unless it gets a founding spot or you deleted an earlier account. No card is needed for
+            the trial.
+          </li>
+          <li>
+            There are {FOUNDING_SPOTS} founding creator spots in total. While spots remain, eligible new creators get {FOUNDING_MONTHS} months free from the
+            day their store is created, instead of the {TRIAL_DAYS}-day free trial. We may also give spots to existing creators; their free period starts
+            when we grant it. Founding creators get coaching, automations and upsells, with the free trial&apos;s limits on courses, video and subscribers.
+            If you deleted an earlier account, you cannot get another free trial or a founding spot by signing up again. A used spot does not reopen, even
+            if its creator deletes their account or the free period ends.
+          </li>
           <li>
             When the free period ends without a paid plan, your store is paused: buyers cannot open it or check out, and you cannot publish. Your
             content, orders and customers are kept, and paying for a plan reopens the store.
@@ -190,6 +200,7 @@ const sections: LegalSection[] = [
 export default function TermsPage() {
   return (
     <LegalPage
+      effectiveDate={LEGAL.termsEffectiveDate}
       title="Terms of Service"
       intro={<p>The rules for using {APP_NAME}, written to be read. If anything is unclear, ask us.</p>}
       sections={sections}

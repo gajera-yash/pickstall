@@ -35,6 +35,13 @@ export function draftProblem(pair: DraftPair): string | null {
   return null;
 }
 
+const FOUNDING_OFFER = /\bfounding\b|\b(6|six)[- ]months?\b[^.!?\n]{0,20}\bfree\b|\bfree\b[^.!?\n]{0,20}\b(6|six)[- ]months?\b/i;
+
+/** True when a text mentions the founding offer, which new texts may not do once the spots are used (D-143). */
+export function mentionsFounding(...texts: string[]): boolean {
+  return texts.some((text) => FOUNDING_OFFER.test(text));
+}
+
 /** The JSON shape a writer must return (also sent to Groq as a strict schema). */
 export const draftPairSchema = z.object({ firstMessage: z.string().min(1).max(2_000), followUp: z.string().min(1).max(2_000) });
 

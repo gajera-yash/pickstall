@@ -17,9 +17,11 @@ export const LEGAL = {
   contactEmail: SUPPORT_EMAIL,
   /** Grievance Officer (IT Rules 2021, Rule 3(2)) and contact for data requests (DPDP Act 2023). */
   grievanceOfficer: { name: "[GRIEVANCE OFFICER NAME]", email: SUPPORT_EMAIL },
-  /** Date the current texts took effect, and the version stored when someone accepts the Terms. */
+  /** Date the current texts took effect. The Terms have their own date, because they changed later (D-143). */
   effectiveDate: "November 15, 2026",
-  termsVersion: "2026-11-15",
+  /** The Terms' date, and the version stored when someone accepts them. Change both together. */
+  termsEffectiveDate: "November 30, 2026",
+  termsVersion: "2026-11-30",
 } as const;
 
 export const BRAND = APP_NAME;

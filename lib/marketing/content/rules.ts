@@ -146,6 +146,8 @@ export type ContentBrief = {
   numbers: ContentNumber[];
   update: string | null;
   voiceExamples: string[];
+  /** A founding spot is free right now (D-143). Missing means no: the posts must not mention the offer. */
+  foundingOpen?: boolean;
 };
 
 export type ContentSet = {

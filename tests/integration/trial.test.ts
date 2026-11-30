@@ -22,7 +22,7 @@ describe("free trial", () => {
     expect(firstStore?.access.state).toBe("founding");
 
     const { stores } = await collections();
-    const existingFounding = await stores.countDocuments({ planTier: "founding", deletedAt: { $exists: false } });
+    const existingFounding = await stores.countDocuments({ planTier: "founding" });
     for (let i = existingFounding; i < FOUNDING_SPOTS; i += 1) {
       await seedStore({ planTier: "founding", foundingEndsAt: new Date(Date.now() + 86_400_000) });
     }

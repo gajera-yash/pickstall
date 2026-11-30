@@ -4,6 +4,21 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-143: Founding spots are permanent, and there are never more than 10
+- **Date:** 2026-11-30
+- **Decision (founder, 2026-11-30):** founding spots are given at signup while they last (this replaces "granted only by the founder" in D-072). There are 10 in total, admin grants included. A used spot never opens again, also after the account is deleted or the free period ends. Founding creators keep the trial's limits (3 courses, 15 hours of video, 1,000 subscribers).
+- **Problem:** signup counted the founding stores and then created the store. With 9 spots used, 5 people signing up together all got 6 months free. Deleting an account also opened its spot again.
+- **Spots:** `stores.foundingSpot` (1 to 10) is saved in the same write as the store or the grant, and the unique index `stores_founding_spot_unique` decides. When two people want one number, the second tries the next free one, or gets the 30-day trial. One rule, `nextFoundingSpot` (`lib/plans/access.ts`), for signup, the admin panel and the website count. The admin script and the migration have the same rule in `scripts/lib/founding-spots.mjs`, and a test compares the two.
+- **Admin:** a grant uses a spot and is refused when none is left; extend the trial instead. The script's `--force` is gone. A store that is or was a founding creator keeps its spot and only gets a new date.
+- **Dates:** a new founding store keeps the normal 30-day trial date next to its 6 months, so a shortened grant really ends (the 30 days still count if they end later). For older stores whose two dates are equal, shortening moves both. "Extend trial" starts after a running founding period.
+- **Older founding stores** have no number, but each counts as a used spot, deleted ones too. `scripts/migrations/2026-11-30-founding-spots.mjs` numbers them: it only checks without `--apply`, writes nothing when there are more than 10 founding stores or the index is missing, and can run again. They get the highest free numbers, so signups at the same time never compete for them.
+- **Texts:** the FAQ, its search data, the key facts and the `llms` files no longer state the offer, because they cannot follow the live count. Pages with the count state the offer and its limits, and promise no spot number. Someone who deleted an earlier account sees that they get neither a trial nor a spot, but only after their email is verified, so nobody can look up someone else's account.
+- **Outreach and social posts:** new texts mention the offer only while a spot is free, and never say one is reserved. An AI text that mentions a closed offer is refused. Saved drafts and posts do not change.
+- **Terms:** new wording approved by the founder, not yet checked by a lawyer. The Terms now have their own date (`LEGAL.termsEffectiveDate`, with `termsVersion`); the other legal pages keep theirs. **Set both to the day this goes live.** Existing users are not asked to accept again.
+- **Builds never use the database for the count:** `getFoundingStatus` calls `connection()` first. Before, a build ran the query, which also created missing indexes when it could connect, and failed on an empty test database. A read-only check on 2026-11-30 found that local builds had not created the new index in the database of `.env.local` (0 founding stores there).
+- **Deploying:** getting the database waits for its indexes, so check the site and the index right after deploying. While the old and the new version run together, the old one can still give too many spots. Deploy at a quiet time, then run the migration check.
+- **Known:** the limit is on spots, not people. One person with several inboxes may get more than one; D-071's limits apply, but this was not tested. Month ends can give a few days more (31 August ends on 3 March).
+
 ## D-142: With a live Stripe key, only live connections can take payments
 - **Date:** 2026-11-30
 - **Decision (founder, 2026-11-30, after D-141):** fix the Stripe test-account check before a live key is added.
@@ -950,7 +965,7 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 - **Date:** 2026-11-15
 - **Decision (founder, 2026-11-15):**
   - Every new store starts with a **30-day free trial** (`TRIAL_DAYS`): `stores.planTier = "trial"`, `stores.trialEndsAt`.
-  - **Founding creators** (at most 10, `FOUNDING_SPOTS`) are free for 6 months (`FOUNDING_MONTHS`): `planTier = "founding"`, `foundingEndsAt`, granted only by the founder with `scripts/admin/grant-founding.mjs`.
+  - **Founding creators** (at most 10, `FOUNDING_SPOTS`) are free for 6 months (`FOUNDING_MONTHS`): `planTier = "founding"`, `foundingEndsAt`, granted only by the founder with `scripts/admin/grant-founding.mjs` (changed in D-143: also given at signup, and spots are permanent).
   - When the free period ends without a paid plan the store is **paused**: the public store, product and checkout pages show "taking a short break" in the creator's theme (no plan details are shown to buyers), checkout refuses new orders (free ones too), and products and the store cannot be published. Nothing is deleted or unpublished; unpublishing still works; the dashboard, orders, customers and buyers' libraries keep working; already-paid orders are still fulfilled.
   - One rule for all of it: `storeAccess()` and `can(access, "sell" | "publish")` in `lib/plans/access.ts` (CLAUDE.md 5). Public reads expose only `isOpen` / `open`, never the plan fields.
   - Dashboard: a banner (info during the trial, warning in the last 5 days, error when paused; founding creators only in their last 2 weeks) and Settings > Plan. Paid plans and the subscribe buttons come with billing (Phase C); until then the Plan page points to support.

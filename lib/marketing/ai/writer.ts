@@ -2,7 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/lib/env.server";
 import { logger } from "@/lib/logger";
-import { draftProblem, tidyMessage } from "@/lib/marketing/ai/checks";
+import { draftProblem, mentionsFounding, tidyMessage } from "@/lib/marketing/ai/checks";
 import { GroqError, GROQ_DEFAULT_MODEL, groqWriter } from "@/lib/marketing/ai/groq-writer";
 import { templateDraft, templateWriter } from "@/lib/marketing/ai/template-writer";
 import type { DraftInput, DraftResult, DraftWriter } from "@/lib/marketing/ai/types";
@@ -30,7 +30,7 @@ export async function writeDraft(input: DraftInput, writer: DraftWriter = config
     try {
       const raw = await writer.write(input);
       const pair = { firstMessage: tidyMessage(raw.firstMessage), followUp: tidyMessage(raw.followUp) };
-      const problem = draftProblem(pair);
+      const problem = draftProblem(pair) ?? (!input.foundingOpen && mentionsFounding(pair.firstMessage, pair.followUp) ? "It mentions the founding offer, which is closed" : null);
       if (!problem) return { ...pair, writer: writer.name, model: writer.model, note: null };
       lastProblem = problem;
     } catch (error) {

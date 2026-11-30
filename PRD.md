@@ -118,7 +118,7 @@ Founding creators free for 6 months, so no billing in Phase 1-2. Provider decide
 
 | Plan | Price (placeholder) | Includes |
 |---|---|---|
-| Founding (10 spots) | Free for 6 months | Pro features, personal setup |
+| Founding (10 spots in total, never reopened, D-143) | Free for 6 months | Coaching, automations and upsells with the free trial's limits, personal setup |
 | Starter | $19/mo | Unlimited digital products, up to 5 courses, 20 h video, 1,000 subscribers, coupons, order bumps, lead magnets, pixels |
 | Pro | $39/mo | Unlimited courses, 100 h video, 10,000 subscribers, upsells, funnels, payment plans, memberships, bookings, affiliates, custom domain, quizzes, automations |
 | Business | $79/mo | 300 h video, 50,000 subscribers, A/B tests, attribution, API, team seats, priority support |

@@ -1,41 +1,82 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 
 import { FOUNDING_SPOTS } from "@/lib/config";
 import { collections } from "@/lib/db/collections";
-import { CLOSED_FOUNDING_STATUS, foundingStatusFrom, type FoundingStatus } from "@/lib/plans/access";
+import { isDuplicateKeyError } from "@/lib/db/mongo";
+import { CLOSED_FOUNDING_STATUS, foundingStatusFrom, nextFoundingSpot, type FoundingStatus, type FoundingUse } from "@/lib/plans/access";
 
-// Tracks the limited 6-month-free founding creator spots (D-072). Once FOUNDING_SPOTS non-deleted
-// stores have claimed `planTier: "founding"`, `isOpen` flips false, the public founding offer hides,
-// and new signups receive the standard 30-day free trial instead.
+// The founding spots (D-143): FOUNDING_SPOTS in total, for signups and admin grants together. A store
+// keeps its spot number for good, and the unique index on `foundingSpot` decides who gets a number.
+// Platform-wide counts only: nothing here returns a store.
 
 export const FOUNDING_SPOTS_TAG = "founding-spots";
-const FOUNDING_STORE_FILTER = { planTier: "founding" as const, deletedAt: { $exists: false } };
 
-/** Live count of stores that claimed a founding spot. */
-export async function countFoundingStores(): Promise<number> {
+/**
+ * The spots used so far. Deleted stores and ended free periods count too. Founding stores from
+ * before D-143 have no number yet; each one still counts as a used spot.
+ */
+export async function foundingUse(): Promise<FoundingUse> {
   const { stores } = await collections();
-  return stores.countDocuments(FOUNDING_STORE_FILTER);
+  const docs = await stores
+    .find({ $or: [{ foundingSpot: { $gte: 1 } }, { planTier: "founding" }] }, { projection: { foundingSpot: 1 } })
+    .toArray();
+  const taken = docs.flatMap((doc) => (typeof doc.foundingSpot === "number" ? [doc.foundingSpot] : []));
+  return { taken, unnumbered: docs.length - taken.length };
 }
 
 /**
- * Cached founding availability for public marketing and signup pages. Uses a short cache life so
- * Next.js resolves it at request time rather than freezing an offline build state, while still
- * avoiding repeated DB hits and supporting immediate invalidation via `invalidateFoundingSpots`.
+ * Runs `write` with a free founding spot, or with null when all are used. `write` must save the number
+ * in the same single write as the rest, so the unique index decides between people at the same moment.
+ * When someone else got the number first, nothing was saved and the next free number is tried.
+ */
+export async function withFoundingSpot<T>(write: (spot: number | null) => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < FOUNDING_SPOTS; attempt += 1) {
+    const spot = nextFoundingSpot(await foundingUse());
+    if (spot === null) break;
+    try {
+      return await write(spot);
+    } catch (error) {
+      if (!isDuplicateKeyError(error, "foundingSpot")) throw error;
+    }
+  }
+  return write(null);
+}
+
+/** Whether a founding spot is free right now, for new outreach and social texts. No offer when unsure. */
+export async function foundingOpenNow(): Promise<boolean> {
+  try {
+    return nextFoundingSpot(await foundingUse()) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Founding availability for the public marketing and signup pages. Use it inside <Suspense>. It waits
+ * for a real request first: a short cache life alone does not stop a build from running the query,
+ * and the first database use also creates missing indexes (D-143).
  */
 export async function getFoundingStatus(): Promise<FoundingStatus> {
+  await connection();
+  return cachedFoundingStatus();
+}
+
+/** Cached for seconds, so busy pages do not repeat the query; cleared by `invalidateFoundingSpots`. */
+async function cachedFoundingStatus(): Promise<FoundingStatus> {
   "use cache";
   cacheTag(FOUNDING_SPOTS_TAG);
   cacheLife("seconds");
   try {
-    return foundingStatusFrom(await countFoundingStores(), FOUNDING_SPOTS);
+    return foundingStatusFrom(await foundingUse());
   } catch {
     return CLOSED_FOUNDING_STATUS;
   }
 }
 
-/** Clears cached founding availability after a spot is claimed, granted, or freed. */
+/** Clears cached founding availability after a spot is used. */
 export async function invalidateFoundingSpots(): Promise<void> {
   try {
     const cache = await import("next/cache");

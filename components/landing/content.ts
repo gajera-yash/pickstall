@@ -2,7 +2,7 @@
 // which plan has it follows PLAN_LIMITS (lib/plans/catalog.ts); anything not built yet is tagged
 // "Coming soon"; every 0% claim sits near the card-processing note (DESIGN.md 15).
 
-import { PLAN_LIMITS, PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
+import { FOUNDING_MONTHS, FOUNDING_SPOTS, PLAN_LIMITS, PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
 import { formatWholeDollars } from "@/lib/landing/demo";
 
 /** Real pages (D-134), so search and answer engines find a page per topic; the home page keeps its sections. */
@@ -44,6 +44,8 @@ const price = (cents: number) => formatWholeDollars(cents);
 const STARTER = price(PLANNED_PRICE_CENTS.starter);
 const PRO = price(PLANNED_PRICE_CENTS.pro);
 
+// The founding offer is not in the FAQ (D-143): these answers are also static structured data and
+// llms-full.txt, which cannot follow the live spot count. Pages with the count show the offer.
 export const FAQ = [
   {
     q: "What is Pickstall?",
@@ -55,11 +57,11 @@ export const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: `Every new store starts with a ${TRIAL_DAYS}-day free trial, no card needed. Founding creators (the first 10) get 6 months free. After that, plans are ${STARTER} a month (Starter) and ${PRO} a month (Pro), with 0% transaction fees. If you don't pick a plan when the free period ends, your store pauses (nothing is deleted) until you do.`,
+    a: `Every new store starts with a ${TRIAL_DAYS}-day free trial, no card needed. After that, plans are ${STARTER} a month (Starter) and ${PRO} a month (Pro), with 0% transaction fees. If you don't pick a plan when the free period ends, your store pauses (nothing is deleted) until you do.`,
   },
   {
     q: "How is Pickstall different from Stan Store?",
-    a: `Same kind of creator store, at a lower price. ${STAN.name}'s plans are ${price(STAN.creatorCents)} and ${price(STAN.creatorProCents)} a month; ours are ${STARTER} and ${PRO}, and founding creators pay nothing for 6 months. Storefront, digital products, courses, coaching calls, discount codes, order bumps, abandoned cart recovery, upsells, email marketing and affiliate tracking are live today. Memberships and custom domains are on the way and marked Coming soon.`,
+    a: `Same kind of creator store, at a lower price. ${STAN.name}'s plans are ${price(STAN.creatorCents)} and ${price(STAN.creatorProCents)} a month; ours are ${STARTER} and ${PRO}, starting with a ${TRIAL_DAYS}-day free trial. Storefront, digital products, courses, coaching calls, discount codes, order bumps, abandoned cart recovery, upsells, email marketing and affiliate tracking are live today. Memberships and custom domains are on the way and marked Coming soon.`,
   },
   {
     q: "Do I need to code or design?",
@@ -86,26 +88,6 @@ export const FAQ = [
     a: "We start with creators selling to buyers in the US, UK and Canada. Creators elsewhere can join where PayPal or Stripe supports them.",
   },
 ] as const;
-
-/** FAQ tailored to live founding-spot availability so the 6-month offer disappears once all spots are full. */
-export function faqFor(foundingOpen: boolean): readonly { q: string; a: string }[] {
-  if (foundingOpen) return FAQ;
-  return FAQ.map((item) => {
-    if (item.q === "What does it cost?") {
-      return {
-        q: item.q,
-        a: `Every new store starts with a ${TRIAL_DAYS}-day (1 month) free trial with all tools included, no card needed. After that, plans are ${STARTER} a month (Starter) and ${PRO} a month (Pro), with 0% transaction fees. If you don't pick a plan when the trial ends, your store pauses (nothing is deleted) until you do.`,
-      };
-    }
-    if (item.q === "How is Pickstall different from Stan Store?") {
-      return {
-        q: item.q,
-        a: `Same kind of creator store, at a lower price. ${STAN.name}'s plans are ${price(STAN.creatorCents)} and ${price(STAN.creatorProCents)} a month; ours are ${STARTER} and ${PRO}, starting with a ${TRIAL_DAYS}-day free trial. Storefront, digital products, courses, coaching calls, discount codes, order bumps, abandoned cart recovery, upsells, email marketing and affiliate tracking are live today. Memberships and custom domains are on the way and marked Coming soon.`,
-      };
-    }
-    return item;
-  });
-}
 
 export type CompareRow = {
   feature: string;
@@ -134,6 +116,10 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   { feature: "Coaching calls with booking", stan: "Creator", status: "live", plan: "pro" },
   { feature: "Memberships", stan: "Creator", status: "soon", plan: "pro" },
 ];
+
+/** What founding creators get (D-143): the Pro tools below, with the free trial's limits. */
+export const FOUNDING_TOOLS = "coaching, automations and upsells";
+export const FOUNDING_LIMITS = `Up to ${PLAN_LIMITS.trial.maxCourses} courses, ${PLAN_LIMITS.trial.videoHours} hours of video and ${PLAN_LIMITS.trial.emailSubscribers.toLocaleString("en")} email subscribers`;
 
 export type PlanCard = {
   id: "founding" | "starter" | "pro";
@@ -177,9 +163,10 @@ export const PLANS: readonly PlanCard[] = [
   {
     id: "founding",
     name: "Founding creator",
-    blurb: "For the first 10 creators who join.",
+    blurb: `${FOUNDING_SPOTS} spots in total, for new creators and creators we choose.`,
     items: [
-      { text: "6 months free, all Pro tools included" },
+      { text: `${FOUNDING_MONTHS} months free, with ${FOUNDING_TOOLS}` },
+      { text: FOUNDING_LIMITS },
       { text: "We set up your store with you" },
       { text: "A direct line to the people building it" },
       { text: "Your feedback shapes what we build next" },

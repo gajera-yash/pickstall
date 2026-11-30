@@ -49,14 +49,28 @@ export type FoundingStatus = {
   isOpen: boolean;
 };
 
-/** Computes remaining founding creator spots cleanly from a claimed count. */
-export function foundingStatusFrom(claimed: number, total: number = FOUNDING_SPOTS): FoundingStatus {
-  const bounded = Math.min(total, Math.max(0, Math.floor(claimed)));
+/** Used founding spots (D-143): their numbers, and how many older founding stores have no number yet. */
+export type FoundingUse = { taken: readonly number[]; unnumbered: number };
+
+/**
+ * The lowest free spot number, or null when all spots are used. The highest numbers stay reserved for
+ * the older stores without one, so there are never more founding stores than spots.
+ */
+export function nextFoundingSpot({ taken, unnumbered }: FoundingUse, total: number = FOUNDING_SPOTS): number | null {
+  if (taken.length + unnumbered >= total) return null;
+  const used = new Set(taken);
+  for (let spot = 1; spot <= total - unnumbered; spot += 1) if (!used.has(spot)) return spot;
+  return null;
+}
+
+/** What the public pages show about the founding spots. */
+export function foundingStatusFrom({ taken, unnumbered }: FoundingUse, total: number = FOUNDING_SPOTS): FoundingStatus {
+  const bounded = Math.min(total, taken.length + unnumbered);
   const remaining = Math.max(0, total - bounded);
   return { total, claimed: bounded, remaining, isOpen: remaining > 0 };
 }
 
-export const CLOSED_FOUNDING_STATUS: FoundingStatus = foundingStatusFrom(FOUNDING_SPOTS);
+export const CLOSED_FOUNDING_STATUS: FoundingStatus = foundingStatusFrom({ taken: [], unnumbered: FOUNDING_SPOTS });
 
 function daysUntil(end: Date, now: Date): number {
   return Math.max(0, Math.ceil((end.getTime() - now.getTime()) / DAY_MS));

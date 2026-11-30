@@ -56,6 +56,7 @@ export async function runAdminAction(raw: unknown): Promise<Result<{ message: st
       }
       case "grant_founding": {
         const until = await grantFounding(data.storeId, data.months);
+        if (until === "full") return err("All founding spots are used. Extend the trial instead.");
         if (!until) return err("Store not found.");
         storeId = data.storeId;
         message = `Founding until ${until.toISOString().slice(0, 10)}.`;

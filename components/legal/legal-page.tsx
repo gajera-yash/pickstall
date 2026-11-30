@@ -11,7 +11,17 @@ export type LegalSection = { id: string; title: string; body: ReactNode };
  * Shared layout for the legal pages (D-074): title, effective date, contents, sections and the
  * contact block. Plain text from the code only; nothing from users is rendered here.
  */
-export function LegalPage({ title, intro, sections }: { title: string; intro: ReactNode; sections: LegalSection[] }) {
+export function LegalPage({
+  title,
+  intro,
+  sections,
+  effectiveDate = LEGAL.effectiveDate,
+}: {
+  title: string;
+  intro: ReactNode;
+  sections: LegalSection[];
+  effectiveDate?: string;
+}) {
   const draft = legalPlaceholders().length > 0;
   return (
     <div className="min-h-dvh bg-bg">
@@ -23,7 +33,7 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: Re
       <main id="main" className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-2">
           <h1 className="text-display">{title}</h1>
-          <p className="text-sm text-mute">Effective {LEGAL.effectiveDate}</p>
+          <p className="text-sm text-mute">Effective {effectiveDate}</p>
         </div>
 
         {draft && (

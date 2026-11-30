@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireCreator } from "@/lib/auth/guards";
-import { PAID_PLANS, PLANNED_PRICE_CENTS, SUPPORT_EMAIL, TRIAL_DAYS, type PaidPlan } from "@/lib/config";
+import { PAID_PLANS, PLANNED_PRICE_CENTS, SUPPORT_EMAIL, type PaidPlan } from "@/lib/config";
 import { formatWholeDollars } from "@/lib/landing/demo";
 import { billingConfigured } from "@/lib/payments/billing";
 import { paypalBillingConfigured } from "@/lib/payments/paypal-billing";
@@ -74,7 +74,7 @@ function statusOf(access: StoreAccess): { badge: { label: string; variant: "live
       return { badge: { label: "Suspended", variant: "draft" }, text: SUSPENDED_MESSAGE };
     case "trial":
       return end
-        ? { badge: { label: "Free trial", variant: "testMode" }, text: `Your ${TRIAL_DAYS}-day free trial ends on ${end}. Pick a plan before then and nothing pauses.` }
+        ? { badge: { label: "Free trial", variant: "testMode" }, text: `Your free trial ends on ${end}. Pick a plan before then and nothing pauses.` }
         : { badge: { label: "Free trial", variant: "testMode" }, text: "You are on the free trial." };
   }
 }

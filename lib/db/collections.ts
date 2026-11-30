@@ -175,13 +175,19 @@ export type StoreDoc = {
   paypal?: StorePayPal;
   /**
    * Plan and free trial (D-072). New stores start as `trial` with `trialEndsAt` = created + TRIAL_DAYS.
-   * `founding` is granted by the founder (scripts/admin/grant-founding.mjs) until `foundingEndsAt`.
+   * `founding` (free until `foundingEndsAt`) is given at signup while spots remain, or by an admin (D-143).
    * Missing on stores created before D-072 until `scripts/migrations/2026-11-15-store-trials.mjs` ran;
    * such stores count as an open trial without an end. Paid plans arrive with billing (Phase C).
    */
   planTier?: "trial" | "founding";
   trialEndsAt?: Date;
   foundingEndsAt?: Date | null;
+  /**
+   * The founding spot this store used, 1 to FOUNDING_SPOTS (D-143). Unique, set once and never cleared,
+   * also after the free period or the account ends, so a spot cannot be used twice. Missing on founding
+   * stores from before D-143 until `scripts/migrations/2026-11-30-founding-spots.mjs` ran.
+   */
+  foundingSpot?: number;
   /**
    * The paid plan (D-073), written ONLY from Stripe's verified data (webhooks on the platform account,
    * or a subscription fetched from Stripe). Never sent to buyers. `customerId` is unique per store.

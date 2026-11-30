@@ -6,14 +6,16 @@
 //   Other length:            add  --months 3
 //   List founding stores:    node --env-file=.env.local scripts/admin/grant-founding.mjs --list
 //
-// At most 10 founding stores at a time (FOUNDING_SPOTS in lib/config.ts); --force goes past that.
+// There are 10 founding spots in total, signups included (D-143). A used spot never opens again, and
+// nothing goes past the limit: extend the trial in the admin panel instead.
 // Prints store usernames and dates only, never emails or the connection string.
 
 import { MongoClient } from "mongodb";
 
-// Keep in sync with FOUNDING_MONTHS and FOUNDING_SPOTS in lib/config.ts.
+import { FOUNDING_SPOTS, foundingUse, grantSpot, nextSpot } from "../lib/founding-spots.mjs";
+
+// Keep in sync with FOUNDING_MONTHS in lib/config.ts.
 const FOUNDING_MONTHS = 6;
-const FOUNDING_SPOTS = 10;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -61,36 +63,51 @@ async function main() {
     await client.connect();
     const stores = client.db(dbName).collection("stores");
     const now = new Date();
+    const use = await foundingUse(stores);
     const founding = await stores
-      .find({ planTier: "founding", foundingEndsAt: { $gt: now } }, { projection: { slug: 1, foundingEndsAt: 1 } })
-      .sort({ foundingEndsAt: 1 })
+      .find({ planTier: "founding" }, { projection: { slug: 1, foundingSpot: 1, foundingEndsAt: 1, deletedAt: 1 } })
+      .sort({ foundingSpot: 1, createdAt: 1 })
       .toArray();
 
     out(`Database: ${dbName}`);
-    out(`Founding stores now: ${founding.length} of ${FOUNDING_SPOTS}`);
-    for (const store of founding) out(`  @${store.slug}  free until ${day(store.foundingEndsAt)}`);
+    out(`Founding spots used: ${use.taken.length + use.unnumbered} of ${FOUNDING_SPOTS}`);
+    for (const store of founding) {
+      const name = store.deletedAt ? "deleted store" : `@${store.slug}`;
+      const end = store.foundingEndsAt ? `${store.foundingEndsAt > now ? "free until" : "ended"} ${day(store.foundingEndsAt)}` : "no end date";
+      out(`  ${store.foundingSpot ? `#${store.foundingSpot}` : "no number yet"}  ${name}  ${end}`);
+    }
     if (flag("list")) return;
 
-    const store = await stores.findOne({ slug }, { projection: { _id: 1, slug: 1, planTier: 1, foundingEndsAt: 1 } });
+    const store = await stores.findOne({ slug, deletedAt: { $exists: false } }, { projection: { _id: 1, slug: 1, planTier: 1 } });
     if (!store) {
       out(`No store with the username "${slug}".`);
       process.exitCode = 1;
       return;
     }
-    const already = store.planTier === "founding" && store.foundingEndsAt > now;
-    if (!already && founding.length >= FOUNDING_SPOTS && !flag("force")) {
-      out(`All ${FOUNDING_SPOTS} founding spots are taken. Add --force to grant anyway.`);
+    const already = store.planTier === "founding";
+    if (!already && nextSpot(use) === null) {
+      out(`All ${FOUNDING_SPOTS} founding spots are used. Extend the trial in the admin panel instead.`);
       process.exitCode = 1;
       return;
     }
 
     const until = addMonths(now, months);
-    out(`@${store.slug}: founding creator, free until ${day(until)} (${months} months from today)${already ? " (renewing)" : ""}.`);
+    out(`@${store.slug}: founding creator, free until ${day(until)} (${months} months from today)${already ? " (keeps its spot)" : " (uses one spot for good)"}.`);
     if (!flag("apply")) {
       out("Check only: nothing was written. Run again with --apply to grant.");
       return;
     }
-    await stores.updateOne({ _id: store._id }, { $set: { planTier: "founding", foundingEndsAt: until, updatedAt: now } });
+    const result = await grantSpot(stores, store._id, until, now);
+    if (result !== "granted") {
+      const reasons = {
+        full: "The last spot was just used.",
+        no_index: "The unique index for the spots does not exist yet. Deploy D-143 and open the site once.",
+        changed: "The store changed meanwhile.",
+      };
+      out(`${reasons[result]} Nothing was written.`);
+      process.exitCode = 1;
+      return;
+    }
     out("Granted.");
   } finally {
     await client.close();

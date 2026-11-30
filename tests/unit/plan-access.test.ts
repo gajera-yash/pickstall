@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FOUNDING_MONTHS, FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
-import { can, foundingEndFrom, foundingStatusFrom, storeAccess, trialEndFrom } from "@/lib/plans/access";
+import { can, foundingEndFrom, foundingStatusFrom, nextFoundingSpot, storeAccess, trialEndFrom } from "@/lib/plans/access";
 
 const now = new Date("2026-11-15T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000);
@@ -34,11 +34,23 @@ describe("storeAccess", () => {
     expect(storeAccess({ planTier: "founding", foundingEndsAt: foundingEnd, trialEndsAt: foundingEnd }, foundingEnd).state).toBe("paused");
   });
 
+  it("gives the lowest free spot, and never more than FOUNDING_SPOTS with the older stores counted", () => {
+    expect(nextFoundingSpot({ taken: [], unnumbered: 0 })).toBe(1);
+    expect(nextFoundingSpot({ taken: [1, 2, 4], unnumbered: 0 })).toBe(3);
+    // The migration gives older stores the highest numbers, so those stay free for them.
+    expect(nextFoundingSpot({ taken: [1, 2, 3, 4, 5, 6, 7], unnumbered: 2 })).toBe(8);
+    expect(nextFoundingSpot({ taken: [1, 2, 3, 4, 5, 6, 7, 8], unnumbered: 2 })).toBeNull();
+    expect(nextFoundingSpot({ taken: [9, 10], unnumbered: 1 })).toBe(1);
+    expect(nextFoundingSpot({ taken: [], unnumbered: 12 })).toBeNull();
+    expect(nextFoundingSpot({ taken: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], unnumbered: 0 })).toBeNull();
+  });
+
   it("tracks founding spots remaining and closes once FOUNDING_SPOTS are claimed", () => {
-    expect(foundingStatusFrom(0)).toEqual({ total: FOUNDING_SPOTS, claimed: 0, remaining: FOUNDING_SPOTS, isOpen: true });
-    expect(foundingStatusFrom(9)).toEqual({ total: FOUNDING_SPOTS, claimed: 9, remaining: 1, isOpen: true });
-    expect(foundingStatusFrom(10)).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
-    expect(foundingStatusFrom(14)).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
+    const used = (count: number, unnumbered = 0) => ({ taken: Array.from({ length: count }, (_, index) => index + 1), unnumbered });
+    expect(foundingStatusFrom(used(0))).toEqual({ total: FOUNDING_SPOTS, claimed: 0, remaining: FOUNDING_SPOTS, isOpen: true });
+    expect(foundingStatusFrom(used(7, 2))).toEqual({ total: FOUNDING_SPOTS, claimed: 9, remaining: 1, isOpen: true });
+    expect(foundingStatusFrom(used(10))).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
+    expect(foundingStatusFrom(used(10, 4))).toEqual({ total: FOUNDING_SPOTS, claimed: 10, remaining: 0, isOpen: false });
   });
 });
 

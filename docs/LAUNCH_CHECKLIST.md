@@ -38,6 +38,7 @@ Use a private window for the buyer. Tick each line; if one fails, note what you 
 
 ## D. Go live with real money (founder)
 
+- [ ] **Founding spots (D-143):** set the Terms date to the day it goes live, deploy at a quiet time, check the site and the index, then run the check in `scripts/migrations/2026-11-30-founding-spots.mjs`. Check saved outreach drafts and posts for old offer wording. Ask the lawyer to check the new Terms wording.
 - [ ] **Before the first live key (D-141):** the version that saves test or live on each order is deployed.
 - [ ] **Before a live Stripe key:** the D-142 safety fix is deployed. Keep `STRIPE_PLATFORM_ACCOUNT_ID` set: the live checks use it to refuse our own account. Ask creators connected in test mode to connect their live Stripe account (Settings > Payments shows "Connect Stripe again"); until then they cannot sell through Stripe.
 - [ ] PayPal live approval for your Business account.

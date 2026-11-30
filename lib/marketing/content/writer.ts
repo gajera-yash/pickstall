@@ -2,6 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/lib/env.server";
 import { logger } from "@/lib/logger";
+import { mentionsFounding } from "@/lib/marketing/ai/checks";
 import { GroqError, GROQ_DEFAULT_MODEL, groqJson } from "@/lib/marketing/ai/groq-writer";
 import type { WriterName } from "@/lib/marketing/ai/types";
 import { contentSystemPrompt, contentUserPrompt } from "@/lib/marketing/content/prompt";
@@ -40,7 +41,7 @@ export function groqContentWriter(apiKey: string, model: string = GROQ_DEFAULT_M
       const parsed = await groqJson({
         apiKey,
         model,
-        system: contentSystemPrompt(brief.voiceExamples),
+        system: contentSystemPrompt(brief.voiceExamples, brief.foundingOpen),
         user: contentUserPrompt(brief),
         schemaName: "daily_posts",
         schema: SCHEMA,
@@ -74,7 +75,7 @@ export async function writeContent(brief: ContentBrief, writer: ContentWriter = 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const set = tidySet(await writer.write(brief));
-      const problem = contentSetProblem(set, allowed);
+      const problem = contentSetProblem(set, allowed) ?? (!brief.foundingOpen && mentionsFounding(...Object.values(set).flat()) ? "Mentions the founding offer, which is closed" : null);
       if (!problem) return { set, writer: writer.name, model: writer.model, note: null };
       lastProblem = problem;
     } catch (error) {

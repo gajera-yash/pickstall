@@ -4,6 +4,7 @@ import { cookieJar, draftStore, formData, intents, mockSession, newStore, profil
 
 import { claimUsername } from "@/lib/auth/actions";
 import { completeSignup } from "@/lib/auth/complete-signup";
+import { LEGAL } from "@/lib/legal";
 
 const user = { id: userId, email: "maya@example.com" };
 const intent = { email: "maya@example.com", username: "maya-books", fullName: "Maya Patel", phone: "+14155550100" };
@@ -28,7 +29,7 @@ describe("completeSignup", () => {
 
     expect(await completeSignup(user, undefined)).toBe("/dashboard");
     expect(intents.takeSignupIntent).toHaveBeenCalledWith("maya@example.com", "cookie-value");
-    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya Patel", phone: "+14155550100", termsVersion: "2026-11-15", termsAcceptedAt: expect.any(Date) });
+    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya Patel", phone: "+14155550100", termsVersion: LEGAL.termsVersion, termsAcceptedAt: expect.any(Date) });
     expect(draftStore.createDraftStore).toHaveBeenCalledWith(userId, "maya-books", "maya@example.com", null);
     expect(cookieJar.has("signup_intent")).toBe(false);
   });
@@ -67,7 +68,7 @@ describe("completeSignup", () => {
     draftStore.createDraftStore.mockResolvedValue("created");
 
     await completeSignup(user, undefined);
-    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya Patel", termsVersion: "2026-11-15", termsAcceptedAt: expect.any(Date) });
+    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya Patel", termsVersion: LEGAL.termsVersion, termsAcceptedAt: expect.any(Date) });
   });
 });
 
@@ -144,7 +145,7 @@ describe("claimUsername", () => {
     profiles.getProfile.mockResolvedValue(null);
     draftStore.createDraftStore.mockResolvedValue("created");
     await redirectOf(() => claimUsername(null, formData({ username: "maya", fullName: "Maya P", phone: "+1 415 555 0100", acceptTerms: "on" })));
-    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya P", phone: "+14155550100", termsVersion: "2026-11-15", termsAcceptedAt: expect.any(Date) });
+    expect(profiles.saveProfile).toHaveBeenCalledWith(userId, "maya@example.com", { fullName: "Maya P", phone: "+14155550100", termsVersion: LEGAL.termsVersion, termsAcceptedAt: expect.any(Date) });
   });
 
   it("reports a taken username on the field", async () => {

@@ -17,21 +17,23 @@ import { cn } from "@/lib/utils";
 // Founding spot counts stream via Suspense so the static shell renders immediately.
 
 function AnnouncementBarView({ founding }: { founding: FoundingStatus }) {
-  const spotNumber = Math.min(founding.total, founding.claimed + 1);
   return (
     <div className="border-b-2 border-border-strong bg-yellow text-on-yellow">
       <Container className="flex min-h-10 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-sm font-semibold">
         {founding.isOpen ? (
           <>
             <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-ink" />
-              Founding offer: First {founding.total} creators get {FOUNDING_MONTHS} months free —{" "}
-              <span className="underline decoration-2 underline-offset-4">
-                {founding.remaining === 1 ? "final spot left!" : `only ${founding.remaining} spots left`}
+              <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-ink" />
+              {/* One text block, so the count wraps with the sentence instead of into its own column. */}
+              <span>
+                Founding offer: {FOUNDING_MONTHS} months free for new creators,{" "}
+                <span className="underline decoration-2 underline-offset-4">
+                  {founding.remaining === 1 ? "final spot left!" : `${founding.remaining} spots left`}
+                </span>
               </span>
             </span>
             <Link href="/signup" className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-xs text-surface hover:opacity-90">
-              Claim spot #{spotNumber}
+              Claim a spot
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </>
@@ -87,9 +89,9 @@ function HeroPillView({ founding }: { founding: FoundingStatus }) {
         <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-ink" />
         {founding.remaining}/{founding.total} spots left
       </span>
-      <span className="sm:hidden">{FOUNDING_MONTHS} months free for first {founding.total}</span>
+      <span className="sm:hidden">{FOUNDING_MONTHS} months free</span>
       <span className="hidden sm:inline">
-        {founding.remaining === 1 ? `Final founding spot: ${FOUNDING_MONTHS} months free` : `First ${founding.total} creators get ${FOUNDING_MONTHS} months free`}
+        {founding.remaining === 1 ? `Final founding spot: ${FOUNDING_MONTHS} months free` : `New creators get ${FOUNDING_MONTHS} months free`}
       </span>
       <ArrowRight aria-hidden="true" className="size-4 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
     </a>
@@ -106,7 +108,7 @@ function HeroOfferNoteView({ founding, proSavings }: { founding: FoundingStatus;
     <p className="animate-rise text-sm text-mute [animation-delay:240ms]">
       {founding.isOpen ? (
         <>
-          First {founding.total} creators get {FOUNDING_MONTHS} months free ({founding.remaining} left), then {TRIAL_DAYS}-day free trial.{" "}
+          New creators get {FOUNDING_MONTHS} months free while founding spots last ({founding.remaining} left), then a {TRIAL_DAYS}-day free trial.{" "}
         </>
       ) : (
         <>{TRIAL_DAYS}-day (1 month) free trial, no card needed. </>

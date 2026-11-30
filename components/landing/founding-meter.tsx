@@ -3,7 +3,7 @@ import type { FoundingStatus } from "@/lib/plans/access";
 import { cn } from "@/lib/utils";
 
 /**
- * Real-time scarcity bar for the limited founding creator offer (D-072). Reused on Pricing,
+ * The real number of founding spots used and left (D-143). Reused on Pricing,
  * the Founding coupon section, and Signup. Uses DESIGN.md color tokens only.
  */
 export function FoundingSpotsMeter({ status, tone = "surface" }: { status: FoundingStatus; tone?: "surface" | "yellow" }) {
@@ -13,7 +13,7 @@ export function FoundingSpotsMeter({ status, tone = "surface" }: { status: Found
     remaining === 1
       ? "Final spot left!"
       : remaining <= 3
-        ? `Almost gone — only ${remaining} of ${total} left`
+        ? `Almost gone: ${remaining} of ${total} left`
         : `${remaining} of ${total} spots left`;
 
   const slots = Array.from({ length: total }, (_, index) => {
@@ -23,7 +23,7 @@ export function FoundingSpotsMeter({ status, tone = "surface" }: { status: Found
   });
 
   return (
-    <div className="flex flex-col gap-2" aria-label={`${remaining} of ${total} founding spots remaining`}>
+    <div role="group" className="flex flex-col gap-2" aria-label={`${remaining} of ${total} founding spots remaining`}>
       <div className="flex items-center justify-between gap-2 text-xs font-semibold">
         <span className="inline-flex items-center gap-1.5 text-ink">
           <span aria-hidden="true" className={cn("size-2 rounded-full", tone === "yellow" ? "bg-ink" : "bg-mint")} />
@@ -50,21 +50,31 @@ export function FoundingSpotsMeter({ status, tone = "surface" }: { status: Found
   );
 }
 
-/** Shared signup offer banner showing either the live founding spot or the 1-month free trial. */
-export function FoundingSignupNotice({ founding }: { founding: FoundingStatus }) {
-  if (!founding.isOpen) {
+/**
+ * Signup offer banner: the founding offer while spots last, else the free trial. `returning` (an
+ * earlier account was deleted) is only known, and only shown, after the email is verified.
+ */
+export function FoundingSignupNotice({ founding, returning = false }: { founding: FoundingStatus; returning?: boolean }) {
+  if (returning) {
     return (
-      <p className="rounded-lg border border-line bg-blue-soft px-3.5 py-2.5 text-center text-sm font-medium text-ink">
-        Includes a {TRIAL_DAYS}-day (1 month) free trial with all tools — no card needed.
+      <p className="rounded-lg border border-line bg-bg-subtle px-3.5 py-2.5 text-center text-sm font-medium text-ink">
+        You had an account here before, so this store doesn&apos;t come with a free trial or a founding spot. Pick a plan after signup to start selling.
       </p>
     );
   }
-  const spotNumber = Math.min(founding.total, founding.claimed + 1);
+  if (!founding.isOpen) {
+    return (
+      <p className="rounded-lg border border-line bg-blue-soft px-3.5 py-2.5 text-center text-sm font-medium text-ink">
+        Includes a {TRIAL_DAYS}-day (1 month) free trial for new creators, with all tools. No card needed.
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col gap-2.5 rounded-lg border-2 border-border-strong bg-yellow-soft p-3.5 text-sm">
       <p className="font-semibold text-ink">
-        Founding offer: Spot #{spotNumber} of {founding.total} gets {FOUNDING_MONTHS} months free
+        Founding offer: {FOUNDING_MONTHS} months free for new creators while spots last
       </p>
+      <p>You get a spot when your store is created, if one is still free. If not, your {TRIAL_DAYS}-day free trial starts.</p>
       <FoundingSpotsMeter status={founding} tone="surface" />
     </div>
   );

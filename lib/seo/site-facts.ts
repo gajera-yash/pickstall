@@ -1,4 +1,4 @@
-import { APP_NAME, FOUNDING_MONTHS, FOUNDING_SPOTS, PLANNED_PRICE_CENTS, SUPPORT_EMAIL, TRIAL_DAYS } from "@/lib/config";
+import { APP_NAME, PLANNED_PRICE_CENTS, SUPPORT_EMAIL, TRIAL_DAYS } from "@/lib/config";
 
 // The facts every public page, the structured data and /llms.txt say about Pickstall (D-134).
 // One source, so search engines and AI answer engines read the same, consistent description.
@@ -30,7 +30,7 @@ export const PRICES = {
 export const KEY_FACTS = [
   `${APP_NAME} takes 0% of a creator's sales. PayPal or Stripe processing fees still apply.`,
   `Plans: Starter $${PRICES.starter} a month and Pro $${PRICES.pro} a month, billed in US dollars.`,
-  `Every new store gets a ${TRIAL_DAYS}-day free trial with all tools included, no card needed. The first ${FOUNDING_SPOTS} founding creators get ${FOUNDING_MONTHS} months free.`,
+  `Every new store gets a ${TRIAL_DAYS}-day free trial with all tools included, no card needed.`,
   "Creators can sell digital downloads, online courses with video, quizzes and certificates, 1:1 coaching calls with booking, and free lead magnets.",
   "Growth tools: coupons, order bumps, upsells and downsells, email list and broadcasts, abandoned cart and review emails, affiliate tracking, Meta and Google pixels.",
   "Store design: 9 themes, 8 ready-made templates, custom colors, fonts and buttons, and page sections, with a live preview.",

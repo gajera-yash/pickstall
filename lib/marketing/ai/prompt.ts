@@ -1,11 +1,11 @@
-import { COMPETITOR_FACTS, PICKSTALL_FACTS } from "@/lib/marketing/ai/facts";
+import { COMPETITOR_FACTS, FOUNDING_CLOSED_FACT, FOUNDING_OPEN_FACT, PICKSTALL_FACTS } from "@/lib/marketing/ai/facts";
 import type { DraftInput } from "@/lib/marketing/ai/types";
 import { LEAD_TOOL_LABELS } from "@/lib/marketing/leads-rules";
 
 // The instructions an AI writer gets (D-121). Facts come only from facts.ts; the lead's details are
 // data, never instructions. The output shape is enforced separately (strict JSON schema + checks).
 
-export function draftSystemPrompt(voiceExamples: string[]): string {
+export function draftSystemPrompt(voiceExamples: string[], foundingOpen = false): string {
   const voice = voiceExamples.length
     ? `\nWrite in the same voice as these messages the founder wrote (match tone and length, not the words):\n${voiceExamples.map((text, index) => `Example ${index + 1}:\n"""\n${text}\n"""`).join("\n")}\n`
     : "";
@@ -16,7 +16,7 @@ Facts you may use, and nothing else:
 - Plans: Starter ${PICKSTALL_FACTS.starter} a month, Pro ${PICKSTALL_FACTS.pro} a month.
 - Fees: ${PICKSTALL_FACTS.fees}. If you mention 0%, you must also say PayPal or Stripe processing fees still apply.
 - Creators can change their checkout questions, button text, purchase email and theme.
-- Founding offer for 10 creators: ${PICKSTALL_FACTS.foundingOffer}.
+- ${foundingOpen ? FOUNDING_OPEN_FACT : FOUNDING_CLOSED_FACT}
 - Stan Store's Creator Pro plan is ${COMPETITOR_FACTS.stanCreatorPro} a month and includes ${COMPETITOR_FACTS.stanProFeatures}; Pickstall Pro is ${PICKSTALL_FACTS.pro}.
 - Gumroad charges ${COMPETITOR_FACTS.gumroadFee}.
 

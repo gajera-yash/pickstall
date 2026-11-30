@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  stores: { findOne: vi.fn(), updateOne: vi.fn() },
+  stores: { find: vi.fn(), findOne: vi.fn(), updateOne: vi.fn() },
   products: { findOneAndUpdate: vi.fn() },
 }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn(async () => undefined) }));
@@ -50,9 +50,25 @@ describe("admin changes (D-105)", () => {
   });
 
   it("grants founding for whole months", async () => {
+    db.stores.findOne.mockResolvedValue({ _id: STORE });
     db.stores.updateOne.mockResolvedValue({ matchedCount: 1 });
     expect(await grantFounding(STORE, 6, NOW)).toEqual(new Date("2027-05-20T10:00:00Z"));
-    expect(db.stores.updateOne).toHaveBeenCalledWith({ _id: STORE }, { $set: expect.objectContaining({ planTier: "founding" }) });
+    expect(db.stores.updateOne).toHaveBeenCalledWith({ _id: STORE, deletedAt: { $exists: false } }, { $set: expect.objectContaining({ foundingEndsAt: new Date("2027-05-20T10:00:00Z") }) });
+  });
+});
+
+describe("granting founding when every spot is used (D-143)", () => {
+  it("changes nothing, records nothing, and says what to do instead", async () => {
+    vi.clearAllMocks();
+    guard.requireAdmin.mockResolvedValue({ id: "admin-1", email: "founder@pickstall.store" });
+    db.stores.findOne.mockImplementation(async (filter: { planTier?: string }) => (filter.planTier === "founding" ? null : { _id: STORE }));
+    db.stores.find.mockReturnValue({ toArray: async () => Array.from({ length: 10 }, (_, index) => ({ foundingSpot: index + 1 })) });
+    expect(await runAdminAction({ action: "grant_founding", storeId: STORE, months: 6, reason: "early user" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/All founding spots are used/),
+    });
+    expect(db.stores.updateOne).not.toHaveBeenCalled();
+    expect(audit.recordAudit).not.toHaveBeenCalled();
   });
 });
 

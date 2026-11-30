@@ -7,6 +7,7 @@ import { LoginFormSkeleton } from "@/components/auth/login-form-skeleton";
 import { UsernameStep } from "@/components/auth/username-step";
 import { FoundingSignupNotice } from "@/components/landing/founding-meter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { isReturningAccount } from "@/lib/account/returning";
 import { requireUser } from "@/lib/auth/guards";
 import { DASHBOARD_PATH, USERNAME_PATH } from "@/lib/auth/post-login";
 import { getProfile } from "@/lib/auth/profiles";
@@ -31,7 +32,12 @@ export default function UsernamePage({ searchParams }: PageProps<"/signup/userna
 
 async function UsernameContent({ searchParams }: Pick<PageProps<"/signup/username">, "searchParams">) {
   const user = await requireUser(USERNAME_PATH);
-  const [store, profile, founding] = await Promise.all([findStoreByOwner(user.id), getProfile(user.id), getFoundingStatus()]);
+  const [store, profile, founding, returning] = await Promise.all([
+    findStoreByOwner(user.id),
+    getProfile(user.id),
+    getFoundingStatus(),
+    user.email ? isReturningAccount(user.email) : false,
+  ]);
   if (store) redirect(DASHBOARD_PATH);
 
   const params = await searchParams;
@@ -60,7 +66,7 @@ async function UsernameContent({ searchParams }: Pick<PageProps<"/signup/usernam
         <AuthHeading>One last step</AuthHeading>
         <p className="text-mute">Choose your username. This becomes your store link.</p>
       </div>
-      <FoundingSignupNotice founding={founding} />
+      <FoundingSignupNotice founding={founding} returning={returning} />
       {blocked && (
         <Alert variant="warning">
           <AlertTitle>We couldn&apos;t open your store</AlertTitle>

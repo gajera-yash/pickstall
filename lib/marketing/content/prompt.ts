@@ -1,4 +1,4 @@
-import { COMPETITOR_FACTS, PICKSTALL_FACTS } from "@/lib/marketing/ai/facts";
+import { COMPETITOR_FACTS, FOUNDING_CLOSED_FACT, FOUNDING_OPEN_FACT, PICKSTALL_FACTS } from "@/lib/marketing/ai/facts";
 import { CONTENT_LIMITS, CONTENT_PILLAR_LABELS, type ContentBrief } from "@/lib/marketing/content/rules";
 import { KEY_FACTS } from "@/lib/seo/site-facts";
 
@@ -8,7 +8,7 @@ import { KEY_FACTS } from "@/lib/seo/site-facts";
 
 const L = CONTENT_LIMITS;
 
-export function contentSystemPrompt(voiceExamples: string[]): string {
+export function contentSystemPrompt(voiceExamples: string[], foundingOpen = false): string {
   const voice = voiceExamples.length
     ? `\nMatch the tone of these messages the founder wrote (tone only, not the words):\n${voiceExamples.map((text, index) => `Example ${index + 1}:\n"""\n${text}\n"""`).join("\n")}\n`
     : "";
@@ -17,7 +17,7 @@ export function contentSystemPrompt(voiceExamples: string[]): string {
 What Pickstall is: a link-in-bio store where creators sell digital products, online courses and coaching calls from one mobile page.
 Facts you may use, and nothing else:
 ${KEY_FACTS.map((fact) => `- ${fact}`).join("\n")}
-- Founding offer for 10 creators: ${PICKSTALL_FACTS.foundingOffer}.
+- ${foundingOpen ? FOUNDING_OPEN_FACT : FOUNDING_CLOSED_FACT}
 - Stan Store's Creator Pro plan is ${COMPETITOR_FACTS.stanCreatorPro} a month. Gumroad charges ${COMPETITOR_FACTS.gumroadFee}.
 
 Rules:

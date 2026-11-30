@@ -69,7 +69,7 @@ async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">
         <p className="text-sm text-mute">Every action asks for a reason and is saved in the audit log. Nothing here moves money or deletes data.</p>
         <div className="flex flex-wrap gap-3">
           <AdminAction label="Extend trial" title="Extend the free trial?" description={`The trial of ${store.name} is pushed out from today or from its current end, whichever is later.`} base={{ action: "extend_trial", storeId: store.id }} amount={{ label: "Add", key: "days", options: [7, 14, 30, 60, 90], unit: "days" }} />
-          <AdminAction label="Grant founding" title="Make this a founding creator?" description={`${store.name} gets Pro for free for the chosen time, starting today.`} base={{ action: "grant_founding", storeId: store.id }} amount={{ label: "For", key: "months", options: [6, 3, 12, 1], unit: "months" }} />
+          <AdminAction label="Grant founding" title="Make this a founding creator?" description={`${store.name} is free for the chosen time, starting today, with the trial's limits. This uses one of the founding spots for good, unless it already has one.`} base={{ action: "grant_founding", storeId: store.id }} amount={{ label: "For", key: "months", options: [6, 3, 12, 1], unit: "months" }} />
           {store.broadcastsBlocked ? (
             <AdminAction label="Allow broadcasts" title="Allow broadcasts again?" description={`${store.name} can send broadcasts and welcome emails again.`} base={{ action: "unblock_broadcasts", storeId: store.id }} />
           ) : (

@@ -13,6 +13,8 @@ const starter = `$${PLANNED_PRICE_CENTS.starter / 100}`;
 const pro = `$${PLANNED_PRICE_CENTS.pro / 100}`;
 const PAYPAL_LINE = "Pickstall takes 0% of your sales; PayPal or Stripe processing fees still apply.";
 
+const FOUNDING_TOPIC = "The founding creators offer";
+
 export const TOPICS: Record<Exclude<ContentPillar, "build">, Topic[]> = {
   tips: [
     {
@@ -263,12 +265,12 @@ export const TOPICS: Record<Exclude<ContentPillar, "build">, Topic[]> = {
       ],
     },
     {
-      topic: "The founding creators offer",
-      headline: `Looking for ${FOUNDING_SPOTS} founding creators`,
+      topic: FOUNDING_TOPIC,
+      headline: "Looking for founding creators",
       points: [
-        `The first ${FOUNDING_SPOTS} founding creators get ${FOUNDING_MONTHS} months free.`,
+        `${FOUNDING_SPOTS} founding spots in total, each ${FOUNDING_MONTHS} months free while they last.`,
         "I help set up the store and move the products over.",
-        `Every new store also gets a ${TRIAL_DAYS}-day free trial with Pro features.`,
+        `After that, new stores start with a ${TRIAL_DAYS}-day free trial.`,
         "No card needed to start.",
       ],
     },
@@ -285,8 +287,11 @@ export const TOPICS: Record<Exclude<ContentPillar, "build">, Topic[]> = {
   ],
 };
 
-/** The topic for a pillar and rotation index (never "build", which is made from real numbers). */
-export function topicFor(pillar: Exclude<ContentPillar, "build">, index: number): Topic {
-  const list = TOPICS[pillar];
+/**
+ * The topic for a pillar and rotation index (never "build", which is made from real numbers). The
+ * founding offer is only a topic while a spot is free (D-143).
+ */
+export function topicFor(pillar: Exclude<ContentPillar, "build">, index: number, foundingOpen = false): Topic {
+  const list = TOPICS[pillar].filter((item) => foundingOpen || item.topic !== FOUNDING_TOPIC);
   return list[((index % list.length) + list.length) % list.length] as Topic;
 }

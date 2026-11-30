@@ -72,7 +72,6 @@ function PaidPlan({ plan, featured = false }: { plan: PlanCard & { id: "starter"
 }
 
 function FoundingPlan({ plan, founding }: { plan: PlanCard; founding: FoundingStatus }) {
-  const spotNumber = Math.min(founding.total, founding.claimed + 1);
   return (
     <div className="relative order-first flex flex-col gap-6 rounded-lg border-2 border-border-strong bg-surface p-6 shadow-hard-md sm:p-7 lg:order-none lg:-my-4 lg:py-10 lg:shadow-hard-lg">
       <span className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full border-2 border-border-strong bg-yellow px-3 py-0.5 text-xs font-semibold text-on-yellow tabular-nums">
@@ -90,7 +89,7 @@ function FoundingPlan({ plan, founding }: { plan: PlanCard; founding: FoundingSt
       <FoundingSpotsMeter status={founding} tone="surface" />
       <Button asChild className="w-full">
         <Link href="/signup">
-          Claim founding spot #{spotNumber}
+          Claim a founding spot
           <ArrowRight aria-hidden="true" />
         </Link>
       </Button>

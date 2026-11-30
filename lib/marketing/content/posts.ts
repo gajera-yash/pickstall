@@ -16,6 +16,7 @@ import {
   type ContentSettings,
 } from "@/lib/marketing/content/rules";
 import { topicFor } from "@/lib/marketing/content/topics";
+import { foundingOpenNow } from "@/lib/plans/founding";
 
 // Daily social posts (D-136). Platform-wide marketing data: used only behind requireAdmin (the
 // Content page and its actions, the image route) and by the 08:00 IST job.
@@ -76,7 +77,7 @@ export function statsNumbers(stats: ContentStats): ContentNumber[] {
  * the real counts (when the founder allows it and there is something to show); otherwise they fall
  * back to a founder story.
  */
-export function briefFor(day: string, settings: ContentSettings, stats: ContentStats, voiceExamples: string[]): ContentBrief {
+export function briefFor(day: string, settings: ContentSettings, stats: ContentStats, voiceExamples: string[], foundingOpen = false): ContentBrief {
   const { pillar, index } = scheduleForDay(day);
   const update = settings.update.trim() || null;
   if (pillar === "build") {
@@ -85,13 +86,13 @@ export function briefFor(day: string, settings: ContentSettings, stats: ContentS
       const points = numbers.map((item) => `${item.label}: ${item.value}.`);
       if (update) points.push(`This week: ${update}`.slice(0, 160));
       if (points.length < 3) points.push("I talk to creators every week and build what they ask for.", "Every number here comes straight from our database.");
-      return { day, pillar, topic: "This week in building Pickstall", headline: "Building Pickstall in public: this week", points: points.slice(0, 5), numbers, update, voiceExamples };
+      return { day, pillar, topic: "This week in building Pickstall", headline: "Building Pickstall in public: this week", points: points.slice(0, 5), numbers, update, voiceExamples, foundingOpen };
     }
-    const story = topicFor("story", index);
-    return { day, pillar: "story", ...story, numbers: [], update, voiceExamples };
+    const story = topicFor("story", index, foundingOpen);
+    return { day, pillar: "story", ...story, numbers: [], update, voiceExamples, foundingOpen };
   }
-  const topic = topicFor(pillar, index);
-  return { day, pillar, ...topic, numbers: [], update: null, voiceExamples };
+  const topic = topicFor(pillar, index, foundingOpen);
+  return { day, pillar, ...topic, numbers: [], update: null, voiceExamples, foundingOpen };
 }
 
 export type WriteDayResult = { written: number; kept: number; writer: "template" | "groq"; note: string | null };
@@ -113,8 +114,8 @@ export async function writeDayPosts(day: string, options: { replace: boolean }, 
   const kept = settings.platforms.length - targets.length;
   if (targets.length === 0) return { written: 0, kept, writer: "template", note: null };
 
-  const [stats, growth] = await Promise.all([contentStats(now), getGrowthSettings()]);
-  const brief = briefFor(day, settings, stats, growth.voiceExamples);
+  const [stats, growth, foundingOpen] = await Promise.all([contentStats(now), getGrowthSettings(), foundingOpenNow()]);
+  const brief = briefFor(day, settings, stats, growth.voiceExamples, foundingOpen);
   // Real numbers are posted in the template's exact wording: in testing the AI kept adding meaning the
   // numbers do not have ("for the founding program", "processing orders").
   const written = await writeContent(brief, brief.numbers.length > 0 ? templateContentWriter : writer);

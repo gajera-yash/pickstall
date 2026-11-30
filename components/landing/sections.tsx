@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { ClaimLink } from "@/components/landing/claim-link";
-import { CARD_FEES_NOTE, FAQ, LANDING_NAV, STAN, faqFor } from "@/components/landing/content";
+import { CARD_FEES_NOTE, FAQ, LANDING_NAV, STAN } from "@/components/landing/content";
 import { FoundingCoupon } from "@/components/landing/founding-coupon";
 import { Container, SectionHeading } from "@/components/landing/ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -19,14 +19,15 @@ import { getFoundingStatus } from "@/lib/plans/founding";
 async function FoundersLive() {
   const founding = await getFoundingStatus();
   if (!founding.isOpen) return null;
-  const muted = founding.remaining === 1 ? "Final spot left." : `Only ${founding.remaining} of ${founding.total} spots left.`;
+  const muted = founding.remaining === 1 ? "Final spot left." : `${founding.remaining} of ${founding.total} spots left.`;
 
   return (
     <section id="founders" aria-labelledby="founders-title" className="scroll-mt-20 bg-blue-soft py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col gap-8">
-          <SectionHeading id="founders-title" eyebrow="Founding creators" icon={MessageCircleHeart} title="Be one of the first ten." muted={muted}>
-            We are opening {APP_NAME} to {founding.total} founding creators first. You get {FOUNDING_MONTHS} months free and help shape what we build.
+          <SectionHeading id="founders-title" eyebrow="Founding creators" icon={MessageCircleHeart} title="Be a founding creator." muted={muted}>
+            There are {founding.total} founding spots in total, for new creators and creators we choose. You get {FOUNDING_MONTHS} months free and help
+            shape what we build.
           </SectionHeading>
           <figure className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-6">
             <Quote aria-hidden="true" className="size-6 text-blue" />
@@ -72,11 +73,6 @@ function FaqAccordion({ items }: { items: readonly { q: string; a: string }[] })
   );
 }
 
-async function FaqLive() {
-  const founding = await getFoundingStatus();
-  return <FaqAccordion items={faqFor(founding.isOpen)} />;
-}
-
 export function Faq() {
   return (
     <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 py-20 sm:py-28">
@@ -90,9 +86,7 @@ export function Faq() {
             </a>
           </p>
         </div>
-        <Suspense fallback={<FaqAccordion items={FAQ} />}>
-          <FaqLive />
-        </Suspense>
+        <FaqAccordion items={FAQ} />
       </Container>
     </section>
   );
