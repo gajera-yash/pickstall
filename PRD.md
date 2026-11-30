@@ -1,21 +1,18 @@
 # PRD: Pickstall (v2.0, final)
 
-> Owner: founder (solo, building with Claude Code). Last updated: 2026-10-29.
-> Stack: Next.js + Node.js + MongoDB (Atlas) + AWS. Design system: `DESIGN.md`. Database field-level spec: `docs/DATABASE.md`. Architecture and scaling: `ARCHITECTURE.md`. Working rules: `CLAUDE.md`.
-> **How to use this file:** it describes the whole product and, in section 8, exactly what is still to build. Do not rebuild what already works. First audit the code against this file (section 0), then build the remaining blocks in order.
+> Owner: founder (solo, building with Claude Code). Last updated: 2026-11-30 (status, hosting and roadmap only).
+> Stack: Next.js + Node.js + MongoDB (Atlas) on Vercel, files in Cloudflare R2. Design system: `DESIGN.md`. Data model: `lib/db/collections.ts` and `lib/db/mongo.ts`. Decisions: `docs/DECISIONS.md` (a newer decision wins over this file). Working rules: `CLAUDE.md`.
+> **How to use this file:** it describes the whole product and, in section 8, the original Phase 1 build plan. Section 0 and section 9 say what is built and what is left. Do not rebuild what already works.
 
 ---
 
 ## 0. Current status and instructions for Claude Code
 
-**Done (verify in code, do not rewrite):**
-- MongoDB foundation, repositories, config, env validation.
-- Login (email 6-digit code) and signup (2 steps: details, then email code), draft store created at signup, user lands in `/dashboard`.
-- White theme foundation.
+**Built (do not rewrite):** the Phase 1 features in section 8, and the Phase 2 to 5 features marked built in section 9. The site is deployed on Vercel. Details of each block are in `docs/DECISIONS.md`.
 
-**Remaining (this PRD):** dashboard shell and store setup, files/S3, products (digital) with full customization, public store and product pages at `/@username`, payments (provider layer, MockProvider, Stripe Connect), checkout with creator-defined fields, webhook and orders pipeline, Customers panel, Income, buyer library with secure downloads, emails, security review, AWS deploy. Then Phases 2 to 5.
+**Left before real money:** everything open in `docs/LAUNCH_CHECKLIST.md` (the PayPal sandbox smoke test, PayPal live approval, legal pages, the independent review and monitoring). "Built" does not mean the live payment flow was tested.
 
-**First task, before any code:** audit the repo against this PRD and `docs/DATABASE.md`. Report (1) what exists and matches, (2) what exists but differs (names, fields, routes), (3) what is missing, (4) contradictions in the docs. **Existing working code and names win** unless they violate a security rule here; propose changes instead of rewriting. Then wait for approval and build block by block (section 8).
+**Left to build:** the "Not built" column in section 9. Plan each block and get approval first (`CLAUDE.md` section 1).
 
 ---
 
@@ -215,7 +212,9 @@ Strict Zod on every input; typed `Result` outputs; no internal error leakage; pa
 
 ---
 
-## 8. Build plan: remaining blocks (one block per session, plan first)
+## 8. Phase 1 build plan (history)
+
+> **Built.** Kept for reference. Where this table differs from the code, `docs/DECISIONS.md` wins: payments use PayPal (D-118), files use a private Cloudflare R2 bucket (D-093), and hosting is Vercel (`docs/DEPLOY_VERCEL.md`), not AWS. The manual smoke test is now `docs/LAUNCH_CHECKLIST.md` section B.
 
 Each block ends with: runs locally, lint, typecheck and tests green, security checklist from `CLAUDE.md`, small commits, short report. Order is fixed.
 
@@ -255,12 +254,14 @@ Each block ends with: runs locally, lint, typecheck and tests green, security ch
 
 ## 9. Roadmap after Phase 1
 
-| Phase | Time (rough) | Features |
+Status on 2026-11-30:
+
+| Phase | Built | Not built |
 |---|---|---|
-| **2. Core** | Week 2 | Courses (modules, lessons, Bunny.net video, progress), coupons, order bumps, legal pages, cookie banner |
-| **3. Growth** | Weeks 3-5 | Email list and lead magnets, broadcasts and basic automation, abandoned cart, pixels, upsell, custom domain, block-based page editor, import (Gumroad API, Stan CSV) and export, platform billing and plan limits |
-| **4. Advanced selling** | Weeks 6-9 | Funnels, memberships, payment plans, bookings, affiliate tracking, quizzes and certificates, reviews, license keys, multi-currency, attribution analytics |
-| **5. Moat** | Months 3-4 | Instagram AutoDM, community, A/B tests, AI assistant, API and webhooks, team roles, creator PWA, template library |
+| **2. Core** | Courses, coupons, order bumps, legal pages (one placeholder left), cookie notice with a choice (D-133) | |
+| **3. Growth** | Email list and lead magnets, broadcasts, abandoned cart, Meta and Google pixels, upsell, page sections, CSV import and export, platform billing and plan limits | Custom domain, TikTok pixel, Gumroad API import |
+| **4. Advanced selling** | Funnels with downsells, coaching bookings, affiliate tracking, quizzes, certificates, reviews, license keys, sales attribution | Memberships, payment plans, selling in several currencies at once (each store has one currency) |
+| **5. Moat** | AI writing helper, store templates, browser push | Instagram AutoDM, community, A/B tests, public API, team accounts, creator PWA |
 
 Custom domain and import specs: connect via a domain-verification flow (DNS records shown in the UI, status pending, verified, SSL, live) and import with preview, column mapping, idempotent jobs, consent handling (imported contacts are not marketable until re-permission) and encrypted OAuth tokens.
 
@@ -271,7 +272,7 @@ Activation (signup to published store to connected payments to first sale), time
 
 ## 11. Open questions
 1. ~~Stripe India invite~~ Payments moved to PayPal (D-118). PayPal live approval of the Business account is pending.
-2. Final AWS region and hosting option for the first deploy (EC2 vs ECS Fargate).
+2. ~~AWS region and hosting~~ Hosting is Vercel, with functions in Mumbai (D-127).
 3. Resend sending domain and physical address for email footers.
 4. Username change policy after publishing (Phase 1: allowed, old link stops working; revisit).
 5. Mongoose vs official driver (use what the code already uses).
