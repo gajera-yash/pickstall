@@ -227,7 +227,7 @@ function DraftFields({ draft, index, onChange }: { draft: Draft; index: number; 
           {draft.links.map((link, i) => (
             <div key={i} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
-                <Field id={`${key}-link-${i}`} label={draft.links.length > 1 ? `Video ${i + 1}: YouTube or Vimeo link` : "YouTube or Vimeo link"} hint={i === 0 ? "Paste the link of the video page." : undefined}>
+                <Field id={`${key}-link-${i}`} label={draft.links.length > 1 ? `Video ${i + 1}: YouTube or Vimeo link` : "YouTube or Vimeo link"}>
                   <Input id={`${key}-link-${i}`} value={link} inputMode="url" placeholder="https://www.youtube.com/watch?v=..." onChange={(event) => onChange({ ...draft, links: draft.links.map((item, j) => (j === i ? event.target.value : item)) })} />
                 </Field>
               </div>
@@ -236,6 +236,7 @@ function DraftFields({ draft, index, onChange }: { draft: Draft; index: number; 
               </Button>
             </div>
           ))}
+          <p className="text-sm text-mute">Paste the link of each video page.</p>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <Button type="button" variant="ghost" size="sm" disabled={draft.links.length >= BLOCK_LIMITS.videosMax} onClick={() => onChange({ ...draft, links: [...draft.links, ""] })}>
               <Plus aria-hidden="true" className="size-4" />
@@ -294,15 +295,12 @@ function ImageFields({ draft, id, onChange }: { draft: Extract<Draft, { type: "i
   const setGrid = (patch: Partial<ImageGrid>) => onChange({ ...draft, grid: { ...grid, ...patch } });
   return (
     <div className="flex flex-col gap-4">
-      <ol className="grid gap-4 sm:grid-cols-2">
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
         {draft.images.map((image, i) => (
-          <li key={i} className="flex flex-col gap-2 rounded-md border border-line p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">Image {i + 1}</span>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove image ${i + 1}`} disabled={draft.images.length === 1} onClick={() => onChange({ ...draft, images: draft.images.filter((_, j) => j !== i) })}>
-                <Trash2 aria-hidden="true" className="size-4" />
-              </Button>
-            </div>
+          <li key={i} className="relative flex flex-col gap-3 rounded-md border border-line p-4">
+            <Button type="button" variant="ghost" size="icon-sm" className="absolute top-1.5 right-2" aria-label={`Remove image ${i + 1}`} disabled={draft.images.length === 1} onClick={() => onChange({ ...draft, images: draft.images.filter((_, j) => j !== i) })}>
+              <Trash2 aria-hidden="true" className="size-4" />
+            </Button>
             <ImageUploader id={`${id}-image-${i}`} label={`Image ${i + 1}`} kind="cover" shape="wide" value={image.url} onChange={(url) => setImage(i, { url })} hint="JPG, PNG, WebP or GIF, up to 4 MB." />
             <Field id={`${id}-alt-${i}`} label="Description for screen readers (optional)">
               <Input id={`${id}-alt-${i}`} value={image.alt} maxLength={BLOCK_LIMITS.alt} onChange={(event) => setImage(i, { alt: event.target.value })} />
@@ -317,7 +315,7 @@ function ImageFields({ draft, id, onChange }: { draft: Extract<Draft, { type: "i
       {draft.images.length > 1 && (
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id={`${id}-columns`} label="Columns" hint="Phones show up to 2.">
-            <ChoiceSelect id={`${id}-columns`} size="sm" value={String(grid.columns)} onValueChange={(value) => setGrid({ columns: Number(value) as ImageGrid["columns"] })} options={[{ value: "1", label: "1 column" }, { value: "2", label: "2 columns" }, { value: "3", label: "3 columns" }, { value: "4", label: "4 columns" }]} />
+            <ChoiceSelect id={`${id}-columns`} size="sm" value={String(grid.columns)} onValueChange={(value) => setGrid({ columns: Number(value) as ImageGrid["columns"] })} options={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }]} />
           </Field>
           <Field id={`${id}-ratio`} label="Image shape">
             <ChoiceSelect id={`${id}-ratio`} size="sm" value={grid.ratio} onValueChange={(ratio) => setGrid({ ratio: ratio as ImageGrid["ratio"] })} options={[{ value: "original", label: "Original" }, { value: "square", label: "Square" }, { value: "landscape", label: "Wide (16:9)" }, { value: "portrait", label: "Tall (4:5)" }]} />
