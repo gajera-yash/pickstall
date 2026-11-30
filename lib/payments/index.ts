@@ -3,7 +3,7 @@ import "server-only";
 import { mockAllowed, mockProvider } from "@/lib/payments/mock";
 import { paypalProvider } from "@/lib/payments/paypal";
 import { activeProvider } from "@/lib/payments/paypal-config";
-import { storeCanTakePayPal, storeCanTakePayments, storeCanTakeStripe, type SellerStore } from "@/lib/payments/seller-status";
+import { storeCanTakePayPal, storeCanTakeStripe, type SellerStore } from "@/lib/payments/seller-status";
 import { stripeProvider } from "@/lib/payments/stripe";
 import type { PaymentProvider } from "@/lib/payments/types";
 

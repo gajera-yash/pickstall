@@ -4,9 +4,9 @@ import { Suspense } from "react";
 
 import { StorePreview, type PreviewProduct } from "@/components/dashboard/store-preview";
 import { StoreSetupForm } from "@/components/dashboard/store-setup-form";
-import { PaymentsConnection, paypalSandbox, providerLabel } from "@/components/dashboard/payments-connection";
+import { PaymentsConnection, paypalSandbox } from "@/components/dashboard/payments-connection";
 import { stripeOutcomeOf, type StripeOutcome } from "@/components/dashboard/stripe-status";
-import { activeProvider, providerCurrencies } from "@/lib/payments/paypal-config";
+import { providerCurrencies } from "@/lib/payments/paypal-config";
 import { PublishButton } from "@/components/dashboard/setup/publish-step";
 import { ScrollToTopOnStep } from "@/components/dashboard/setup/step-feedback";
 import { SetupStepper } from "@/components/dashboard/setup/setup-stepper";
