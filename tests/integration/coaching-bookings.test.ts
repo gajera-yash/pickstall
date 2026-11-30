@@ -62,6 +62,29 @@ describe("holding a time", () => {
     expect(released.every((booking) => booking === null || (booking.status === "released" && booking.activeSlot === null))).toBe(true);
   });
 
+  it("gives overlapping calls to one buyer when the earlier request is saved last", async () => {
+    const now = Date.now();
+    const savedFirst = await hold(at("2030-01-11T04:30:00Z"), 30, new Date(now + 5));
+    const savedLast = await hold(at("2030-01-11T04:00:00Z"), 60, new Date(now));
+    expect([savedFirst.result, savedLast.result]).toEqual(["held", "taken"]);
+    expect(await bookingOf(savedLast.order._id)).toBeNull();
+  });
+
+  it("never gives overlapping times to two buyers, over many parallel rounds", async () => {
+    for (let round = 0; round < 10; round++) {
+      const start = new Date(Date.UTC(2030, 3, 1 + round, 4));
+      // Every pair overlaps: 0-60, 30-60, 15-60 and 0-45 minutes.
+      const results = await Promise.all([hold(start, 60), hold(minutes(start, 30), 30), hold(minutes(start, 15), 45), hold(start, 45)]);
+      expect(results.filter((item) => item.result === "held")).toHaveLength(1);
+    }
+  });
+
+  it("lets calls that only touch (one ends when the next starts) both be held", async () => {
+    const start = at("2030-01-12T04:00:00Z");
+    const results = await Promise.all([hold(start, 30), hold(minutes(start, 30), 30)]);
+    expect(results.map((item) => item.result)).toEqual(["held", "held"]);
+  });
+
   it("lets a new buyer take a time whose hold ran out", async () => {
     const start = at("2030-01-09T04:00:00Z");
     const first = await hold(start, 30, new Date("2030-01-01T00:00:00Z"));
@@ -132,6 +155,30 @@ describe("confirming through the payment path", () => {
     expect((await bookingOf(late.order._id))?.status).toBe("conflict");
     const { orders } = await collections();
     expect((await orders.findOne({ _id: late.order._id }))?.status).toBe("paid");
+  });
+
+  // Two overlapping holds whose first one ran out: both buyers can still pay.
+  async function twoPayableOverlaps(start: Date) {
+    const late = await hold(start, 60, new Date("2030-01-01T00:00:00Z"));
+    const next = await hold(minutes(start, 30), 30, new Date("2030-01-01T02:00:00Z"));
+    expect([late.result, next.result]).toEqual(["held", "held"]);
+    return [late.order._id, next.order._id] as const;
+  }
+
+  it("confirms one of two overlapping calls when the earlier payment is saved last", async () => {
+    const [late, next] = await twoPayableOverlaps(at("2030-03-07T04:00:00Z"));
+    const now = Date.now();
+    expect(await confirmBookingForOrder(next, new Date(now + 5))).toBe("confirmed");
+    expect(await confirmBookingForOrder(late, new Date(now))).toBe("conflict");
+    expect((await bookingOf(next))?.status).toBe("confirmed");
+  });
+
+  it("confirms exactly one of two overlapping calls paid at once, over many rounds", async () => {
+    for (let round = 0; round < 10; round++) {
+      const ids = await twoPayableOverlaps(new Date(Date.UTC(2030, 4, 1 + round, 4)));
+      const results = await Promise.all(ids.map((id) => confirmBookingForOrder(id)));
+      expect([...results].sort()).toEqual(["confirmed", "conflict"]);
+    }
   });
 
   it("does nothing for an order without a booking (a digital product)", async () => {

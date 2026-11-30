@@ -4,6 +4,14 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-138: Coaching times are held and confirmed in transactions (fixes double booking)
+- **Date:** 2026-11-30
+- **Found:** a CI failure. Two overlapping calls with different start times could both be held, and both confirmed. The winner was chosen by a time taken before the save, so a request that started first but saved last did not stop the other one. The unique index only covers the same start.
+- **Decision (founder approved, 2026-11-30):** `holdSlot` and `confirmBookingForOrder` (changes part 2 of the D-083 rule) run in a MongoDB transaction (`inTransaction` in `lib/db/mongo.ts`, snapshot reads, majority writes). Its first write raises `bookingVersion` on the store, so booking transactions of one store run one after another and each sees the bookings saved before it. The unique index on `activeSlot` stays as a safety net. Conflicts are logged after the transaction, because the driver may run it again.
+- **Data:** new optional field `StoreDoc.bookingVersion`. No migration and no new index. A refused hold no longer leaves a released booking row.
+- **Not changed:** webhook checks, prices and how an order becomes paid. A paid order that lost its time is still marked "conflict" and stays paid.
+- **Consequences:** many bookings at once for one store wait for or retry each other. MongoDB must be a replica set (Atlas and the test database are). Calls double-booked before this fix are not changed.
+
 ## D-137: Designed post images: white and blue looks on alternating days, with graphics
 - **Date:** 2026-11-28
 - **Decision (founder asked for alternating white/blue themes and designer-style graphics, 2026-11-28):** the daily post images (D-136) now alternate by India day between a white look (blue accents) and a brand-blue look (yellow accents) (`postThemeForDay`, colors in `POST_IMAGE_THEMES` in `lib/brand-colors.ts`). Every image has drawn graphics instead of text only: a phone showing a small link-in-bio store, a pillar chip with its icon (tips, feature, build, fees, story), soft circles and dot patterns, numbered point badges with a check mark, a large background number and progress bars on point slides, and check-marked lines on the closing card. Drawings are in `app/admin/(panel)/growth/content/[id]/image/post-image.tsx` (next/og, inline SVG, no new dependency). `?theme=white|blue` previews the other look (admin only).

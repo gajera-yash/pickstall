@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { MongoClient, MongoServerError, type Db } from "mongodb";
+import { MongoClient, MongoServerError, type ClientSession, type Db } from "mongodb";
 
 import { serverEnv } from "@/lib/env.server";
 import { logger } from "@/lib/logger";
@@ -206,4 +206,15 @@ export function isDuplicateKeyError(error: unknown, field?: string): boolean {
   if (!field) return true;
   const pattern: unknown = error.keyPattern;
   return typeof pattern === "object" && pattern !== null && field in pattern;
+}
+
+/**
+ * Runs `work` in one transaction: all of its writes are saved, or none. The driver runs `work` again
+ * after a write conflict, so it must only use the database (always with the given session, one call
+ * at a time) and have no other effects: log or send emails after this returns.
+ */
+export async function inTransaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
+  return mongoClient.withSession((session) =>
+    session.withTransaction(work, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, readPreference: "primary" }),
+  );
 }
