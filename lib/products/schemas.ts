@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { CHECKOUT_QUESTIONS_MAX } from "@/lib/config";
-import { parseMoneyToCents, priceDecimals, priceProblem } from "@/lib/products/money";
+import { parseMoneyToCents, priceDecimals, priceProblem, wrongSymbolProblem } from "@/lib/products/money";
 import { isEmptyDoc, plainTextOf, richDocSchema } from "@/lib/products/rich-text";
 import { cleanText, isSensitiveQuestion, unknownEmailVariables } from "@/lib/products/text";
 import { httpsUrlSchema, imageField } from "@/lib/stores/schemas";
@@ -74,7 +74,7 @@ export const moneyField = (label: string, currency: string) =>
   z.string().transform((value, ctx) => {
     const cents = parseMoneyToCents(value, currency);
     if (cents === null) {
-      ctx.addIssue({ code: "custom", message: `${label}: enter an amount like ${example(currency)}.` });
+      ctx.addIssue({ code: "custom", message: wrongSymbolProblem(value, currency) ?? `${label}: enter an amount like ${example(currency)}.` });
       return z.NEVER;
     }
     const problem = priceProblem(cents, currency, label);
@@ -89,7 +89,7 @@ export const moneyField = (label: string, currency: string) =>
 export function discountProblem(priceCents: number, salePrice: string, currency: string): string | null {
   const sale = parseMoneyToCents(salePrice, currency);
   if (priceCents === 0) return "A free product can't have a discount.";
-  if (sale === null) return `Discounted price: enter an amount like ${example(currency)}.`;
+  if (sale === null) return wrongSymbolProblem(salePrice, currency) ?? `Discounted price: enter an amount like ${example(currency)}.`;
   if (sale >= priceCents) return "The discounted price must be lower than the price.";
   return sale === 0 ? "Discounted price: use an amount above 0, or make the product free." : priceProblem(sale, currency, "Discounted price");
 }

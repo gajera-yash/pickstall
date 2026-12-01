@@ -36,11 +36,6 @@ export async function listProducts(storeId: string): Promise<CreatorProduct[]> {
   return docs.map(toCreatorProduct);
 }
 
-export async function countProducts(storeId: string, status?: ProductDoc["status"]): Promise<number> {
-  const { products } = await collections();
-  return products.countDocuments(status ? { storeId, status, ...NOT_DELETED } : { storeId, status: { $ne: "archived" }, ...NOT_DELETED });
-}
-
 /** One product of this store, or null (also for another store's product: no way to tell them apart). */
 export async function findProduct(storeId: string, id: string): Promise<CreatorProduct | null> {
   const { products } = await collections();

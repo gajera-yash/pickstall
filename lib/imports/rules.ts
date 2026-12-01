@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseMoneyToCents, priceProblem } from "@/lib/products/money";
+import { parseMoneyToCents, priceProblem, wrongSymbolProblem } from "@/lib/products/money";
 import { PRODUCT_LIMITS } from "@/lib/products/schemas";
 import { cleanText } from "@/lib/products/text";
 
@@ -145,7 +145,11 @@ export function fromCsvRow(row: string[], mapping: CsvMapping, storeCurrency: st
     title,
     description: mapping.description >= 0 ? descriptionOf(row[mapping.description]) : null,
     priceCents: valid ? price : null,
-    priceNote: valid ? null : `"${clip(rawPrice, 20)}" is not a price: set it again.`,
+    priceNote: valid
+      ? null
+      : wrongSymbolProblem(rawPrice, storeCurrency)
+        ? `"${clip(rawPrice, 20)}" is not in ${storeCurrency.toUpperCase()}: set it again.`
+        : `"${clip(rawPrice, 20)}" is not a price: set it again.`,
     coverSourceUrl: null,
     wasPublished: false,
     skipReason: null,

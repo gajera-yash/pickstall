@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseMoneyToCents } from "@/lib/products/money";
+import { parseMoneyToCents, wrongSymbolProblem } from "@/lib/products/money";
 import { cleanText } from "@/lib/products/text";
 
 // Affiliate tracking rules (D-113). Pure and client-safe. Tracking only: the platform never pays
@@ -68,7 +68,7 @@ export const payoutInputFor = (currency: string) =>
     amount: z.string().max(20).transform((value, ctx) => {
       const cents = parseMoneyToCents(value, currency);
       if (cents === null || cents <= 0 || cents > PAYOUT_MAX_CENTS) {
-        ctx.addIssue({ code: "custom", message: "Enter the amount you paid." });
+        ctx.addIssue({ code: "custom", message: wrongSymbolProblem(value, currency) ?? "Enter the amount you paid." });
         return z.NEVER;
       }
       return cents;

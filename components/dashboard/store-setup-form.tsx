@@ -46,7 +46,7 @@ type Props = {
   mode?: "settings" | "setup";
   continueHref?: string;
   products?: PreviewProduct[];
-  /** True once the store has a product: prices are in this currency, so it cannot change (D-046). */
+  /** True once amounts are saved in this currency, so it cannot change (see currency-lock.ts). */
   currencyLocked?: boolean;
   /** Currencies the payment provider takes (PayPal, D-118); all when missing. */
   allowedCurrencies?: readonly Currency[];

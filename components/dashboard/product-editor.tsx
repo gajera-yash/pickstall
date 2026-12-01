@@ -14,6 +14,7 @@ import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/da
 import { ConfirmationEmailFields } from "@/components/dashboard/confirmation-email-fields";
 import { PageTour } from "@/components/tours/tour-provider";
 import { Field, MoneyInput, StepHeading } from "@/components/dashboard/editor-fields";
+import { PriceConverter } from "@/components/dashboard/price-converter";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
 import { ProductFileField } from "@/components/dashboard/product-file-field";
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor";
@@ -438,6 +439,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
                 <Field id="price" label="Price" error={fieldError("price")} hint={`In ${currency.toUpperCase()}. Use 0 for a free product.`}>
                   <MoneyInput id="price" currency={currency} value={values.price} onChange={(value) => set("price", value)} invalid={!!fieldError("price")} />
                 </Field>
+                <PriceConverter fieldId="price" currency={currency} onUse={(value) => set("price", value)} />
 
                 <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border border-line px-4 py-3">
                   <span className="flex flex-col gap-0.5">
@@ -448,9 +450,12 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
                 </label>
 
                 {values.discountOn && (
-                  <Field id="salePrice" label="Discounted price" error={fieldError("salePrice")} hint={saleHint}>
-                    <MoneyInput id="salePrice" currency={currency} value={values.salePrice} onChange={(value) => set("salePrice", value)} invalid={!!fieldError("salePrice")} />
-                  </Field>
+                  <>
+                    <Field id="salePrice" label="Discounted price" error={fieldError("salePrice")} hint={saleHint}>
+                      <MoneyInput id="salePrice" currency={currency} value={values.salePrice} onChange={(value) => set("salePrice", value)} invalid={!!fieldError("salePrice")} />
+                    </Field>
+                    <PriceConverter fieldId="salePrice" currency={currency} onUse={(value) => set("salePrice", value)} />
+                  </>
                 )}
               </fieldset>
               )}

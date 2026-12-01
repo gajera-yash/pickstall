@@ -19,12 +19,30 @@ export function priceDecimals(currency: string): 0 | 2 {
 }
 
 /**
- * Parses what a creator or buyer types as a price ("12", "12.50", "$12", "1,500") into amount units
- * for this currency, or null when it is not a valid amount. Fractions are refused where the currency
- * has none (except ".00"). Limits are checked separately (priceLimits).
+ * What to tell a creator who typed another currency's symbol ("$100" in a store that sells in INR),
+ * or null when there is no symbol or it is this currency's own (D-146). A symbol never says which
+ * currency was meant ($ is used by USD, CAD, AUD...), so the amount is refused, never converted.
+ */
+export function wrongSymbolProblem(raw: string, currency: string): string | null {
+  // NFKC turns the full-width signs of some keyboards (＄, ￥) into the normal ones.
+  const symbol = /^\p{Sc}/u.exec(raw.trim())?.[0].normalize("NFKC");
+  if (!symbol) return null;
+  const own = new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "narrowSymbol" })
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value;
+  const code = currency.toUpperCase();
+  return symbol === own ? null : `This store sells in ${code}, not ${symbol}. Enter the amount in ${code}.`;
+}
+
+/**
+ * Parses what a creator types as a price ("12", "12.50", "$12", "1,500") into amount units for this
+ * currency, or null when it is not a valid amount. Another currency's symbol makes it invalid, see
+ * wrongSymbolProblem. Fractions are refused where the currency has none (except ".00"). Limits are
+ * checked separately (priceLimits).
  */
 export function parseMoneyToCents(raw: string, currency: string): number | null {
-  // Only a leading currency symbol is dropped ($, £, ¥, ₹...); a minus sign or letters make it invalid.
+  if (wrongSymbolProblem(raw, currency)) return null;
+  // The currency's own leading symbol is dropped; a minus sign or letters make it invalid.
   const cleaned = raw.trim().replace(/^\p{Sc}\s*/u, "").replace(/[,\s]/g, "");
   const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(cleaned);
   if (!match) return null;
@@ -52,6 +70,21 @@ export function formatMoney(cents: number, currency: string): string {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(cents / unitsPerWhole(currency));
+}
+
+/** An amount with its currency. Amounts in different currencies are never added together. */
+export type Money = { currency: string; cents: number };
+
+/**
+ * The total per currency, the first currency in the list first. Currencies that add up to 0 are left
+ * out, unless everything does: one 0 is kept, so a customer with only free orders still has a total.
+ */
+export function totalsByCurrency(amounts: readonly Money[]): Money[] {
+  const totals = new Map<string, number>();
+  for (const { currency, cents } of amounts) totals.set(currency, (totals.get(currency) ?? 0) + cents);
+  const all = [...totals].map(([currency, cents]) => ({ currency, cents }));
+  const spent = all.filter((total) => total.cents !== 0);
+  return spent.length > 0 ? spent : all.slice(0, 1);
 }
 
 /**

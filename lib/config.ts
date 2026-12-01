@@ -119,6 +119,13 @@ export const STRIPE_MIN_CHARGE: Partial<Record<Currency, number>> = {
   nok: 300, nzd: 50, php: 50, pln: 200, ron: 200, rub: 50, sek: 300, sgd: 50, thb: 1000, zar: 50,
 };
 
+/** How long a server keeps an exchange rate for "Convert price" (D-146) before asking again. */
+export const EXCHANGE_RATE_CACHE_MINUTES = 60;
+/** The oldest rate we convert with. Weekends and holidays have no new rates. */
+export const EXCHANGE_RATE_MAX_AGE_DAYS = 5;
+/** "Convert price" requests per creator. */
+export const EXCHANGE_RATE_LIMIT = { max: 30, windowMinutes: 10 } as const;
+
 /** Highest amount, in Stripe amount units: Stripe's 8-digit limit for most currencies and payment methods. */
 export const PRICE_MAX_UNITS = 99_999_999;
 

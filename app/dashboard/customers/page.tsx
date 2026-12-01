@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { findCustomerDetail, listCustomers, type CustomerRow } from "@/lib/orders/creator-queries";
 import { encodeCustomerCursor, parseCustomerParams, withQuery, type CustomerParams } from "@/lib/orders/params";
-import { formatMoney } from "@/lib/products/money";
+import { formatMoney, type Money } from "@/lib/products/money";
 import { listProducts } from "@/lib/products/queries";
 
 export const metadata: Metadata = { title: "Customers" };
@@ -62,7 +62,7 @@ async function CustomersContent({ searchParams }: Pick<PageProps<"/dashboard/cus
         </EmptyState>
       ) : (
         <ListCard>
-          <CustomersTable customers={page.customers} currency={store.currency} hrefFor={(key) => listHref(params, { customer: key })} />
+          <CustomersTable customers={page.customers} hrefFor={(key) => listHref(params, { customer: key })} />
         </ListCard>
       )}
 
@@ -94,7 +94,16 @@ function productsText(products: string[]): string {
   return products.length > 1 ? `${first} +${products.length - 1} more` : first;
 }
 
-function CustomersTable({ customers, currency, hrefFor }: { customers: CustomerRow[]; currency: string; hrefFor: (key: string) => string }) {
+/** One line per currency, never added together (D-146). */
+function Totals({ totals }: { totals: Money[] }) {
+  return totals.map(({ currency, cents }) => (
+    <span key={currency} className="block">
+      {formatMoney(cents, currency)}
+    </span>
+  ));
+}
+
+function CustomersTable({ customers, hrefFor }: { customers: CustomerRow[]; hrefFor: (key: string) => string }) {
   return (
     <>
       <div className="hidden md:block">
@@ -138,7 +147,7 @@ function CustomersTable({ customers, currency, hrefFor }: { customers: CustomerR
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-mute">{formatDay(customer.lastOrderAt)}</TableCell>
                 <TableCell numeric className="font-semibold">
-                  {formatMoney(customer.totalCents, currency)}
+                  <Totals totals={customer.totals} />
                 </TableCell>
               </TableRow>
             ))}
@@ -158,7 +167,9 @@ function CustomersTable({ customers, currency, hrefFor }: { customers: CustomerR
                   {customer.orderCount} {customer.orderCount === 1 ? "order" : "orders"} · Last {formatDay(customer.lastOrderAt)}
                 </span>
               </span>
-              <span className="shrink-0 font-semibold tabular-nums">{formatMoney(customer.totalCents, currency)}</span>
+              <span className="shrink-0 text-right font-semibold tabular-nums">
+                <Totals totals={customer.totals} />
+              </span>
             </Link>
           </li>
         ))}
@@ -177,18 +188,17 @@ async function CustomerDrawer({ storeId, orderId, closeHref }: { storeId: string
     );
   }
 
-  const currency = customer.orders[0]?.currency ?? "usd";
   return (
     <DetailsSheet closeHref={closeHref} title={customer.name} description={customer.email}>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {[
-          { label: "Total spent", value: formatMoney(customer.totalCents, currency) },
+          { label: "Total spent", value: <Totals totals={customer.totals} /> },
           { label: "Orders", value: String(customer.orderCount) },
           { label: "Customer since", value: formatDay(customer.firstOrderAt) },
         ].map((stat) => (
-          <div key={stat.label} className="flex min-w-0 flex-col gap-1 rounded-md border border-line p-3">
+          <div key={stat.label} className="flex min-w-0 flex-col gap-1 rounded-md border border-line p-3 first:col-span-2">
             <span className="text-xs text-mute">{stat.label}</span>
-            <span className="truncate font-semibold tabular-nums">{stat.value}</span>
+            <span className="font-semibold break-words tabular-nums">{stat.value}</span>
           </div>
         ))}
       </div>

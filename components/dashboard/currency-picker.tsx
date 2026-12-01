@@ -35,8 +35,9 @@ function Flag({ option }: { option: CurrencyOption | undefined }) {
 
 /**
  * Store currency (D-046): a searchable shadcn Popover + Command list of the provider's currencies with
- * its flag, code and name. Submits one field, `currency`. Locked once the store has a product,
- * because prices are stored in the currency's own units and would change meaning (D-046).
+ * its flag, code and name. Submits one field, `currency`. Locked once the store has products, orders
+ * or fixed-amount coupons, because their amounts are stored in the currency's own units and would
+ * change meaning (D-046, D-146). "Convert price" uses it too, with its own label and no field.
  */
 export function CurrencyPicker({
   value,
@@ -44,6 +45,10 @@ export function CurrencyPicker({
   locked,
   error,
   allowed,
+  id = "currency",
+  label = "Store currency",
+  hint,
+  submit = true,
 }: {
   value: Currency;
   onChange: (currency: Currency) => void;
@@ -51,20 +56,26 @@ export function CurrencyPicker({
   error?: string | null;
   /** The currencies the payment provider takes (PayPal, D-118); all when missing. */
   allowed?: readonly Currency[];
+  id?: string;
+  label?: string;
+  /** Replaces the text about the store currency. */
+  hint?: string;
+  /** False where the choice is not part of a form. */
+  submit?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const options = useMemo(() => currencyOptions(allowed, value), [allowed, value]);
   const current = options.find((option) => option.code === value);
-  const hintId = error ? "currency-error" : "currency-hint";
+  const hintId = error ? `${id}-error` : `${id}-hint`;
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="currency">Store currency</Label>
-      <input type="hidden" name="currency" value={value} />
+      <Label htmlFor={id}>{label}</Label>
+      {submit && <input type="hidden" name="currency" value={value} />}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
-            id="currency"
+            id={id}
             type="button"
             variant="secondary"
             disabled={locked}
@@ -108,12 +119,13 @@ export function CurrencyPicker({
         </PopoverContent>
       </Popover>
       {error ? (
-        <FieldError id="currency-error">{error}</FieldError>
+        <FieldError id={hintId}>{error}</FieldError>
       ) : (
-        <FieldHint id="currency-hint">
-          {locked
-            ? "Your prices are set in this currency, so it can't change once you have a product."
-            : "Prices on your store use this currency. It locks once you add your first product."}
+        <FieldHint id={hintId}>
+          {hint ??
+            (locked
+              ? "Your store has products, orders or fixed-amount coupons in this currency, so it can't change."
+              : "Prices on your store use this currency. It locks once you add a product, an order or a fixed-amount coupon.")}
         </FieldHint>
       )}
     </div>

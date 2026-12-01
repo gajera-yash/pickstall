@@ -8,6 +8,7 @@ import { orderEmailStatus, type OrderEmailStatus } from "@/lib/orders/email-stat
 import { escapeRegex } from "@/lib/orders/csv";
 import type { CustomerCursor, OrderStatusFilter } from "@/lib/orders/params";
 import { buildSeries, type DayRow, type Series } from "@/lib/orders/series";
+import { totalsByCurrency, type Money } from "@/lib/products/money";
 
 // Orders, customers and income for the signed-in creator. MongoDB has no row-level security, so
 // every query here starts from `storeId`: callers pass the store id of `requireCreator()`, never an
@@ -187,7 +188,8 @@ export type CustomerRow = {
   name: string;
   phone: string | null;
   orderCount: number;
-  totalCents: number;
+  /** What they paid, per currency (D-146). */
+  totals: Money[];
   lastOrderAt: Date;
   /** Distinct products bought, newest first. */
   products: string[];
@@ -199,7 +201,7 @@ type CustomerAgg = {
   name: string;
   phone: string | null;
   orderCount: number;
-  totalCents: number;
+  amounts: Money[];
   lastOrderAt: Date;
   lastOrderId: string;
   products: string[];
@@ -238,7 +240,8 @@ export async function listCustomers(storeId: string, options: { q?: string; prod
           names: { $addToSet: "$buyerName" },
           phone: { $first: "$buyerPhone" },
           orderCount: { $sum: 1 },
-          totalCents: { $sum: "$totalCents" },
+          // Added up per currency below: an old order can be in another currency than the store.
+          amounts: { $push: { currency: "$currency", cents: "$totalCents" } },
           lastOrderAt: { $first: "$paidAt" },
           lastOrderId: { $first: "$_id" },
           products: { $addToSet: "$item.title" },
@@ -264,7 +267,7 @@ export async function listCustomers(storeId: string, options: { q?: string; prod
       name: group.name,
       phone: group.phone,
       orderCount: group.orderCount,
-      totalCents: group.totalCents,
+      totals: totalsByCurrency(group.amounts),
       lastOrderAt: group.lastOrderAt,
       products: group.products,
       answersCount: group.answersCount,
@@ -281,7 +284,8 @@ export type CustomerDetail = {
   otherNames: string[];
   phone: string | null;
   orderCount: number;
-  totalCents: number;
+  /** What they paid, per currency (D-146). */
+  totals: Money[];
   firstOrderAt: Date | null;
   lastOrderAt: Date | null;
   orders: { id: string; title: string; totalCents: number; currency: string; paidAt: Date | null; provider: OrderDoc["provider"]; test: boolean; answers: OrderAnswerDoc[] }[];
@@ -312,7 +316,7 @@ export async function findCustomerDetail(storeId: string, orderId: string): Prom
     otherNames: [...new Set(docs.map((doc) => doc.buyerName))].filter((other) => other !== name),
     phone: docs.find((doc) => doc.buyerPhone)?.buyerPhone ?? null,
     orderCount: docs.length,
-    totalCents: docs.reduce((sum, doc) => sum + doc.totalCents, 0),
+    totals: totalsByCurrency(docs.map((doc) => ({ currency: doc.currency, cents: doc.totalCents }))),
     firstOrderAt: docs.at(-1)?.paidAt ?? null,
     lastOrderAt: latest.paidAt,
     orders: docs.map((doc) => ({ id: doc._id, title: doc.item.title, totalCents: doc.totalCents, currency: doc.currency, paidAt: doc.paidAt, provider: doc.provider, test: isTestOrder(doc), answers: doc.answers })),

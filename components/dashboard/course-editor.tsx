@@ -14,6 +14,7 @@ import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/da
 import { ConfirmationEmailFields } from "@/components/dashboard/confirmation-email-fields";
 import { CurriculumBuilder } from "@/components/dashboard/curriculum-builder";
 import { Field, MoneyInput, StepHeading } from "@/components/dashboard/editor-fields";
+import { PriceConverter } from "@/components/dashboard/price-converter";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
 import { RichTextEditor } from "@/components/dashboard/rich-text-editor";
 import { PriceTag } from "@/components/store/price-tag";
@@ -398,6 +399,7 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
                   <Field id="price" label="Price" error={fieldError("price")} hint={`In ${currency.toUpperCase()}.`}>
                     <MoneyInput id="price" currency={currency} value={values.price} onChange={(value) => set("price", value)} invalid={!!fieldError("price")} />
                   </Field>
+                  <PriceConverter fieldId="price" currency={currency} onUse={(value) => set("price", value)} />
                   <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-md border border-line px-4 py-3">
                     <span className="flex flex-col gap-0.5">
                       <span className="text-sm font-semibold">Add a discount</span>
@@ -406,9 +408,12 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
                     <Switch checked={values.discountOn} onCheckedChange={(checked) => set("discountOn", checked)} aria-label="Add a discount" />
                   </label>
                   {values.discountOn && (
-                    <Field id="salePrice" label="Discounted price" error={fieldError("salePrice")} hint={saving > 0 ? `Students pay this instead. That is ${saving}% off.` : "Students pay this instead of the price above."}>
-                      <MoneyInput id="salePrice" currency={currency} value={values.salePrice} onChange={(value) => set("salePrice", value)} invalid={!!fieldError("salePrice")} />
-                    </Field>
+                    <>
+                      <Field id="salePrice" label="Discounted price" error={fieldError("salePrice")} hint={saving > 0 ? `Students pay this instead. That is ${saving}% off.` : "Students pay this instead of the price above."}>
+                        <MoneyInput id="salePrice" currency={currency} value={values.salePrice} onChange={(value) => set("salePrice", value)} invalid={!!fieldError("salePrice")} />
+                      </Field>
+                      <PriceConverter fieldId="salePrice" currency={currency} onUse={(value) => set("salePrice", value)} />
+                    </>
                   )}
                 </fieldset>
               )}

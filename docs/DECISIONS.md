@@ -4,6 +4,18 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-146: Prices in another currency: refused, or converted on request
+- **Date:** 2026-12-01
+- **Decision (founder, 2026-12-01):** the creator can convert a price into the store's currency. Showing or charging buyers in their own currency (for example Stripe's Adaptive Pricing) is separate and not built.
+- **Problem:** `parseMoneyToCents` dropped any currency symbol, so "$100" in a store that sells in INR was saved, shown and charged as ₹100. Nothing was ever converted.
+- **Symbols:** only the store currency's own symbol is accepted (`wrongSymbolProblem`, from `Intl`'s narrow symbol). Any other is refused with a message in every form that takes an amount: products, courses, coaching, coupons, bumps, upsells, affiliate payouts and CSV import. A symbol is never used to guess a currency, because $ is used by USD, CAD, AUD and more. A number alone is still read in the store's currency.
+- **Convert price:** under the price and the discounted price in the three editors. The result only fills the field after "Use this price", and only saving changes the product, with the usual checks. The price then stays fixed and does not follow the rate. The target is always the signed-in store's currency. Whole-number (BigInt) math, rounded half up to what the currency allows. Limited to 30 conversions in 10 minutes per creator.
+- **Rates:** Frankfurter (`GET /v2/rate/{from}/{to}`, checked 2026-12-01): free, no key, commercial use allowed, no SLA. They are reference rates updated through the day, not live market quotes. Only the two currency codes are sent, from our server. Each server keeps a rate for up to 60 minutes. A rate dated more than 5 days ago, or an answer that does not match, is not used; the creator can still enter a price. It had no rate for STD.
+- **Currency lock (adds to D-046):** it only counted products that were not deleted, so after deleting them the currency could change under old orders and fixed-amount coupons. Now a deleted product that is still kept for its buyers, any order, or a fixed-amount coupon also locks it. Percentage coupons do not.
+- **Customers:** totals are shown per currency and never added together (`totalsByCurrency`).
+- **Data:** no new fields, indexes or migration. Saved prices are not changed, because a wrong ₹100 looks the same as a right one: creators must correct their own. Checkout and payment provider code did not change.
+- **Known:** a CSV row with a refused price is imported as a draft priced at 0, like any price that cannot be read, so the creator must set it before publishing. A store locked in a currency its payment provider does not take cannot change it.
+
 ## D-145: Fixes from the QA sheet "Pickstall Issues" (#51 to #70)
 - **Date:** 2026-12-01
 - **Saving in the editors (#51):** the product, course and coaching editors use `useSave` (`components/dashboard/use-save.ts`) instead of `useActionState`. `useActionState` showed a save only once the dashboard refresh sent with it had loaded too, so a slow refresh kept the editor spinning on saved work. Reproduced by holding back only the refresh for 20 seconds: stuck before, next step within 3 seconds after. An error first is not needed. Not proven to be what QA saw live, but it has the same signs.

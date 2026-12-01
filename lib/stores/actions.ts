@@ -87,9 +87,9 @@ export async function saveStoreSetup(_prev: StoreSetupState, formData: FormData)
   }
 
   try {
-    // Prices are stored in the currency's own units, so the currency locks with the first product (D-046).
+    // Amounts are stored in the currency's own units, so it locks once there are any (D-046, D-146).
     if (parsed.data.currency !== store.currency && (await isCurrencyLocked(store.id))) {
-      return err("Your prices are set in your current currency, so it can't change once you have a product.", "currency");
+      return err("Your store has products, orders or fixed-amount coupons in this currency, so it can't change.", "currency");
     }
     const saved = await updateStoreProfile(user.id, parsed.data);
     if (!saved) return err(NO_STORE);

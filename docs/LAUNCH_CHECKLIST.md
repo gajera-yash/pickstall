@@ -57,3 +57,4 @@ Use a private window for the buyer. Tick each line; if one fails, note what you 
 - Creators need a PayPal Business account and must create a PayPal app (help is on the Payments page).
 - A PayPal business account in India cannot receive payments from buyers in India.
 - Store currencies are limited to the ones PayPal takes (no INR, HUF or TWD).
+- "Convert price" (D-146) uses free reference rates without an SLA. When they are not available, creators enter the price themselves.

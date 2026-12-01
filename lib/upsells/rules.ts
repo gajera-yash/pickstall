@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { ProductDoc } from "@/lib/db/collections";
-import { parseMoneyToCents, priceProblem } from "@/lib/products/money";
+import { parseMoneyToCents, priceProblem, wrongSymbolProblem } from "@/lib/products/money";
 import { cleanText } from "@/lib/products/text";
 
 // Upsell rules (D-099). Pure and client-safe.
@@ -32,7 +32,7 @@ export const upsellInputFor = (currency: string) =>
         return z.NEVER;
       }
       const cents = parseMoneyToCents(input.price, currency);
-      const problem = cents === null ? "Enter a price (0 for free)." : cents === 0 ? null : priceProblem(cents, currency, "Price");
+      const problem = cents === null ? (wrongSymbolProblem(input.price, currency) ?? "Enter a price (0 for free).") : cents === 0 ? null : priceProblem(cents, currency, "Price");
       if (problem || cents === null) {
         ctx.addIssue({ code: "custom", path: ["price"], message: problem ?? "Enter a price." });
         return z.NEVER;

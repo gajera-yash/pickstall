@@ -60,7 +60,7 @@ describe("#70: the customer's name", () => {
 
   it("is the one from their first order, and the others are shown too", async () => {
     const { store, first, latest } = await renamed();
-    expect((await listCustomers(store._id)).customers).toMatchObject([{ name: "Jetal", orderCount: 2, totalCents: 1000 }]);
+    expect((await listCustomers(store._id)).customers).toMatchObject([{ name: "Jetal", orderCount: 2, totals: [{ currency: "usd", cents: 1000 }] }]);
     for (const order of [first, latest]) {
       expect(await findCustomerDetail(store._id, order._id)).toMatchObject({ name: "Jetal", otherNames: ["QA Retest 19"], orderCount: 2 });
     }
@@ -78,7 +78,7 @@ describe("#70: the customer's name", () => {
     await buy(product, "Someone Else", "else@example.com", 2);
     for (const q of ["jetal", "retest", "SAME@"]) {
       const { customers } = await listCustomers(store._id, { q });
-      expect([q, customers.map(({ name, orderCount, totalCents }) => ({ name, orderCount, totalCents }))]).toEqual([q, [{ name: "Jetal", orderCount: 2, totalCents: 1000 }]]);
+      expect([q, customers.map(({ name, orderCount, totals }) => ({ name, orderCount, totals }))]).toEqual([q, [{ name: "Jetal", orderCount: 2, totals: [{ currency: "usd", cents: 1000 }] }]]);
     }
     expect((await listCustomers(store._id, { q: ".*" })).customers).toEqual([]);
   });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { CouponDoc } from "@/lib/db/collections";
-import { formatMoney, parseMoneyToCents, priceLimits } from "@/lib/products/money";
+import { formatMoney, parseMoneyToCents, priceLimits, wrongSymbolProblem } from "@/lib/products/money";
 
 // Coupon rules (D-088). Pure and client-safe: the creator form, the checkout preview and the server
 // all use the same math. The server always recomputes from the database; a client amount is never used.
@@ -82,7 +82,7 @@ export const couponInputFor = (currency: string, now: () => Date = () => new Dat
       } else {
         const cents = parseMoneyToCents(input.amountOff, currency);
         if (cents === null || cents <= 0 || cents > priceLimits(currency).max) {
-          ctx.addIssue({ code: "custom", path: ["amountOff"], message: "Enter an amount above 0." });
+          ctx.addIssue({ code: "custom", path: ["amountOff"], message: wrongSymbolProblem(input.amountOff, currency) ?? "Enter an amount above 0." });
           return z.NEVER;
         }
         amountOffCents = cents;
