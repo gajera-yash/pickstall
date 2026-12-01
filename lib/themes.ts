@@ -210,6 +210,19 @@ const ON_ACCENT_WHITE = "#FFFFFF";
 const ON_ACCENT_INK = "#0B0D2A";
 
 /**
+ * Below this, the accent almost disappears on the page (QA #64). Under WCAG's 3:1 on purpose: the
+ * accent is never the only way to read something, and Brutalist's own accent is 2.8:1. It is a
+ * warning only.
+ */
+export const ACCENT_ON_PAGE_MIN = 2;
+
+/** The accent's lowest contrast with the page: its background, or every color of its gradient. */
+export function accentOnPage(accent: string, preset: Pick<ThemePreset, "background" | "pageGradient">): number {
+  const page = preset.pageGradient && preset.pageGradient.length > 0 ? preset.pageGradient : [preset.background];
+  return Math.min(...page.map((color) => contrastRatio(accent, color)));
+}
+
+/**
  * The on-accent color for a creator's accent and its contrast ratio. Accents below 4.5:1 with
  * both choices are rejected by the store setup schema (lib/stores/schemas.ts).
  */

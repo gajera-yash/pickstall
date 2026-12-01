@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Download, Search, ShoppingBag, UserRound } from "lucide-react";
+import { Search, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { CopyButton, DetailsSheet } from "@/components/dashboard/details-sheet";
 import { Answers, DetailList, DetailSection, ListCard, ListToolbar, OrderBadges, formatDateTime, formatDay, orderNumber } from "@/components/dashboard/orders-ui";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CancelCallButton } from "@/components/dashboard/cancel-call-button";
 import { LicenseRevokeButton } from "@/components/dashboard/license-revoke-button";
@@ -58,10 +59,20 @@ const listHref = (params: OrderParams, extra: { before?: string; order?: string 
 async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders">, "searchParams">) {
   const [{ store }, raw] = await Promise.all([requireUnlockedCreator(PATH), searchParams]);
   const params = parseOrderParams(raw);
-  const [page, counts, products, calls] = await Promise.all([listOrders(store.id, params), countOrdersByStatus(store.id), listProducts(store.id), listUpcomingCalls(store.id).catch(() => [])]);
-  const total = ORDER_STATUSES.reduce((sum, status) => sum + counts[status], 0);
+  const filtered = Boolean(params.q || params.product);
+  const [page, allCounts, filteredCounts, products, calls] = await Promise.all([
+    listOrders(store.id, params),
+    countOrdersByStatus(store.id),
+    filtered ? countOrdersByStatus(store.id, params) : null,
+    listProducts(store.id),
+    listUpcomingCalls(store.id).catch(() => []),
+  ]);
+  const sum = (counts: typeof allCounts) => ORDER_STATUSES.reduce((total, status) => total + counts[status], 0);
+  // The tabs count what the list shows (QA #58); "No orders yet" is about the whole store.
+  const counts = filteredCounts ?? allCounts;
+  const total = sum(counts);
 
-  if (total === 0) {
+  if (sum(allCounts) === 0) {
     return (
       <EmptyState
         icon={ShoppingBag}
@@ -85,7 +96,8 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
     <div className="flex flex-col gap-4">
       <UpcomingCalls calls={calls} hrefFor={(id) => listHref(params, { order: id })} />
 
-      <nav aria-label="Order status" className="flex gap-1 overflow-x-auto border-b border-line">
+      <nav aria-label="Order status" className="border-b border-line">
+        <div className="-mb-px flex gap-1 overflow-x-auto">
         {tabs.map(({ key, count }) => {
           const active = (params.status ?? "all") === key;
           return (
@@ -94,7 +106,7 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
               href={withQuery(PATH, { status: key === "all" ? undefined : key, q: params.q, product: params.product })}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors duration-(--dur-fast)",
+                "flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors duration-(--dur-fast)",
                 active ? "border-blue text-ink" : "border-transparent text-mute hover:text-ink",
               )}
             >
@@ -103,17 +115,15 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/dashboard/orders
             </Link>
           );
         })}
+        </div>
       </nav>
 
       <PageTour id="orders" />
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between" data-tour="orders-filters">
         <ListToolbar action={PATH} q={params.q} product={params.product} products={products.map((item) => ({ id: item._id, title: item.title }))} keep={{ status: params.status }} searchLabel="Search orders" />
-        <Button asChild variant="secondary" className="self-start lg:self-auto" data-tour="orders-export">
-          <a href={withQuery(`${PATH}/export`, filtersOnly)} download>
-            <Download aria-hidden="true" className="size-4" />
-            Export CSV
-          </a>
-        </Button>
+        <div data-tour="orders-export" className="self-start lg:self-auto">
+          <ExportButton href={withQuery(`${PATH}/export`, filtersOnly)} />
+        </div>
       </div>
 
       {page.orders.length === 0 ? (

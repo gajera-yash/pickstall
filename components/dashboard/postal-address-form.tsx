@@ -2,15 +2,17 @@
 
 import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { Field } from "@/components/dashboard/editor-fields";
+import { showField } from "@/components/dashboard/show-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { savePostalAddressAction } from "@/lib/postal-address/actions";
 import { formatPostalAddress, POSTAL_ADDRESS_LIMITS, type PostalAddress } from "@/lib/postal-address/rules";
+import { errorFor } from "@/lib/result";
 
 type Key = keyof PostalAddress;
 
@@ -36,10 +38,16 @@ export function PostalAddressForm({ initial }: { initial: PostalAddress | null }
   const [values, setValues] = useState(() => valuesOf(initial));
   const [saved, setSaved] = useState(initial);
   const [confirmed, setConfirmed] = useState(false);
-  const [error, setError] = useState<{ field?: string; text: string } | null>(null);
+  const [error, setError] = useState<Extract<Awaited<ReturnType<typeof savePostalAddressAction>>, { ok: false }> | null>(null);
   const [done, setDone] = useState(false);
   const [saving, startSave] = useTransition();
-  const isFieldError = error?.field !== undefined && (error.field === "confirmed" || FIELDS.some(({ key }) => key === error.field));
+  const isFieldError = [...FIELDS.map(({ key }) => key), "confirmed"].some((field) => errorFor(error, field));
+  const confirmError = errorFor(error, "confirmed");
+
+  // Show the first problem; it may be above what is on screen.
+  useEffect(() => {
+    if (error?.field) showField(`address-${error.field}`);
+  }, [error]);
 
   const save = () =>
     startSave(async () => {
@@ -47,7 +55,7 @@ export function PostalAddressForm({ initial }: { initial: PostalAddress | null }
       setDone(false);
       const result = await savePostalAddressAction({ ...values, confirmed });
       if (!result.ok) {
-        setError({ field: result.field, text: result.error });
+        setError(result);
         return;
       }
       setSaved(result.data.address);
@@ -84,7 +92,7 @@ export function PostalAddressForm({ initial }: { initial: PostalAddress | null }
       >
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map(({ key, label, autoComplete, wide }) => {
-            const problem = error?.field === key ? error.text : null;
+            const problem = errorFor(error, key);
             return (
               <div key={key} className={wide ? "sm:col-span-2" : undefined}>
                 <Field id={`address-${key}`} label={label} error={problem}>
@@ -108,16 +116,17 @@ export function PostalAddressForm({ initial }: { initial: PostalAddress | null }
 
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
           <Checkbox
+            id="address-confirmed"
             checked={confirmed}
             onCheckedChange={(checked) => setConfirmed(checked === true)}
-            aria-invalid={error?.field === "confirmed" ? true : undefined}
-            aria-describedby={error?.field === "confirmed" ? "address-confirmed-error" : undefined}
+            aria-invalid={confirmError ? true : undefined}
+            aria-describedby={confirmError ? "address-confirmed-error" : undefined}
           />
           This is my current address, and I can get mail there.
         </label>
-        {error?.field === "confirmed" && (
+        {confirmError && (
           <p id="address-confirmed-error" role="alert" className="text-sm text-danger">
-            {error.text}
+            {confirmError}
           </p>
         )}
 
@@ -128,7 +137,7 @@ export function PostalAddressForm({ initial }: { initial: PostalAddress | null }
         )}
         {error && !isFieldError && (
           <Alert variant="error" role="alert">
-            <AlertDescription>{error.text}</AlertDescription>
+            <AlertDescription>{error.error}</AlertDescription>
           </Alert>
         )}
         {done && (

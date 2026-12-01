@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Download, Mail, Search } from "lucide-react";
+import { Mail, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { formatDay, Initial, ListCard } from "@/components/dashboard/orders-ui";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { SubscriberImport } from "@/components/dashboard/subscriber-import";
 import { SubscriberRowActions } from "@/components/dashboard/subscriber-row-actions";
 import { Badge } from "@/components/ui/badge";
@@ -31,15 +32,10 @@ export default function SubscribersPage({ searchParams }: PageProps<"/dashboard/
   return (
     <>
       <PageHeader
-        title="Subscribers"
+        title="Email list"
         description="People who joined your email list from a free download or at checkout."
         action={
-          <Button asChild variant="secondary">
-            <a href={`${PATH}/export`} download>
-              <Download aria-hidden="true" className="size-4" />
-              Export CSV
-            </a>
-          </Button>
+          <ExportButton href={`${PATH}/export`} />
         }
       />
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>

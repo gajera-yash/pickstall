@@ -48,29 +48,30 @@ export function MyStoreTabs({ products, links, analytics, productCount }: Props)
 
   return (
     <Tabs id="my-store-tabs" value={tab} onValueChange={remember} className="@container scroll-mt-24 gap-0 overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex flex-col border-b border-line px-4 sm:px-6 @3xl:h-14 @3xl:flex-row @3xl:items-center @3xl:justify-between">
-        <TabsList aria-label="My Store" className="border-b-0 @3xl:h-full">
-          <TabsTrigger value="products" className="@3xl:h-full">
+      {/* One row only when the tabs and the buttons both fit; narrower, the buttons covered a tab (QA #60). */}
+      <div className="flex flex-col border-b border-line px-4 sm:px-6 @5xl:h-14 @5xl:flex-row @5xl:items-center @5xl:justify-between">
+        <TabsList aria-label="My Store" className="border-b-0 @5xl:h-full">
+          <TabsTrigger value="products" className="@5xl:h-full">
             <Package aria-hidden="true" />
             Products
           </TabsTrigger>
-          <TabsTrigger value="links" className="@3xl:h-full">
+          <TabsTrigger value="links" className="@5xl:h-full">
             <Link2 aria-hidden="true" />
             Links
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="@3xl:h-full">
+          <TabsTrigger value="analytics" className="@5xl:h-full">
             <BarChart3 aria-hidden="true" />
             Analytics
           </TabsTrigger>
         </TabsList>
-        <div className="flex items-center gap-2.5 py-3 @3xl:py-0">
+        <div className="flex items-center gap-2.5 py-3 @5xl:py-0">
           <Button asChild variant="secondary" size="sm" className="h-9 shrink-0 gap-1.5 px-3.5">
             <Link href="/dashboard/design">
               <Palette aria-hidden="true" className="size-4" />
               Store design
             </Link>
           </Button>
-          <InputGroup className="h-9 min-w-0 flex-1 sm:w-60 @3xl:w-56 @3xl:flex-none">
+          <InputGroup className="h-9 min-w-0 flex-1 sm:w-60 @5xl:w-56 @5xl:flex-none">
             <InputGroupInput
               type="search"
               aria-label="Search products"

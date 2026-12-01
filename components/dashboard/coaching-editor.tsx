@@ -3,8 +3,10 @@
 import { ArrowLeft, ArrowRight, CalendarClock, Check, CheckCircle2, Circle, Clock, CreditCard, FileText, Gift, Globe, ImageIcon, Link2, Mail, Plus, Rocket, Trash2, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
+import { showField } from "@/components/dashboard/show-field";
+import { useSave } from "@/components/dashboard/use-save";
 import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { BumpSection, type BumpCandidate, type BumpSettings } from "@/components/dashboard/bump-section";
 import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/dashboard/upsell-section";
@@ -32,6 +34,7 @@ import {
   previousCoachingStep,
   type CoachingStep,
 } from "@/lib/coaching/editor-steps";
+import { notDoneWithErrors, stepsWithErrors } from "@/lib/products/step-errors";
 import {
   COACHING_BUFFERS,
   COACHING_DURATIONS,
@@ -133,8 +136,7 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
   const [values, setValues] = useState(initial);
   const [step, setStep] = useState<CoachingStep>("details");
   const [furthest, setFurthest] = useState<CoachingStep>(isNew ? "details" : "publish");
-  const [state, action, pending] = useActionState<SaveCoachingState, FormData>(saveCoachingDetails.bind(null, initial.id), null);
-  const [, startSave] = useTransition();
+  const { state, pending, submit } = useSave<SaveCoachingState>((data) => saveCoachingDetails(initial.id, null, data), null);
   const [removing, startRemove] = useTransition();
   const [statusPending, startStatus] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
@@ -175,13 +177,15 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
     setGoAfterSave(null);
   }
 
-  useEffect(() => {
-    if (state && !state.ok && state.field) document.getElementById(state.field)?.focus();
-  }, [state]);
-
+  // A new step starts at its top. This comes before showing a problem: the other way around, a problem
+  // that opened its step was scrolled away again (QA #53).
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [step]);
+
+  useEffect(() => {
+    if (state && !state.ok && state.field) showField(state.field);
+  }, [state]);
 
   const changeStatus = (status: EditorCoaching["status"]) => {
     startStatus(async () => {
@@ -253,11 +257,12 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
   const hoursProblems = availabilityProblems(values.weekly, values.durationMinutes);
   const meetingMissing = values.meeting === "link" && !values.meetingUrl.trim();
   const priceMissing = values.pricing === "paid" && !(priceCents !== null && priceCents > 0);
-  const done: Record<CoachingStep, boolean> = {
+  const filledIn: Record<CoachingStep, boolean> = {
     details: values.title.trim() !== "" && COACHING_STEPS.indexOf(furthest) > 0,
     availability: hoursProblems.length === 0 && !meetingMissing && timeZone !== "" && COACHING_STEPS.indexOf(furthest) > 1,
     publish: values.status === "published",
   };
+  const done = notDoneWithErrors(filledIn, stepsWithErrors(error, coachingStepOfField));
   const blockers = [
     ...new Set([
       ...(meetingMissing ? ["Add your meeting link, or pick “I'll send it later”."] : []),
@@ -290,9 +295,10 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
       // Radix switches and toggles (see the product editor).
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending) return;
         const data = new FormData(event.currentTarget);
         markSent();
-        startSave(() => action(data));
+        void submit(data);
       }}
     >
       <input type="hidden" name="payload" value={payload} />
@@ -308,7 +314,7 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
             <h1 className="min-w-0 truncate font-display text-h1">{values.title.trim() || "Untitled coaching call"}</h1>
             <Badge variant={badge.variant}>{badge.label}</Badge>
           </div>
-          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={removing} onClick={() => setGoAfterSave(null)}>
+          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={busy} onClick={() => setGoAfterSave(null)}>
             Save
           </Button>
         </div>
@@ -361,9 +367,9 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
           <AlertDescription>Saved. Your changes are in the preview.</AlertDescription>
         </Alert>
       )}
-      {error && !error.field && (
+      {error && (
         <Alert variant="error">
-          <AlertDescription>{error.error}</AlertDescription>
+          <AlertDescription>{error.field ? `Not saved yet. ${error.error}` : error.error}</AlertDescription>
         </Alert>
       )}
       {notice && (
@@ -569,7 +575,7 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
               <span />
             )}
             {next ? (
-              <Button type="submit" loading={pending && goAfterSave !== null} disabled={removing || statusPending} onClick={() => setGoAfterSave(next)}>
+              <Button type="submit" loading={pending && goAfterSave !== null} disabled={busy} onClick={() => setGoAfterSave(next)}>
                 Save and continue
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Button>

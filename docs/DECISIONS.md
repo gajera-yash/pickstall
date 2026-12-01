@@ -4,6 +4,17 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-145: Fixes from the QA sheet "Pickstall Issues" (#51 to #70)
+- **Date:** 2026-12-01
+- **Saving in the editors (#51):** the product, course and coaching editors use `useSave` (`components/dashboard/use-save.ts`) instead of `useActionState`. `useActionState` showed a save only once the dashboard refresh sent with it had loaded too, so a slow refresh kept the editor spinning on saved work. Reproduced by holding back only the refresh for 20 seconds: stuck before, next step within 3 seconds after. An error first is not needed. Not proven to be what QA saw live, but it has the same signs.
+- **Problems in the editors (#52, #53):** a step with a problem from the last save is never "Done". Scrolling to a new step's top now comes before showing the problem, because it used to scroll the problem away when the error opened another step. A failed save also shows "Not saved yet" above the steps. QA's exact #53 case (the same step) could not be reproduced.
+- **Forms (#54, #55, #63):** the postal address and affiliate forms show every problem at once in our own style. A link that is not a YouTube or Vimeo video says so when the field is left.
+- **Orders and customers (#58, #69, #70):** the order tabs count the orders that match the search and the product. Every order on a customer's page has its status. A customer keeps the name on their first order, and the page lists other names. Customer search works on any of those names and always shows the whole customer's totals (before, only the orders that matched).
+- **Exports (#62):** `ExportButton` downloads the file in the page, so an error such as "Too many exports" is shown, not saved as a file. Used for every creator export and "Download my data". The admin exports are still plain links.
+- **Accent color (#64, #68):** a warning when the accent has less than 2:1 contrast with the page, the creator's own background included. It does not stop saving. The limit is not WCAG's 3:1, because Brutalist's own accent is 2.84:1.
+- **Also:** the overview counts paused affiliates (#56); no up/down scrolling on the Marketing and Orders tabs (#57); full template labels (#59); My Store's buttons no longer cover a tab (#60); one Pixels heading (#61); the "New" dot goes away when Store design is opened (#65); both payment providers are named (#66); "Email list" everywhere (#67).
+- **Data:** no new fields, indexes or migration.
+
 ## D-144: Store views and Buy clicks, as daily totals only
 - **Date:** 2026-11-30
 - **Decision (founder, 2026-11-30, QA #21):** count store views, product views and Buy clicks, and show them to the creator. They are totals, not people: there is no visitor id, no cookie and no new browser storage.

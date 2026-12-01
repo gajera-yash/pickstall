@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Download, ReceiptText, Search, Users } from "lucide-react";
+import { ReceiptText, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { CopyButton, DetailsSheet } from "@/components/dashboard/details-sheet";
 import { Answers, DetailList, DetailSection, Initial, ListCard, ListToolbar, OrderBadges, formatDay, orderNumber } from "@/components/dashboard/orders-ui";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { ExportButton } from "@/components/dashboard/export-button";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,12 +30,7 @@ export default function CustomersPage({ searchParams }: PageProps<"/dashboard/cu
         title="Customers"
         description="Everyone who bought from you, with their answers to your checkout questions."
         action={
-          <Button asChild variant="secondary">
-            <a href="/dashboard/customers/export" download>
-              <Download aria-hidden="true" className="size-4" />
-              Export CSV
-            </a>
-          </Button>
+          <ExportButton href="/dashboard/customers/export" />
         }
       />
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
@@ -209,6 +205,7 @@ async function CustomerDrawer({ storeId, orderId, closeHref }: { storeId: string
                 </span>
               ),
             },
+            ...(customer.otherNames.length > 0 ? [{ label: "Also ordered as", value: customer.otherNames.join(", ") }] : []),
             ...(customer.phone ? [{ label: "Phone", value: customer.phone }] : []),
           ]}
         />
@@ -227,7 +224,7 @@ async function CustomerDrawer({ storeId, orderId, closeHref }: { storeId: string
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{formatMoney(order.totalCents, order.currency)}</span>
               </div>
-              {order.test && <OrderBadges status="paid" test />}
+              <OrderBadges status="paid" test={order.test} />
               <div className="rounded-md bg-bg-subtle p-3">
                 <Answers answers={order.answers} />
               </div>

@@ -175,8 +175,8 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
       )}
 
       <p className="text-sm text-mute">
-        Payment is handled by {provider}; Pickstall never sees your card. Cancel any time: your plan stays active until the end of the paid month.{" "}
-        {provider}&apos;s processing fees on your own sales still apply. Questions:{" "}
+        Payment for your plan is handled by {provider}; Pickstall never sees your card. Cancel any time: your plan stays active until the end of the paid month.{" "}
+        PayPal or Stripe processing fees on your own sales still apply. Questions:{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-blue underline underline-offset-4">
           {SUPPORT_EMAIL}
         </a>

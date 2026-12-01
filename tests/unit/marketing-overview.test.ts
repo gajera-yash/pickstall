@@ -74,7 +74,7 @@ describe("marketing overview", () => {
       welcomeOn: false,
       cart: { on: true, sent: 4, recovered: 1 },
       reviewOn: null,
-      affiliates: { active: 1 },
+      affiliates: { total: 2, active: 1 },
       pixels: { meta: true, google: false },
     });
     expect(data.lastBroadcastAt).toEqual(new Date("2026-11-19"));

@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useTours } from "@/components/tours/tour-provider";
@@ -7,12 +10,19 @@ import { HOTSPOTS, type HotspotId } from "@/lib/tours/catalog";
 import { cn } from "@/lib/utils";
 
 /**
- * A "New" dot next to a new feature (D-128). Clicking it explains the feature; "Got it" (or opening
- * the feature's own link with `markOnClick`) hides it for good. Hidden during setup and once seen.
+ * A "New" dot next to a new feature (D-128). Clicking it explains the feature; "Got it", or opening
+ * the feature's own page (`page`), hides it for good. Hidden during setup and once seen.
  */
-export function Hotspot({ id, className }: { id: HotspotId; className?: string }) {
+export function Hotspot({ id, page, className }: { id: HotspotId; page?: string; className?: string }) {
   const tours = useTours();
-  if (!tours?.enabled || !tours.seen || tours.seen.has(id)) return null;
+  const pathname = usePathname();
+  const show = Boolean(tours?.enabled && tours.seen && !tours.seen.has(id));
+  const opened = page !== undefined && pathname === page;
+  const markSeen = tours?.markSeen;
+  useEffect(() => {
+    if (show && opened) markSeen?.(id);
+  }, [show, opened, markSeen, id]);
+  if (!show || opened || !tours) return null;
   const { title, body } = HOTSPOTS[id];
   return (
     <Popover>

@@ -24,7 +24,7 @@ export type MarketingOverview = {
   welcomeOn: boolean;
   cart: { on: boolean; sent: number; recovered: number } | null;
   reviewOn: boolean | null;
-  affiliates: { active: number } | null;
+  affiliates: { total: number; active: number } | null;
   pixels: { meta: boolean; google: boolean } | null;
 };
 
@@ -68,7 +68,7 @@ export async function marketingOverview(storeId: string, ownerId: string, produc
     welcomeOn: welcome?.enabled ?? false,
     cart: cart ? { on: cart.enabled, sent: stats?.sent ?? 0, recovered: stats?.recovered ?? 0 } : null,
     reviewOn: review ? review.enabled : null,
-    affiliates: affiliates ? { active: affiliates.filter((affiliate) => affiliate.active).length } : null,
+    affiliates: affiliates ? { total: affiliates.length, active: affiliates.filter((affiliate) => affiliate.active).length } : null,
     pixels: pixels ? { meta: Boolean(pixels.metaPixelId), google: Boolean(pixels.googleTagId) } : null,
   };
 }

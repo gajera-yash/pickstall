@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Pixels" };
 export default function PixelsPage() {
   return (
     <>
-      <PageHeader title="Pixels" description="Measure your ads: page views, checkouts and purchases on your store. Visitors are asked first." />
+      <PageHeader title="Pixels" description="Measure your ads: page views, checkouts and purchases on your store. Visitors are asked first, and nothing loads until they allow it." />
       <Suspense fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
         <PixelsContent />
       </Suspense>

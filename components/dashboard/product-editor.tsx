@@ -3,8 +3,10 @@
 import { Archive, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, CreditCard, FileText, FileUp, ImageIcon, Link2, Lock, Mail, Phone, Plus, Rocket, Settings2, ShoppingCart, Trash2, Undo2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useState, useTransition, type MouseEvent } from "react";
+import { useEffect, useState, useTransition, type MouseEvent } from "react";
 
+import { showField } from "@/components/dashboard/show-field";
+import { useSave } from "@/components/dashboard/use-save";
 import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { BumpSection, type BumpCandidate, type BumpSettings } from "@/components/dashboard/bump-section";
 import { LicenseSection } from "@/components/dashboard/license-section";
@@ -37,6 +39,7 @@ import { parseMoneyToCents } from "@/lib/products/money";
 import { savingPercent, type Priced } from "@/lib/products/pricing";
 import { plainTextOf, type RichDoc } from "@/lib/products/rich-text";
 import { PRODUCT_STEPS, PRODUCT_STEP_LABELS, PRODUCT_STEP_SHORT_LABELS, detailsMissing, nextStep, previousStep, stepOfField, stepsDone, type ProductStep } from "@/lib/products/editor-steps";
+import { notDoneWithErrors, stepsWithErrors } from "@/lib/products/step-errors";
 import { publishProblems } from "@/lib/products/publish";
 import { PRODUCT_LIMITS } from "@/lib/products/schemas";
 import { shownProductSlug } from "@/lib/products/slug";
@@ -127,9 +130,8 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
   const [values, setValues] = useState(initial);
   const [step, setStep] = useState<ProductStep>("details");
   const [furthest, setFurthest] = useState<ProductStep>(isNew ? "details" : "publish");
-  const [state, action, pending] = useActionState<SaveProductState, FormData>(saveProduct.bind(null, initial.id), null);
+  const { state, pending, submit } = useSave<SaveProductState>((data) => saveProduct(initial.id, null, data), null);
   const [statusPending, startStatus] = useTransition();
-  const [, startSave] = useTransition();
   const [notice, setNotice] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // The step "Save and continue" asked for; it opens once that save comes back fine.
@@ -187,7 +189,6 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
     } else if (state?.ok && state.data.published) {
       set("status", "published");
       setNotice({ kind: "success", text: "Published. Buyers will see it once your store page is live." });
-      router.push(afterPublishHref);
     } else if (state?.ok && goAfterSave) {
       open(goAfterSave);
     }
@@ -195,7 +196,9 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
   }
 
   useEffect(() => {
-    if (state && !state.ok && state.field) document.getElementById(state.field)?.focus();
+    if (state?.ok && state.data.published) router.push(afterPublishHref);
+    // Once per save: the page's own data may change where this goes while it is leaving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   // Bring a new error message into view: it shows above the steps.
@@ -203,9 +206,15 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
     if (notice?.kind === "error") window.scrollTo({ top: 0, behavior: "smooth" });
   }, [notice]);
 
+  // A new step starts at its top. This comes before showing a problem: the other way around, a problem
+  // that opened its step was scrolled away again (QA #53).
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [step]);
+
+  useEffect(() => {
+    if (state && !state.ok && state.field) showField(state.field);
+  }, [state]);
 
   const payload = JSON.stringify({
     title: values.title,
@@ -251,7 +260,10 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
 
   const delivered = values.deliveryType === "file" ? values.file !== null : linkTyped !== "" && !linkInvalid;
   const missingDetails = detailsMissing({ title: values.title, priceValid: priceCents !== null, hasDelivery: delivered });
-  const done = stepsDone({ detailsOk: missingDetails.length === 0, furthest, published: values.status === "published" });
+  const done = notDoneWithErrors(
+    stepsDone({ detailsOk: missingDetails.length === 0, furthest, published: values.status === "published" }),
+    stepsWithErrors(error, stepOfField),
+  );
   const toPublish = publishProblems(
     {
       title: values.title,
@@ -292,9 +304,10 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
       // the creator turned on. The submitter is kept so "Save and publish" still sends intent=publish.
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending) return;
         const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
         markSent();
-        startSave(() => action(data));
+        void submit(data);
       }}
     >
       <input type="hidden" name="payload" value={payload} />
@@ -310,7 +323,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
             <h1 className="min-w-0 truncate font-display text-h1">{values.title.trim() || "Untitled product"}</h1>
             <Badge variant={badge.variant}>{badge.label}</Badge>
           </div>
-          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={statusPending} onClick={() => setGoAfterSave(null)} data-tour="product-save">
+          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={busy} onClick={() => setGoAfterSave(null)} data-tour="product-save">
             Save
           </Button>
         </div>
@@ -365,9 +378,9 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
           <AlertDescription>Saved. Your changes are in the preview.</AlertDescription>
         </Alert>
       )}
-      {error && !error.field && (
+      {error && (
         <Alert variant="error">
-          <AlertDescription>{error.error}</AlertDescription>
+          <AlertDescription>{error.field ? `Not saved yet. ${error.error}` : error.error}</AlertDescription>
         </Alert>
       )}
       {notice && showNotice && (
@@ -417,7 +430,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
 
               {leadMagnet ? (
                 <p className="rounded-md border border-line bg-bg-subtle px-4 py-3 text-sm text-mute">
-                  This is free. People enter their name and email to get it, and join your email list. You will find them under Marketing, Subscribers.
+                  This is free. People enter their name and email to get it, and join your email list. You will find them under Marketing, Email list.
                 </p>
               ) : (
               <fieldset className="flex flex-col gap-4">
@@ -604,7 +617,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
               <span />
             )}
             {next ? (
-              <Button type="submit" loading={pending && goAfterSave !== null} disabled={statusPending} onClick={() => setGoAfterSave(next)}>
+              <Button type="submit" loading={pending && goAfterSave !== null} disabled={busy} onClick={() => setGoAfterSave(next)}>
                 Save and continue
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Button>

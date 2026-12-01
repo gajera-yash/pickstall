@@ -70,7 +70,7 @@ export function TemplatePicker({ hasSections, onApply, onUndo, canUndo }: { hasS
                 <LayoutThumb preset={look} />
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="font-semibold">{template.name}</span>
-                  <Badge variant="example" className="self-start">
+                  <Badge variant="example" className="self-start rounded-md whitespace-normal">
                     {template.bestFor}
                   </Badge>
                 </div>

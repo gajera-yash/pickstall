@@ -71,7 +71,7 @@ export function PageDesignForm({ initial, saved: savedNow }: Props) {
         <h2 className="font-display text-h3">Theme and color</h2>
         <p className="text-sm text-mute">Start with a theme, then pick your accent color for buttons. Make it your own in Customize.</p>
       </div>
-      <ThemeFields themePreset={themePreset} accent={accent} onThemePreset={pickTheme} onAccent={pickAccent} fieldError={fieldError} />
+      <ThemeFields themePreset={themePreset} accent={accent} custom={draft?.design.custom} onThemePreset={pickTheme} onAccent={pickAccent} fieldError={fieldError} />
     </div>
   );
 }

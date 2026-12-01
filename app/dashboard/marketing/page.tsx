@@ -27,6 +27,13 @@ type Group = { title: string; tools: Tool[] };
 const n = (value: number, one: string, many: string) => `${value.toLocaleString("en")} ${value === 1 ? one : many}`;
 const unknown = "Open to see";
 
+/** Every affiliate, like the Affiliates page counts them; a paused one is said, not hidden (QA #56). */
+function affiliatesStatus(affiliates: MarketingOverview["affiliates"]): string {
+  if (!affiliates) return unknown;
+  const total = n(affiliates.total, "affiliate", "affiliates");
+  return affiliates.active === affiliates.total ? total : `${total}, ${affiliates.active} active`;
+}
+
 function groups(data: MarketingOverview, locked: boolean): Group[] {
   const { offers } = data;
   return [
@@ -58,7 +65,7 @@ function groups(data: MarketingOverview, locked: boolean): Group[] {
     {
       title: "Grow and track",
       tools: [
-        { title: "Affiliates", description: "People who share your store for a commission.", icon: HandCoins, href: "/dashboard/marketing/affiliates", status: data.affiliates ? n(data.affiliates.active, "affiliate", "affiliates") : unknown, on: (data.affiliates?.active ?? 0) > 0, hotspot: "new-affiliates" },
+        { title: "Affiliates", description: "People who share your store for a commission.", icon: HandCoins, href: "/dashboard/marketing/affiliates", status: affiliatesStatus(data.affiliates), on: (data.affiliates?.active ?? 0) > 0, hotspot: "new-affiliates" },
         { title: "Pixels", description: "Measure your Meta and Google ads.", icon: BarChart3, href: "/dashboard/marketing/pixels", status: data.pixels ? [data.pixels.meta && "Meta", data.pixels.google && "Google"].filter(Boolean).join(" and ") || "Not connected" : unknown, on: Boolean(data.pixels?.meta || data.pixels?.google) },
       ],
     },

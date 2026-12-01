@@ -13,8 +13,10 @@ import { cn } from "@/lib/utils";
 export function MarketingNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Marketing">
-      <ul className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+    // The line is on the outside and the whole list sits over it: inside the scrolling list, tabs 1px
+    // over the line made it scroll up and down too (QA #57).
+    <nav aria-label="Marketing" className="-mx-4 border-b border-line md:-mx-6 lg:-mx-8">
+      <ul className="-mb-px flex gap-1 overflow-x-auto px-4 md:px-6 lg:px-8">
         {MARKETING_SECTIONS.map((section) => {
           const active = isMarketingSectionActive(pathname, section.href);
           return (
@@ -23,7 +25,7 @@ export function MarketingNav() {
                 href={section.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-(--dur-fast)",
+                  "flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-(--dur-fast)",
                   active ? "border-blue text-ink" : "border-transparent text-mute hover:text-ink",
                 )}
               >

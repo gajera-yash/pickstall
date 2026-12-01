@@ -1,14 +1,14 @@
 "use client";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, TriangleAlert } from "lucide-react";
 
 import { FieldError, FieldHint } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { HelpTip } from "@/components/ui/help-tip";
 import { Label } from "@/components/ui/label";
 import { LayoutThumb } from "@/components/store/layout-thumb";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { AA_TEXT } from "@/lib/contrast";
-import { THEME_PRESETS, THEME_PRESET_IDS, onAccentFor, type ThemePresetId } from "@/lib/themes";
+import { applyDesign, type StoreDesign } from "@/lib/store-design/rules";
+import { ACCENT_ON_PAGE_MIN, THEME_PRESETS, THEME_PRESET_IDS, accentOnPage, onAccentFor, type ThemePresetId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -19,6 +19,8 @@ export function accentReadable(accent: string): boolean {
 }
 
 type Props = {
+  /** The creator's own design: its background is what the accent has to stand out on. */
+  custom?: StoreDesign | null;
   themePreset: ThemePresetId;
   accent: string;
   onThemePreset: (id: ThemePresetId) => void;
@@ -31,10 +33,11 @@ type Props = {
  * accent, so they submit with whichever form holds them: Page design, or Store setup in the wizard.
  * Picking a theme resets the accent to that theme's own.
  */
-export function ThemeFields({ themePreset, accent, onThemePreset, onAccent, fieldError }: Props) {
+export function ThemeFields({ themePreset, accent, custom = null, onThemePreset, onAccent, fieldError }: Props) {
   const accentValid = HEX.test(accent);
   const contrast = accentValid ? onAccentFor(accent) : null;
   const contrastOk = contrast !== null && contrast.ratio >= AA_TEXT;
+  const blendsIn = contrastOk && accentOnPage(accent, applyDesign(THEME_PRESETS[themePreset], custom)) < ACCENT_ON_PAGE_MIN;
 
   return (
     <div className="flex flex-col gap-5">
@@ -74,10 +77,7 @@ export function ThemeFields({ themePreset, accent, onThemePreset, onAccent, fiel
       </fieldset>
 
       <div className="flex flex-col gap-2">
-        <span className="flex items-center gap-1">
-          <Label htmlFor="accent">Accent color</Label>
-          <HelpTip label="Accent color">Your buttons use this color. We only allow colors where the button text stays easy to read (WCAG 4.5:1 contrast).</HelpTip>
-        </span>
+        <Label htmlFor="accent">Accent color</Label>
         <p className="-mt-1 text-sm text-mute">Used for your buttons. We check that the button text stays easy to read.</p>
         <div className="flex items-center gap-3">
           <Input
@@ -105,7 +105,7 @@ export function ThemeFields({ themePreset, accent, onThemePreset, onAccent, fiel
         ) : contrast && contrastOk ? (
           <FieldHint id="accent-check" className="flex items-center gap-2">
             <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-mint" />
-            Good contrast ({contrast.ratio.toFixed(1)}:1).
+            {blendsIn ? "Button text is easy to read" : "Good contrast"} ({contrast.ratio.toFixed(1)}:1).
           </FieldHint>
         ) : (
           <FieldError id="accent-check">
@@ -113,6 +113,12 @@ export function ThemeFields({ themePreset, accent, onThemePreset, onAccent, fiel
               ? `Contrast ${contrast?.ratio.toFixed(1)}:1 is too low for button text. Pick a stronger color.`
               : `Enter a color like ${THEME_PRESETS.clean.accent}.`}
           </FieldError>
+        )}
+        {blendsIn && (
+          <p role="status" className="flex items-start gap-2 text-sm text-warning">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            This color almost disappears on your page background. Buttons and your photo circle may be hard to see.
+          </p>
         )}
       </div>
     </div>

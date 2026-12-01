@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { watchUrlFor } from "@/lib/courses/video-links";
+import { parseVideoLink, watchUrlFor } from "@/lib/courses/video-links";
 import { savePageBlocksAction } from "@/lib/page-blocks/actions";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { ADDABLE_BLOCKS, BLOCK_LABELS, BLOCK_LIMITS, DEFAULT_IMAGE_GRID, DEFAULT_SECTION_STYLE, PAGE_BLOCKS_MAX, TITLED_BLOCKS, imagesOf, newBlockId, pageBlocksInput, videosOf, type BlockImage, type ImageGrid, type PageBlock, type PageBlockType, type SectionStyle, type VideoColumns } from "@/lib/page-blocks/rules";
@@ -227,9 +227,12 @@ function DraftFields({ draft, index, onChange }: { draft: Draft; index: number; 
           {draft.links.map((link, i) => (
             <div key={i} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
-                <Field id={`${key}-link-${i}`} label={draft.links.length > 1 ? `Video ${i + 1}: YouTube or Vimeo link` : "YouTube or Vimeo link"}>
-                  <Input id={`${key}-link-${i}`} value={link} inputMode="url" placeholder="https://www.youtube.com/watch?v=..." onChange={(event) => onChange({ ...draft, links: draft.links.map((item, j) => (j === i ? event.target.value : item)) })} />
-                </Field>
+                <VideoLinkField
+                  id={`${key}-link-${i}`}
+                  label={draft.links.length > 1 ? `Video ${i + 1}: YouTube or Vimeo link` : "YouTube or Vimeo link"}
+                  value={link}
+                  onChange={(value) => onChange({ ...draft, links: draft.links.map((item, j) => (j === i ? value : item)) })}
+                />
               </div>
               <Button type="button" variant="ghost" size="icon" aria-label={`Remove video ${i + 1}`} disabled={draft.links.length === 1} onClick={() => onChange({ ...draft, links: draft.links.filter((_, j) => j !== i) })}>
                 <Trash2 aria-hidden="true" className="size-4" />
@@ -326,5 +329,29 @@ function ImageFields({ draft, id, onChange }: { draft: Extract<Draft, { type: "i
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * One video link. The preview leaves out a link it cannot play, so the field says why (QA #63) once
+ * the creator has left it, or at once for a whole link that was pasted in. Saving checks it again.
+ */
+function VideoLinkField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (value: string) => void }) {
+  const [checked, setChecked] = useState(value.trim() !== "");
+  const problem = checked && value.trim() !== "" && !parseVideoLink(value) ? "Enter a YouTube or Vimeo video link." : null;
+  return (
+    <Field id={id} label={label} error={problem}>
+      <Input
+        id={id}
+        value={value}
+        inputMode="url"
+        placeholder="https://www.youtube.com/watch?v=..."
+        onChange={(event) => onChange(event.target.value)}
+        onPaste={() => setChecked(true)}
+        onBlur={() => setChecked(true)}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={problem ? `${id}-error` : undefined}
+      />
+    </Field>
   );
 }

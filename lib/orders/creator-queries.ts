@@ -1,7 +1,7 @@
 import "server-only";
 
 import { countedOrders, isCountedOrder, isTestOrder } from "@/lib/payments/mode";
-import type { Filter } from "mongodb";
+import type { Document, Filter } from "mongodb";
 
 import { collections, type OrderAnswerDoc, type OrderDoc } from "@/lib/db/collections";
 import { orderEmailStatus, type OrderEmailStatus } from "@/lib/orders/email-status";
@@ -171,9 +171,10 @@ export async function storeHasOrders(storeId: string): Promise<boolean> {
   return order !== null;
 }
 
-export async function countOrdersByStatus(storeId: string): Promise<Record<OrderStatusFilter, number>> {
+/** How many of the store's orders have each status, among those matching the search and product filter. */
+export async function countOrdersByStatus(storeId: string, filters: Omit<OrderFilters, "status"> = {}): Promise<Record<OrderStatusFilter, number>> {
   const { orders } = await collections();
-  const rows = await orders.aggregate<{ _id: OrderStatusFilter; count: number }>([{ $match: { storeId, ...NOT_BUMP } }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray();
+  const rows = await orders.aggregate<{ _id: OrderStatusFilter; count: number }>([{ $match: orderFilter(storeId, { q: filters.q, product: filters.product }) }, { $group: { _id: "$status", count: { $sum: 1 } } }]).toArray();
   const counts: Record<OrderStatusFilter, number> = { paid: 0, pending: 0, refunded: 0, failed: 0 };
   for (const row of rows) counts[row._id] = row.count;
   return counts;
@@ -208,6 +209,14 @@ type CustomerAgg = {
 
 export type CustomerPage = { customers: CustomerRow[]; next: CustomerCursor | null };
 
+/** The customer list's search: the email, or any name they ordered under. */
+function customerSearch(q: string | undefined): Document[] {
+  const text = q?.trim().slice(0, 80);
+  if (!text) return [];
+  const pattern = new RegExp(escapeRegex(text), "i");
+  return [{ $match: { $or: [{ _id: pattern }, { names: pattern }] } }];
+}
+
 /**
  * The store's customers (people with at least one paid order) with their totals, newest buyer
  * first. `product` keeps only people who bought that product (their totals stay complete);
@@ -219,12 +228,14 @@ export async function listCustomers(storeId: string, options: { q?: string; prod
   const after = options.after;
   const groups = await orders
     .aggregate<CustomerAgg>([
-      { $match: { storeId, status: "paid", ...NOT_BUMP, ...searchFilter(options.q), ...countedOrders() } },
+      { $match: { storeId, status: "paid", ...NOT_BUMP, ...countedOrders() } },
       { $sort: { paidAt: -1, _id: -1 } },
       {
         $group: {
           _id: "$buyerEmail",
-          name: { $first: "$buyerName" },
+          // The name on their first order: a later order under another name must not rename them (QA #70).
+          name: { $last: "$buyerName" },
+          names: { $addToSet: "$buyerName" },
           phone: { $first: "$buyerPhone" },
           orderCount: { $sum: 1 },
           totalCents: { $sum: "$totalCents" },
@@ -235,6 +246,8 @@ export async function listCustomers(storeId: string, options: { q?: string; prod
           answersCount: { $sum: { $size: { $ifNull: ["$answers", []] } } },
         },
       },
+      // Searched after grouping, so a search by any of their names finds the whole customer.
+      ...customerSearch(options.q),
       ...(options.product ? [{ $match: { productIds: options.product } }] : []),
       ...(after ? [{ $match: { $or: [{ lastOrderAt: { $lt: after.at } }, { lastOrderAt: after.at, lastOrderId: { $lt: after.id } }] } }] : []),
       { $sort: { lastOrderAt: -1, lastOrderId: -1 } },
@@ -264,6 +277,8 @@ export type CustomerDetail = {
   key: string;
   email: string;
   name: string;
+  /** Other names used on their later orders, newest first. */
+  otherNames: string[];
   phone: string | null;
   orderCount: number;
   totalCents: number;
@@ -283,10 +298,18 @@ export async function findCustomerDetail(storeId: string, orderId: string): Prom
   const docs = await orders.find({ storeId, buyerEmail: order.buyerEmail, status: "paid", ...NOT_BUMP, ...countedOrders() }).sort({ paidAt: -1 }).limit(100).toArray();
   const latest = docs[0];
   if (!latest) return null;
+  // Asked for on its own: the list above stops at 100 orders.
+  const [first] = await orders
+    .find({ storeId, buyerEmail: order.buyerEmail, status: "paid", ...NOT_BUMP, ...countedOrders() }, { projection: { buyerName: 1 } })
+    .sort({ paidAt: 1, _id: 1 })
+    .limit(1)
+    .toArray();
+  const name = first?.buyerName ?? latest.buyerName;
   return {
     key: latest._id,
     email: latest.buyerEmail,
-    name: latest.buyerName,
+    name,
+    otherNames: [...new Set(docs.map((doc) => doc.buyerName))].filter((other) => other !== name),
     phone: docs.find((doc) => doc.buyerPhone)?.buyerPhone ?? null,
     orderCount: docs.length,
     totalCents: docs.reduce((sum, doc) => sum + doc.totalCents, 0),

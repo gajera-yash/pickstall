@@ -1,6 +1,5 @@
 "use client";
 
-import { Radar } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -40,20 +39,7 @@ export function PixelSettings({ initial }: { initial: StorePixels }) {
     });
 
   return (
-    <section aria-labelledby="pixels-title" className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-blue-soft text-blue">
-          <Radar className="size-5" />
-        </span>
-        <span className="flex flex-col gap-0.5">
-          <h2 id="pixels-title" className="font-display text-h3">
-            Pixels
-          </h2>
-          <span className="text-sm text-mute">
-            Measure your ads: page views, checkouts and purchases on your store pages. Visitors are asked first, and nothing loads until they allow it.
-          </span>
-        </span>
-      </div>
+    <section aria-label="Pixel IDs" className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:p-6">
       <div className="grid gap-4 md:grid-cols-2">
         <Field id="meta-pixel" label="Meta Pixel ID" error={errorFor(failed, "metaPixelId")} hint="Meta Events Manager > Data sources. Only the number.">
           <Input id="meta-pixel" value={meta} inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={20} placeholder="123456789012345" onChange={(event) => setMeta(event.target.value)} aria-invalid={errorFor(failed, "metaPixelId") ? true : undefined} />

@@ -1,8 +1,9 @@
 "use client";
 
-import { Download, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 
+import { ExportButton } from "@/components/dashboard/export-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -30,12 +31,7 @@ export function AccountData({ hasStore }: { hasStore: boolean }) {
             JSON file.
           </p>
         </CardHeader>
-        <Button asChild variant="secondary" className="self-start">
-          <a href="/account/export" download>
-            <Download aria-hidden="true" />
-            Download my data
-          </a>
-        </Button>
+        <ExportButton href="/account/export" label="Download my data" />
       </Card>
 
       <Card>
@@ -45,7 +41,7 @@ export function AccountData({ hasStore }: { hasStore: boolean }) {
         </CardHeader>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-mute">
           {hasStore && <li>a paid plan is cancelled at once and you are not charged again;</li>}
-          {hasStore && <li>your store goes offline, its link is freed, and PayPal is disconnected;</li>}
+          {hasStore && <li>your store goes offline, its link is freed, and PayPal and Stripe are disconnected if you connected them;</li>}
           {hasStore && <li>buyers keep access to what they already bought, and orders are kept as tax law requires;</li>}
           <li>your name, phone and sign-in are deleted, and you are signed out everywhere.</li>
         </ul>

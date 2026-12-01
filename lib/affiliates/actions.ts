@@ -9,7 +9,7 @@ import { logger } from "@/lib/logger";
 import { isUuid } from "@/lib/media/media";
 import { formatMoney } from "@/lib/products/money";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
-import { err, ok, type Result } from "@/lib/result";
+import { err, fieldErrors, firstIssuePerField, ok, type Result } from "@/lib/result";
 
 // Affiliate actions for the signed-in creator (D-113). Tracking only: recording a payout writes a
 // note of a payment the creator made elsewhere; no money moves through the platform.
@@ -21,17 +21,16 @@ async function allowed(ownerId: string): Promise<boolean> {
   return takeRateLimit(rateLimitKey("affiliate-write:owner", ownerId), 30, 10);
 }
 
-function firstIssue(error: { issues: { message: string; path: PropertyKey[] }[] }) {
-  const issue = error.issues[0];
-  const field = issue?.path[0];
-  return err(issue?.message ?? "Check the form and try again.", typeof field === "string" ? field : undefined);
+/** Every problem at once, one per field. */
+function problems(error: { issues: { message: string; path: PropertyKey[] }[] }) {
+  return fieldErrors(firstIssuePerField(error.issues));
 }
 
 /** Adds an affiliate to the session owner's store. */
 export async function createAffiliateAction(input: unknown): Promise<Result<{ id: string }>> {
   const { user, store } = await requireCreator(PATH);
   const parsed = affiliateInput.safeParse(input);
-  if (!parsed.success) return firstIssue(parsed.error);
+  if (!parsed.success) return problems(parsed.error);
   if (!(await allowed(user.id))) return err("Slow down a little, then try again.");
   try {
     const result = await createAffiliate(store.id, parsed.data);
@@ -64,7 +63,7 @@ export async function recordAffiliatePayoutAction(affiliateId: unknown, input: u
   const { user, store } = await requireCreator(PATH);
   if (typeof affiliateId !== "string" || !isUuid(affiliateId)) return err(NOT_FOUND);
   const parsed = payoutInputFor(store.currency).safeParse(input);
-  if (!parsed.success) return firstIssue(parsed.error);
+  if (!parsed.success) return problems(parsed.error);
   if (!(await allowed(user.id))) return err("Slow down a little, then try again.");
   try {
     const total = (await affiliateTotals(store.id, store.currency)).get(affiliateId);

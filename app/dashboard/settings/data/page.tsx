@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Download, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import Link from "next/link";
 
+import { ExportButton } from "@/components/dashboard/export-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 
@@ -32,12 +33,7 @@ export default function DataSettingsPage() {
                 <span className="font-semibold">{item.title}</span>
                 <span className="text-sm text-mute">{item.body}</span>
               </span>
-              <Button asChild variant="secondary" className="shrink-0">
-                <a href={item.href} download>
-                  <Download aria-hidden="true" className="size-4" />
-                  Export CSV
-                </a>
-              </Button>
+              <ExportButton href={item.href} className="shrink-0" />
             </li>
           ))}
         </ul>

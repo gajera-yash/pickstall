@@ -1,11 +1,13 @@
 "use client";
 
+import { showField } from "@/components/dashboard/show-field";
+import { useSave } from "@/components/dashboard/use-save";
 import { UnsavedChangesGuard, useUnsavedPayload } from "@/components/dashboard/unsaved-changes";
 import { CertificateSection } from "@/components/dashboard/certificate-section";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, Check, CheckCircle2, Circle, Clock, CreditCard, Eye, FileText, ImageIcon, Infinity as InfinityIcon, ListTree, Plus, Rocket, Tag, Trash2, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { BumpSection, type BumpCandidate, type BumpSettings } from "@/components/dashboard/bump-section";
 import { AfterPurchaseOffers, type AfterPurchaseSettings } from "@/components/dashboard/upsell-section";
@@ -40,6 +42,7 @@ import {
   pricingMissing,
   type CourseStep,
 } from "@/lib/courses/editor-steps";
+import { notDoneWithErrors, stepsWithErrors } from "@/lib/products/step-errors";
 import { COURSE_CATEGORIES, COURSE_CATEGORY_LABELS, COURSE_LIMITS, accessLabel, type CourseCategory } from "@/lib/courses/settings";
 import { safeImageSrc } from "@/lib/media/media";
 import { PUBLISHED_HREF } from "@/lib/products/create-errors";
@@ -113,8 +116,7 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
   const [curriculum, setCurriculum] = useState(initialCurriculum);
   const [step, setStep] = useState<CourseStep>("basic");
   const [furthest, setFurthest] = useState<CourseStep>(isNew ? "basic" : "publish");
-  const [state, action, pending] = useActionState<SaveCourseState, FormData>(saveCourseDetails.bind(null, initial.id), null);
-  const [, startSave] = useTransition();
+  const { state, pending, submit } = useSave<SaveCourseState>((data) => saveCourseDetails(initial.id, null, data), null);
   const [removing, startRemove] = useTransition();
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -181,13 +183,15 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  useEffect(() => {
-    if (state && !state.ok && state.field) document.getElementById(state.field)?.focus();
-  }, [state]);
-
+  // A new step starts at its top. This comes before showing a problem: the other way around, a problem
+  // that opened its step was scrolled away again (QA #53).
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [step]);
+
+  useEffect(() => {
+    if (state && !state.ok && state.field) showField(state.field);
+  }, [state]);
 
   const payload = JSON.stringify({
     title: values.title,
@@ -213,12 +217,13 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
 
   const missingBasics = basicsMissing({ title: values.title, category: values.category });
   const missingPricing = pricingMissing({ pricing: values.pricing, priceCents, access: values.access, accessDays: values.accessDays });
-  const done: Record<CourseStep, boolean> = {
+  const filledIn: Record<CourseStep, boolean> = {
     basic: missingBasics.length === 0,
     pricing: missingBasics.length === 0 && missingPricing.length === 0 && COURSE_STEPS.indexOf(furthest) > COURSE_STEPS.indexOf("pricing"),
     curriculum: curriculum.modules.some((module) => module.lessons.some(lessonHasContent)),
     publish: values.status === "published",
   };
+  const done = notDoneWithErrors(filledIn, stepsWithErrors(error, courseStepOfField));
   const readyLessons = curriculum.modules.reduce((sum, item) => sum + item.lessons.filter(lessonHasContent).length, 0);
   const processing = curriculum.modules.some((item) => item.lessons.some((lesson) => lesson.video?.kind === "bunny" && lesson.video.status !== "ready"));
   const busy = pending || statusPending || removing;
@@ -256,9 +261,10 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
       // Radix switches and toggles (see the product editor).
       onSubmit={(event) => {
         event.preventDefault();
+        if (pending) return;
         const data = new FormData(event.currentTarget);
         markSent();
-        startSave(() => action(data));
+        void submit(data);
       }}
     >
       <input type="hidden" name="payload" value={payload} />
@@ -274,7 +280,7 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
             <h1 className="min-w-0 truncate font-display text-h1">{values.title.trim() || "Untitled course"}</h1>
             <Badge variant={badge.variant}>{badge.label}</Badge>
           </div>
-          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={removing} onClick={() => setGoAfterSave(null)}>
+          <Button type="submit" variant="secondary" loading={pending && !goAfterSave} disabled={busy} onClick={() => setGoAfterSave(null)}>
             Save
           </Button>
         </div>
@@ -328,9 +334,9 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
           <AlertDescription>Saved. Your changes are in the preview.</AlertDescription>
         </Alert>
       )}
-      {error && !error.field && (
+      {error && (
         <Alert variant="error">
-          <AlertDescription>{error.error}</AlertDescription>
+          <AlertDescription>{error.field ? `Not saved yet. ${error.error}` : error.error}</AlertDescription>
         </Alert>
       )}
       {notice && (
@@ -536,7 +542,7 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
               <span />
             )}
             {next ? (
-              <Button type="submit" loading={pending && goAfterSave !== null} disabled={removing || statusPending} onClick={() => setGoAfterSave(next)}>
+              <Button type="submit" loading={pending && goAfterSave !== null} disabled={busy} onClick={() => setGoAfterSave(next)}>
                 Save and continue
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Button>

@@ -165,7 +165,7 @@ export function DashboardNav({ variant, unlocked }: { variant: "sidebar" | "bott
                 {section.label}
                 <LinkPending />
               </Link>
-              {section.id === "design" && <Hotspot id="new-store-design" className="absolute top-2.5 right-8" />}
+              {section.id === "design" && <Hotspot id="new-store-design" page={section.href} className="absolute top-2.5 right-8" />}
             </li>
           );
         })}

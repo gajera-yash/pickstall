@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Field, MoneyInput } from "@/components/dashboard/editor-fields";
+import { showField } from "@/components/dashboard/show-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { createAffiliateAction, recordAffiliatePayoutAction, setAffiliateActiveAction } from "@/lib/affiliates/actions";
 import { AFFILIATE_LIMITS, AFFILIATE_PARAM } from "@/lib/affiliates/rules";
+import { errorFor } from "@/lib/result";
 
 export type ManagedAffiliate = {
   id: string;
@@ -149,14 +151,21 @@ function AffiliateRow({ affiliate, currency, link }: { affiliate: ManagedAffilia
 
 const EMPTY = { name: "", email: "", code: "", commissionPercent: "20" };
 
+const AFFILIATE_FIELDS = [
+  { name: "name", id: "affiliateName" },
+  { name: "email", id: "affiliateEmail" },
+  { name: "code", id: "affiliateCode" },
+  { name: "commissionPercent", id: "affiliatePercent" },
+] as const;
+
 function NewAffiliateDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState(EMPTY);
-  const [problem, setProblem] = useState<{ field?: string; text: string } | null>(null);
+  const [problem, setProblem] = useState<Extract<Awaited<ReturnType<typeof createAffiliateAction>>, { ok: false }> | null>(null);
   const [pending, start] = useTransition();
   const set = (key: keyof typeof EMPTY, value: string) => setValues((current) => ({ ...current, [key]: value }));
-  const fieldError = (field: string) => (problem?.field === field ? problem.text : null);
+  const fieldError = (field: string) => errorFor(problem, field);
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
@@ -165,7 +174,10 @@ function NewAffiliateDialog() {
       const percent = values.commissionPercent.trim() === "" ? NaN : Number(values.commissionPercent);
       const result = await createAffiliateAction({ ...values, commissionPercent: Number.isNaN(percent) ? null : percent });
       if (!result.ok) {
-        setProblem({ field: result.field, text: result.error });
+        setProblem(result);
+        // Show the first problem; the dialog may be scrolled on a small screen.
+        const first = AFFILIATE_FIELDS.find((field) => errorFor(result, field.name));
+        if (first) window.setTimeout(() => showField(first.id), 0);
         return;
       }
       setOpen(false);
@@ -187,10 +199,10 @@ function NewAffiliateDialog() {
           <DialogTitle>Add affiliate</DialogTitle>
           <DialogDescription>They get a link with their code. You pay their commission yourself; Pickstall only keeps count.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} className="flex flex-col gap-4">
+        <form noValidate onSubmit={save} className="flex flex-col gap-4">
           {problem && !problem.field && (
             <Alert variant="error">
-              <AlertDescription>{problem.text}</AlertDescription>
+              <AlertDescription>{problem.error}</AlertDescription>
             </Alert>
           )}
           <Field id="affiliateName" label="Name" error={fieldError("name")}>
