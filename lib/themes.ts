@@ -14,7 +14,13 @@ export const CLASSIC_THEME_IDS = ["clean", "bold", "soft"] as const satisfies re
  * How a theme arranges the store page (H4, D-062). "stack" is the original single column; the new
  * themes bring their own layouts (split, editorial, bento, academy, ...) in components/store/layouts.
  */
-export const STORE_LAYOUTS = ["stack", "split", "academy", "editorial", "bento", "brutalist", "glass"] as const;
+/**
+ * Darkens a Website hero's background image (D-147) so its white text stays readable on any photo:
+ * white on the darkest mix of this black over a white photo is 5.7:1.
+ */
+export const HERO_IMAGE_SHADE = { color: "#000000", opacity: 0.6, text: "#FFFFFF" } as const;
+
+export const STORE_LAYOUTS = ["stack", "split", "academy", "editorial", "bento", "brutalist", "glass", "website"] as const;
 export type StoreLayout = (typeof STORE_LAYOUTS)[number];
 
 export type ThemePreset = {

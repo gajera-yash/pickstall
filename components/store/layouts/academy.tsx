@@ -36,7 +36,7 @@ export function AcademyLayout({ store, products, theme, preview }: StoreLayoutPr
         </dl>
       </div>
 
-      <StoreBlocks blocks={before} theme={theme} />
+      <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
       {products.length === 0 ? (
         <p className="w-full p-6 text-center" style={{ ...cardStyle(theme), color: preset.muted }}>
           Courses are coming soon. Check back later.
@@ -44,7 +44,7 @@ export function AcademyLayout({ store, products, theme, preview }: StoreLayoutPr
       ) : (
         <AcademyCatalog storeSlug={store.slug} products={products} theme={theme} currency={store.currency} />
       )}
-      <StoreBlocks blocks={after} theme={theme} />
+      <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
     </StoreFrame>
   );
 }

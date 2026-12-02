@@ -6,12 +6,14 @@ import { useState, type ReactNode } from "react";
 import { useDesignDraft, useSaver } from "@/components/dashboard/design-draft";
 import { Field } from "@/components/dashboard/editor-fields";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
+import { WebsiteFields } from "@/components/dashboard/website-fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { WEBSITE_LAYOUT_OPEN } from "@/lib/config";
 import { saveStoreDesignAction } from "@/lib/store-design/actions";
 import {
   EMPTY_DESIGN,
@@ -64,7 +66,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
  * that would be hard to read is flagged here and refused on save.
  */
 /** `saved` is what is saved now when it differs from `initial` (a template was applied, D-130). */
-export function DesignCustomizer({ initial, saved: savedNow }: { initial: StoreDesign | null; saved?: StoreDesign | null }) {
+/** `products` are the store's products a Website button can go to (D-147). */
+export function DesignCustomizer({ initial, saved: savedNow, products = [] }: { initial: StoreDesign | null; saved?: StoreDesign | null; products?: { slug: string; title: string }[] }) {
   const draft = useDesignDraft();
   const [form, setForm] = useState<StoreDesignForm>(() => designToForm(initial));
   const [saved, setSaved] = useState<StoreDesign | null>(savedNow === undefined ? initial : savedNow);
@@ -74,7 +77,13 @@ export function DesignCustomizer({ initial, saved: savedNow }: { initial: StoreD
   const accent = draft?.design.accent ?? THEME_PRESETS[presetId].accent;
   const preset = THEME_PRESETS[presetId] ?? THEME_PRESETS.clean;
   const parsed = storeDesignInput.safeParse(form);
-  const problem = parsed.success ? designContrastProblem(preset, accent, parsed.data) : { field: "", message: parsed.error.issues[0]?.message ?? "Check your design." };
+  const firstIssue = parsed.success ? null : parsed.error.issues[0];
+  const problem = parsed.success ? designContrastProblem(preset, accent, parsed.data) : { field: firstIssue?.path.join(".") ?? "", message: firstIssue?.message ?? "Check your design." };
+  // Website fields show their own problem under the field (D-147).
+  const errorAt = (path: string) => (!parsed.success ? (parsed.error.issues.find((issue) => issue.path.join(".") === path)?.message ?? null) : null);
+  const website = form.layout === "website";
+  // Not open yet on the live site (D-147), unless this store already uses it.
+  const layouts = LAYOUT_CHOICES.filter((value) => value !== "website" || WEBSITE_LAYOUT_OPEN || initial?.layout === "website");
 
   const update = (change: (current: StoreDesignForm) => StoreDesignForm) => {
     setMessage(null);
@@ -92,7 +101,8 @@ export function DesignCustomizer({ initial, saved: savedNow }: { initial: StoreD
   // Saved with the Store design page's one Save button (D-125).
   useSaver("custom", dirty, async () => {
     if (!parsed.success || problem) {
-      setMessage({ kind: "error", text: problem?.message ?? "Check your design." });
+      // A Website field shows its own problem under the field (D-147).
+      setMessage(problem?.field.startsWith("site.") ? null : { kind: "error", text: problem?.message ?? "Check your design." });
       return false;
     }
     const result = await saveStoreDesignAction(current);
@@ -238,7 +248,7 @@ export function DesignCustomizer({ initial, saved: savedNow }: { initial: StoreD
         <Group title="Layout">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="design-layout" label="Page layout" hint="Any layout works with any theme.">
-              <ChoiceSelect id="design-layout" value={form.layout} onValueChange={(layout) => update((current) => ({ ...current, layout: layout as StoreDesignForm["layout"] }))} options={LAYOUT_CHOICES.map((value) => ({ value, label: LAYOUT_LABELS[value] }))} />
+              <ChoiceSelect id="design-layout" value={form.layout} onValueChange={(layout) => update((current) => ({ ...current, layout: layout as StoreDesignForm["layout"] }))} options={layouts.map((value) => ({ value, label: LAYOUT_LABELS[value] }))} />
             </Field>
             <Field id="design-products" label="Products" hint="Grid or one column, on the Stack layout.">
               <ChoiceSelect id="design-products" value={form.productView} onValueChange={(view) => update((current) => ({ ...current, productView: view as StoreDesignForm["productView"] }))} options={opts([["grid", "Grid"], ["list", "One column"]])} />
@@ -246,18 +256,28 @@ export function DesignCustomizer({ initial, saved: savedNow }: { initial: StoreD
           </div>
         </Group>
 
-        <Group title="Header">
+        {website && (
+          <Group title="Website">
+            <WebsiteFields value={form.site} products={products} onChange={(site) => update((current) => ({ ...current, site }))} errorAt={errorAt} />
+          </Group>
+        )}
+
+        <Group title={website ? "Header and footer" : "Header"}>
+          {!website && (
           <Field id="design-header-align" label="Photo and name">
             <ChoiceSelect id="design-header-align" value={form.header.align} onValueChange={(align) => update((current) => ({ ...current, header: { ...current.header, align: align as StoreDesignForm["header"]["align"] } }))} options={opts([["theme", "As the layout places them"], ["center", "Centered"], ["left", "On the left"]])} />
           </Field>
-          <ImageUploader id="design-cover" label="Cover image (optional)" kind="cover" shape="wide" value={form.header.cover ?? ""} onChange={(cover) => update((current) => ({ ...current, header: { ...current.header, cover } }))} hint="A wide banner at the top of your store. 3:1 works best." />
+          )}
+          {!website && (
+            <ImageUploader id="design-cover" label="Cover image (optional)" kind="cover" shape="wide" value={form.header.cover ?? ""} onChange={(cover) => update((current) => ({ ...current, header: { ...current.header, cover } }))} hint="A wide banner at the top of your store. 3:1 works best." />
+          )}
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
             <span className="text-sm font-semibold">Show social icons</span>
             <Switch checked={form.header.showSocial} onCheckedChange={(showSocial) => update((current) => ({ ...current, header: { ...current.header, showSocial } }))} aria-label="Show social icons" />
           </label>
         </Group>
 
-        {problem && problem.field !== "button.style" && (
+        {problem && problem.field !== "button.style" && !(website && problem.field.startsWith("site.")) && (
           <Alert variant="error" role="alert">
             <AlertDescription>{problem.message}</AlertDescription>
           </Alert>

@@ -130,6 +130,73 @@ export const STORE_TEMPLATES: StoreTemplate[] = [
       products("writer"),
     ],
   },
+  // Website templates (D-149): the store as a landing page. Sample text only, which the creator
+  // edits: no made-up reviews, numbers or quotes. A Reviews section shows only real reviews.
+  {
+    id: "coach-website",
+    name: "Coach website",
+    description: "A full website: your promise, how you help, your offers and a final call to book.",
+    bestFor: "Coaches and consultants",
+    preset: "clean",
+    accent: "#1D4ED8",
+    design: design({ layout: "website", font: "serif", headingWeight: 600, button: { shape: "pill", style: "filled" }, radius: 16 }),
+    blocks: [
+      { id: "cw-benefits", type: "features", title: "How I can help", items: [{ title: "Clarity", text: "Know exactly what to do next." }, { title: "A plan that fits", text: "Steps made for your life, not someone else's." }, { title: "Support", text: "Someone in your corner while you do the work." }] },
+      products("cw"),
+      { id: "cw-steps", type: "steps", title: "How it works", items: [{ title: "Pick a session or guide", text: null }, { title: "We make your plan", text: null }, { title: "You take the first step", text: null }] },
+      { id: "cw-about", type: "about", heading: "About me", body: "Write a few lines about who you are, who you help and why. Keep it warm and simple.", image: null, style: { box: "none", align: "left", spacing: "normal", band: "soft" } },
+      { id: "cw-reviews", type: "reviews", title: "What clients say" },
+      { id: "cw-faq", type: "faq", title: "Questions", items: [{ question: "Who is this for?", answer: "Write who you help best." }, { question: "How do sessions work?", answer: "Explain how and where you meet." }] },
+      { id: "cw-cta", type: "cta", heading: "Ready when you are", text: "Pick the offer that fits you and get started today.", button: { label: "See my offers", target: { kind: "products" } }, style: { box: "none", align: "center", spacing: "normal", band: "accent" } },
+    ],
+  },
+  {
+    id: "course-website",
+    name: "Course website",
+    description: "A landing page for your courses, with what students learn and common questions.",
+    bestFor: "Teachers and course creators",
+    preset: "academy",
+    accent: "#4F46E5",
+    design: design({ layout: "website", button: { shape: "rounded", style: "filled" }, site: { ...EMPTY_DESIGN.site, hero: { ...EMPTY_DESIGN.site.hero, look: "center" } } }),
+    blocks: [
+      { id: "crw-benefits", type: "features", title: "What you will learn", items: [{ title: "The basics, clearly", text: "Start from zero without feeling lost." }, { title: "Practice", text: "Exercises after every lesson." }, { title: "Lifetime access", text: "Learn at your own pace." }] },
+      products("crw"),
+      { id: "crw-reviews", type: "reviews", title: "What students say" },
+      { id: "crw-faq", type: "faq", title: "Questions", items: [{ question: "Do I need experience?", answer: "Say who the course is for." }, { question: "How long do I have access?", answer: "Say how long students keep access." }] },
+      { id: "crw-cta", type: "cta", heading: "Start learning today", text: null, button: { label: "See the courses", target: { kind: "products" } }, style: { box: "none", align: "center", spacing: "normal", band: "inverted" } },
+    ],
+  },
+  {
+    id: "shop-website",
+    name: "Digital shop",
+    description: "Your products first, then why they help and a short note about you.",
+    bestFor: "Templates, presets and ebooks",
+    preset: "studio",
+    accent: "#2F5D50",
+    design: design({ layout: "website", font: "grotesk", headingWeight: 800, button: { shape: "rounded", style: "filled" } }),
+    blocks: [
+      products("sw"),
+      { id: "sw-benefits", type: "features", title: "Why people buy", items: [{ title: "Ready to use", text: "Download and use it the same day." }, { title: "Made with care", text: "Tested before it goes on sale." }, { title: "Instant delivery", text: "Sent to your inbox right away." }] },
+      { id: "sw-reviews", type: "reviews", title: "Reviews" },
+      { id: "sw-about", type: "about", heading: "Hi, I make these", body: "Write a few lines about you and what you make.", image: null },
+      { id: "sw-cta", type: "cta", heading: "Find your next favorite", text: null, button: { label: "Shop now", target: { kind: "products" } }, style: { box: "none", align: "center", spacing: "normal", band: "accent" } },
+    ],
+  },
+  {
+    id: "brand-website",
+    name: "Personal brand",
+    description: "Dark and bold, with your story, your offers and links to your channels.",
+    bestFor: "Influencers and content creators",
+    preset: "neon",
+    accent: "#22D3EE",
+    design: design({ layout: "website", font: "poppins", headingWeight: 800, button: { shape: "pill", style: "filled" } }),
+    blocks: [
+      { id: "bw-about", type: "about", heading: "This is me", body: "Write who you are, what you share and who it is for.", image: null },
+      products("bw"),
+      { id: "bw-reviews", type: "reviews", title: "From my community" },
+      { id: "bw-cta", type: "cta", heading: "Join in", text: "Grab something that helps you today.", button: { label: "See everything", target: { kind: "products" } }, style: { box: "none", align: "center", spacing: "normal", band: "accent" } },
+    ],
+  },
 ];
 
 export function findTemplate(id: string): StoreTemplate | null {

@@ -28,7 +28,7 @@ export function BrutalistLayout({ store, products, theme, preview }: StoreLayout
           {products.length} {products.length === 1 ? "product" : "products"} · new drops
         </p>
 
-        <StoreBlocks blocks={before} theme={theme} />
+        <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
         {products.length === 0 ? (
           <p className="p-6 text-center font-semibold" style={cardStyle(theme)}>
             Products are coming soon. Check back later.
@@ -70,7 +70,7 @@ export function BrutalistLayout({ store, products, theme, preview }: StoreLayout
             ))}
           </ul>
         )}
-        <StoreBlocks blocks={after} theme={theme} />
+        <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
       </div>
     </StoreFrame>
   );

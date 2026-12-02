@@ -5,6 +5,7 @@ import { resolveTheme } from "@/components/store/store-theme";
 import { SOCIAL_LINK_LABELS } from "@/lib/config";
 import { safeImageSrc } from "@/lib/media/media";
 import type { PublicStore } from "@/lib/stores/public";
+import type { ThemePreset } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -52,30 +53,35 @@ export function StoreHeader({ store, linkToStore, align: layoutAlign = "center" 
           {store.bio}
         </p>
       )}
-      {header.showSocial && store.socialLinks.length > 0 && (
-        <ul className={cn("flex flex-wrap gap-2", start ? "justify-start" : "justify-center", banner && "@3xl:justify-start")}>
-          {/* Saved links are https or mailto only (lib/stores/schemas.ts); anything else is skipped here too. */}
-          {store.socialLinks
-            .filter((link) => /^(https:|mailto:)/i.test(link.url))
-            .map((link) => {
-              const email = link.kind === "email";
-              return (
-                <li key={link.url}>
-                  <a
-                    href={link.url}
-                    {...(email ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" })}
-                    aria-label={email ? "Email" : `${SOCIAL_LINK_LABELS[link.kind]} (opens in a new tab)`}
-                    className="flex size-11 items-center justify-center rounded-full border transition-transform duration-(--dur-fast) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0"
-                    style={{ borderColor: `color-mix(in srgb, ${preset.text} 22%, transparent)`, color: preset.text, background: `color-mix(in srgb, ${preset.card} 70%, transparent)` }}
-                  >
-                    {/* Theme-colored logos, so they always match the creator's page. */}
-                    <SocialLogo kind={link.kind} />
-                  </a>
-                </li>
-              );
-            })}
-        </ul>
-      )}
+      {header.showSocial && <SocialLinks store={store} preset={preset} className={cn(start ? "justify-start" : "justify-center", banner && "@3xl:justify-start")} />}
     </header>
+  );
+}
+
+/** The store's social links as round icons in its theme. Nothing when there are none. */
+export function SocialLinks({ store, preset, className }: { store: Pick<PublicStore, "socialLinks">; preset: ThemePreset; className?: string }) {
+  // Saved links are https or mailto only (lib/stores/schemas.ts); anything else is skipped here too.
+  const links = store.socialLinks.filter((link) => /^(https:|mailto:)/i.test(link.url));
+  if (links.length === 0) return null;
+  return (
+    <ul className={cn("flex flex-wrap gap-2", className)}>
+      {links.map((link) => {
+        const email = link.kind === "email";
+        return (
+          <li key={link.url}>
+            <a
+              href={link.url}
+              {...(email ? {} : { target: "_blank", rel: "noopener noreferrer nofollow" })}
+              aria-label={email ? "Email" : `${SOCIAL_LINK_LABELS[link.kind]} (opens in a new tab)`}
+              className="flex size-11 items-center justify-center rounded-full border transition-transform duration-(--dur-fast) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0"
+              style={{ borderColor: `color-mix(in srgb, ${preset.text} 22%, transparent)`, color: preset.text, background: `color-mix(in srgb, ${preset.card} 70%, transparent)` }}
+            >
+              {/* Theme-colored logos, so they always match the creator's page. */}
+              <SocialLogo kind={link.kind} />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

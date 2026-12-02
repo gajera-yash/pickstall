@@ -4,11 +4,14 @@ import type { PublicReview } from "@/lib/reviews/public";
 import Link from "next/link";
 
 import { ProductCover, ProductKind } from "@/components/store/layouts/parts";
+import { WebsiteShell } from "@/components/store/layouts/website";
 import { MobileBuyBar } from "@/components/store/mobile-buy-bar";
 import { PriceTag } from "@/components/store/price-tag";
 import { RichTextView } from "@/components/store/rich-text";
 import { BuyLink } from "@/components/store/store-activity";
 import { StoreFrame, borderColor, buttonStyle, cardStyle, resolveTheme, type StoreTheme } from "@/components/store/store-theme";
+import type { ReactNode } from "react";
+
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { durationLabel } from "@/lib/coaching/settings";
@@ -27,16 +30,22 @@ const BUY_BUTTON_ID = "product-buy";
  */
 const REVIEW_DATE = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
-export function ProductPage({ store, product, buyable, curriculum = null, reviews = [] }: { store: PublicStore; product: PublicProduct; buyable: boolean; curriculum?: PublicCurriculum | null; reviews?: PublicReview[] }) {
+/**
+ * `storeProducts` are the store's products on sale, for the Website header's menu (D-149); the
+ * route loads them only for that layout.
+ */
+export function ProductPage({ store, product, buyable, curriculum = null, reviews = [], storeProducts = [] }: { store: PublicStore; product: PublicProduct; buyable: boolean; curriculum?: PublicCurriculum | null; reviews?: PublicReview[]; storeProducts?: PublicProduct[] }) {
   const theme = resolveTheme(store.theme);
+  const website = theme.preset.layout === "website";
   const { preset } = theme;
   const outline = curriculum && product.course ? curriculum : null;
   const hasDetails = Boolean(product.descriptionDoc || product.description || outline);
 
   return (
-    <StoreFrame theme={theme} wide slug={store.slug}>
+    <ProductFrame website={website} store={store} storeProducts={storeProducts} theme={theme}>
       <div className="flex w-full max-w-xl flex-col gap-6 @3xl:max-w-5xl">
-        <StoreStrip store={store} theme={theme} />
+        {/* The Website header already links back to the store. */}
+        {!website && <StoreStrip store={store} theme={theme} />}
 
         <div className="grid w-full gap-6 @3xl:grid-cols-[minmax(0,1fr)_340px] @3xl:items-start @3xl:gap-8">
           <section aria-labelledby="product-title" className="flex flex-col gap-5 overflow-hidden p-5 @3xl:col-start-1" style={cardStyle(theme)}>
@@ -127,7 +136,23 @@ export function ProductPage({ store, product, buyable, curriculum = null, review
           </MobileBuyBar>
         </>
       )}
-    </StoreFrame>
+    </ProductFrame>
+  );
+}
+
+/** The Website layout keeps its header and footer on product pages (D-149); the others keep their frame. */
+function ProductFrame({ website, store, storeProducts, theme, children }: { website: boolean; store: PublicStore; storeProducts: PublicProduct[]; theme: StoreTheme; children: ReactNode }) {
+  if (!website) {
+    return (
+      <StoreFrame theme={theme} wide slug={store.slug}>
+        {children}
+      </StoreFrame>
+    );
+  }
+  return (
+    <WebsiteShell store={store} products={storeProducts} theme={theme} onStorePage={false}>
+      <div className="@container mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-8 @3xl:px-8 @3xl:py-12">{children}</div>
+    </WebsiteShell>
   );
 }
 

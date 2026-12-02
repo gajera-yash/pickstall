@@ -7,6 +7,7 @@ import { EditorialLayout } from "@/components/store/layouts/editorial";
 import { GlassLayout } from "@/components/store/layouts/glass";
 import { SplitLayout } from "@/components/store/layouts/split";
 import { StackLayout } from "@/components/store/layouts/stack";
+import { WebsiteLayout } from "@/components/store/layouts/website";
 import type { StoreLayoutProps } from "@/components/store/layouts/types";
 import { resolveTheme } from "@/components/store/store-theme";
 import type { PublicProduct, PublicStore } from "@/lib/stores/public";
@@ -30,4 +31,5 @@ const STORE_LAYOUT_COMPONENTS: Record<StoreLayout, (props: StoreLayoutProps) => 
   bento: BentoLayout,
   brutalist: BrutalistLayout,
   glass: GlassLayout,
+  website: WebsiteLayout,
 };

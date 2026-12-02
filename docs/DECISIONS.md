@@ -4,6 +4,47 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-149: Website store layout, step 3 of 3 (templates, product pages, one switch to open it)
+- **Date:** 2026-12-02
+- **Decision (founder approved the step 2 design, 2026-12-02):**
+  - **Templates:** four Website templates: Coach website, Course website, Digital shop and Personal brand. Each has a theme, an accent, the Website layout and sample sections the creator edits. They contain no made-up reviews, numbers or quotes. A Reviews section in a template shows only the store's real reviews, and stays hidden until there are some. The hero has no sample text, so it shows the store's own name and bio until the creator writes one. Tests save every template through the editor's rules and check that it comes back the same.
+  - **Product pages:** on the Website layout, a product page keeps the Website header and footer (`WebsiteShell`). Its menu links go back to the store page's sections (`/@slug#products`), and the store strip at the top is left out, because the header links to the store. The product title stays the page's only `h1`. For this, the product page route also reads the store's products and its Reviews section's reviews, but only for Website stores. Other layouts are unchanged. Checkout stays without a menu.
+  - **One switch:** `WEBSITE_LAYOUT_OPEN` (`lib/config.ts`) now decides three things together: whether creators can pick the layout, whether the Website templates show, and whether new stores start with it (`NEW_STORE_DESIGN`, the Website layout with the theme's colors). Existing stores never change on their own.
+- **Opening it:** the switch stays off in production in this change. Push steps 1 to 3 first, check the live site, then turn it on in a separate small change. That way the code that reads Website designs is live before any store can save one (see the rollback warning in D-147).
+- **Data:** no new fields beyond D-147 and D-148, no migration, no index.
+
+## D-148: Website store layout, step 2 of 3 (new sections and band colors)
+- **Date:** 2026-12-02
+- **Decision (founder approved the step 1 design, 2026-12-02):** seven new page sections, drawn by every layout:
+  - **Featured product:** one product shown large, with its cover, price and button.
+  - **Benefits** and **How it works:** 1 to 6 cards, each a title (60 characters) and a short text (240). How it works numbers them.
+  - **About:** a heading, a text up to 2000 characters and an optional photo.
+  - **Reviews:** the latest 6 published reviews with text, for products on sale, with the buyer's short name, the stars and the product. Never an email.
+  - **FAQ:** 1 to 12 questions (150 characters) and answers (1000), as `<details>`, so they open without JavaScript.
+  - **Call to action:** a heading, a text and a button that goes to the products, one product or an https page (the same rule as the Website buttons). A new one starts centered on the accent band.
+- **Nothing to show:** a featured product that is not on sale, a Reviews section without reviews, and image or video sections that cannot be shown are left out with their title and menu link. A call to action whose product is gone keeps its text and hides the button.
+- **Band colors (Website only):** each section can sit on the page color, a soft tint, the accent color, or the theme's colors swapped. Other layouts ignore it. Text keeps a contrast the theme already guarantees: the soft tint is the card color, the accent band uses the button pair, and the swapped band uses the theme's own text and page colors. A test checks every theme and band. Inside a colored band, cards take the band color with a faint line, and buttons stay filled and readable. The products band uses the soft tint, and the footer uses the card color, for the same reason.
+- **Limits:** up to 20 sections besides the products (was 12). The menu lists the products and up to four sections with a title or heading, never a call to action.
+- **Editor:** the Sections tab adds the new sections, with a product picker, item lists and the button fields. The band color shows only while the Website layout is picked.
+- **Reviews query:** `listStoreReviews` (store id, published, with text, newest first, public fields only). `reviewsForPage` reads it only when the page has a Reviews section and keeps only products on sale. The dashboard preview always loads them, so a new Reviews section shows them at once. It uses the existing `reviews_store_created` index.
+- **Data:** new optional section types and the optional `style.band` in `stores.pageBlocks`. No migration or index. The same rollback warning as D-147 applies: an older version would not show these sections, and its editor could not save the page.
+- **Not in step 2:** templates, the product page header and footer, and opening it (step 3).
+
+## D-147: Website store layout, step 1 of 3 (header, hero, products, footer)
+- **Date:** 2026-12-02
+- **Decision (founder approved the plan, 2026-12-01):** a store can look like a website landing page. It comes in three steps: (1) the layout with a header, hero, products and footer; (2) new sections (featured product, benefits, how it works, about, reviews, FAQ, call to action) with band backgrounds; (3) templates and the same header and footer on product pages. Then it opens for creators, and new stores start with it. Existing stores change only when their creator picks it. Checkout stays without a menu.
+- **Step 1, this change:** an eighth layout, `website` (`components/store/layouts/website.tsx`):
+  - **Header:** sticky, with the photo and name, links to the products and to up to four sections that have a title or heading, and one button. On phones the menu is a `<details>`, so it works without JavaScript.
+  - **Hero:** image beside the text, centered, or a full background image darkened with `HERO_IMAGE_SHADE` (white text, at least 5.7:1 on any photo). The headline is the page's only `h1`.
+  - **Products and sections:** full-width bands, so the page is no longer one narrow column. The creator's sections keep their place above and below the products.
+  - **Footer:** the store's name, a line of text, the menu, social links, the store name with a © and "Powered by Pickstall". Never the postal address.
+- **Defaults:** without the creator's own texts, the hero shows the store name and bio and a button to the products, and the image is the first product's cover, or an accent panel with the store's initial. The header button is "Shop now" to the products. The footer text is the bio.
+- **Settings:** `theme.custom.site` (part of the custom design, D-123) holds the hero (look, headline up to 80 characters, text up to 240, image, two buttons), the header button and a footer line up to 160 characters. A button goes to the products, one of the store's products, or an https page that opens in a new tab. A button whose product is no longer on sale is hidden. Text is cleaned of tags and length-limited; images are uploads or https. Edited in Customize, which shows a Website group while that layout is picked; the Website fields are kept when another layout is picked.
+- **Closed live for now:** `WEBSITE_LAYOUT_OPEN` is false in production. The option is hidden and the server refuses it, except for a store that already uses it. Development and the sandbox have it. This version reads saved Website designs, so it can safely be live before the option opens. An older version would drop a saved Website design and could fail in the design editor, so never roll back past this change once a store uses it.
+- **Data:** new optional fields only: `theme.custom.site` and the layout value `website`. Designs saved before it read as before, with empty Website settings. A Website part that cannot be read falls back to its default, and the rest of the design stays. No migration or index.
+- **Also:** every page section has an anchor (`section-<id>`) for the menu. The social icons are a shared `SocialLinks` component. The large `text-display-l` heading is also used for the Website hero on wide pages.
+- **Not in step 1:** the new sections, band colors, templates, the product page header and footer, and opening it.
+
 ## D-146: Prices in another currency: refused, or converted on request
 - **Date:** 2026-12-01
 - **Decision (founder, 2026-12-01):** the creator can convert a price into the store's currency. Showing or charging buyers in their own currency (for example Stripe's Adaptive Pricing) is separate and not built.

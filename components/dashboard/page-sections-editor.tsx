@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ImageIcon, LayoutList, Link2, MessageSquareQuote, Plus, ShoppingBag, Trash2, Type, Video, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleHelp, ImageIcon, LayoutList, Link2, ListChecks, ListOrdered, Megaphone, MessageSquareQuote, Plus, ShoppingBag, Star, Trash2, Type, UserRound, Video, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useDesignDraft, useSaver } from "@/components/dashboard/design-draft";
 import { Field } from "@/components/dashboard/editor-fields";
 import { ImageUploader } from "@/components/dashboard/image-uploader";
+import { ButtonFields } from "@/components/dashboard/website-fields";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,7 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { parseVideoLink, watchUrlFor } from "@/lib/courses/video-links";
 import { savePageBlocksAction } from "@/lib/page-blocks/actions";
 import { ChoiceSelect } from "@/components/ui/choice-select";
-import { ADDABLE_BLOCKS, BLOCK_LABELS, BLOCK_LIMITS, DEFAULT_IMAGE_GRID, DEFAULT_SECTION_STYLE, PAGE_BLOCKS_MAX, TITLED_BLOCKS, imagesOf, newBlockId, pageBlocksInput, videosOf, type BlockImage, type ImageGrid, type PageBlock, type PageBlockType, type SectionStyle, type VideoColumns } from "@/lib/page-blocks/rules";
+import { ADDABLE_BLOCKS, BLOCK_LABELS, BLOCK_LIMITS, DEFAULT_IMAGE_GRID, DEFAULT_SECTION_STYLE, PAGE_BLOCKS_MAX, SECTION_BANDS, SECTION_BAND_LABELS, TITLED_BLOCKS, imagesOf, newBlockId, pageBlocksInput, videosOf, type BlockImage, type ImageGrid, type PageBlock, type PageBlockType, type SectionStyle, type VideoColumns } from "@/lib/page-blocks/rules";
+import { buttonToForm, type SiteButtonForm } from "@/lib/store-design/site";
 
 /** A section while it is being edited: videos are the pasted links, every text a plain string. */
 type Look = { style?: SectionStyle; title?: string };
@@ -24,9 +26,31 @@ type Draft =
   | ({ id: string; type: "image"; images: BlockImage[]; grid?: ImageGrid } & Look)
   | ({ id: string; type: "video"; links: string[]; columns?: VideoColumns } & Look)
   | ({ id: string; type: "links"; links: { label: string; url: string }[] } & Look)
-  | ({ id: string; type: "testimonial"; quote: string; name: string } & Look);
+  | ({ id: string; type: "testimonial"; quote: string; name: string } & Look)
+  | ({ id: string; type: "featured"; productSlug: string } & Look)
+  | ({ id: string; type: "features" | "steps"; items: { title: string; text: string }[] } & Look)
+  | ({ id: string; type: "about"; heading: string; body: string; image: string } & Look)
+  | ({ id: string; type: "reviews" } & Look)
+  | ({ id: string; type: "faq"; items: { question: string; answer: string }[] } & Look)
+  | ({ id: string; type: "cta"; heading: string; text: string; button: SiteButtonForm } & Look);
 
-const ICONS: Record<PageBlockType, LucideIcon> = { products: ShoppingBag, text: Type, image: ImageIcon, video: Video, links: Link2, testimonial: MessageSquareQuote };
+type ProductChoice = { slug: string; title: string };
+
+const ICONS: Record<PageBlockType, LucideIcon> = {
+  products: ShoppingBag,
+  text: Type,
+  image: ImageIcon,
+  video: Video,
+  links: Link2,
+  testimonial: MessageSquareQuote,
+  featured: Star,
+  features: ListChecks,
+  steps: ListOrdered,
+  about: UserRound,
+  reviews: MessageSquareQuote,
+  faq: CircleHelp,
+  cta: Megaphone,
+};
 
 function toDraft(block: PageBlock): Draft {
   switch (block.type) {
@@ -38,6 +62,13 @@ function toDraft(block: PageBlock): Draft {
       return { id: block.id, type: "video", title: block.title, links: videosOf(block).map(watchUrlFor), columns: block.columns, style: block.style };
     case "testimonial":
       return { id: block.id, type: "testimonial", title: block.title, quote: block.quote, name: block.name ?? "", style: block.style };
+    case "features":
+    case "steps":
+      return { id: block.id, type: block.type, title: block.title, items: block.items.map((item) => ({ title: item.title, text: item.text ?? "" })), style: block.style };
+    case "about":
+      return { id: block.id, type: "about", heading: block.heading ?? "", body: block.body, image: block.image ?? "", style: block.style };
+    case "cta":
+      return { id: block.id, type: "cta", heading: block.heading, text: block.text ?? "", button: buttonToForm(block.button), style: block.style };
     default:
       return block;
   }
@@ -49,7 +80,14 @@ function empty(type: Exclude<PageBlockType, "products">): Draft {
   if (type === "image") return { id, type, images: [{ url: "", alt: "" }] };
   if (type === "video") return { id, type, links: [""] };
   if (type === "links") return { id, type, links: [{ label: "", url: "" }] };
-  return { id, type, quote: "", name: "" };
+  if (type === "testimonial") return { id, type, quote: "", name: "" };
+  if (type === "featured") return { id, type, productSlug: "" };
+  if (type === "features" || type === "steps") return { id, type, items: [{ title: "", text: "" }] };
+  if (type === "about") return { id, type, heading: "", body: "", image: "" };
+  if (type === "reviews") return { id, type };
+  if (type === "faq") return { id, type, items: [{ question: "", answer: "" }] };
+  // A call to action starts on the accent band, the way most landing pages end.
+  return { id, type, heading: "", text: "", button: { label: "", kind: "products", value: "" }, style: { ...DEFAULT_SECTION_STYLE, align: "center", band: "accent" } };
 }
 
 /**
@@ -58,7 +96,8 @@ function empty(type: Exclude<PageBlockType, "products">): Draft {
  * The server checks everything again; the live preview updates after saving.
  */
 /** `saved` is what is saved now when it differs from `initial` (a template was applied, D-130). */
-export function PageSectionsEditor({ initial, saved }: { initial: PageBlock[]; saved?: PageBlock[] }) {
+/** `products` are the store's products a section can show or link to (D-147). */
+export function PageSectionsEditor({ initial, saved, products = [] }: { initial: PageBlock[]; saved?: PageBlock[]; products?: ProductChoice[] }) {
   const designDraft = useDesignDraft();
   const patchDraft = designDraft?.patch;
   const [drafts, setDrafts] = useState<Draft[]>(() => (initial.length > 0 ? initial.map(toDraft) : [{ id: newBlockId(), type: "products" }]));
@@ -66,6 +105,8 @@ export function PageSectionsEditor({ initial, saved }: { initial: PageBlock[]; s
   const [problem, setProblem] = useState<{ text: string; index: number | null } | null>(null);
   const sections = drafts.filter((draft) => draft.type !== "products").length;
   const dirty = JSON.stringify(drafts) !== savedJson;
+  // Band colors only show on the Website layout (D-147).
+  const website = designDraft?.design.custom?.layout === "website";
 
   // The live preview shows the sections as they are edited, once they are complete enough to draw.
   useEffect(() => {
@@ -125,7 +166,7 @@ export function PageSectionsEditor({ initial, saved }: { initial: PageBlock[]; s
               Add section
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="max-h-[min(28rem,70dvh)] w-56 overflow-y-auto">
             {ADDABLE_BLOCKS.map((type) => {
               const Icon = ICONS[type];
               return (
@@ -161,12 +202,12 @@ export function PageSectionsEditor({ initial, saved }: { initial: PageBlock[]; s
                 )}
               </div>
               {draft.type !== "products" && TITLED_BLOCKS.includes(draft.type) && (
-                <Field id={`block-${index}-title`} label="Section title (optional)" hint="Shows above this section, like the Shop heading.">
-                  <Input id={`block-${index}-title`} value={draft.title ?? ""} maxLength={BLOCK_LIMITS.title} placeholder={draft.type === "video" ? "Watch" : draft.type === "image" ? "Gallery" : draft.type === "testimonial" ? "What students say" : "Links"} onChange={(event) => update(index, { ...draft, title: event.target.value })} />
+                <Field id={`block-${index}-title`} label="Section title (optional)" hint="Shows above this section, like the Shop heading. On the Website layout it also goes in the menu.">
+                  <Input id={`block-${index}-title`} value={draft.title ?? ""} maxLength={BLOCK_LIMITS.title} placeholder={TITLE_PLACEHOLDERS[draft.type] ?? "Links"} onChange={(event) => update(index, { ...draft, title: event.target.value })} />
                 </Field>
               )}
-              <DraftFields draft={draft} index={index} onChange={(next) => update(index, next)} />
-              {draft.type !== "products" && <SectionLook id={`block-${index}`} value={draft.style ?? DEFAULT_SECTION_STYLE} onChange={(style) => update(index, { ...draft, style })} />}
+              <DraftFields draft={draft} index={index} products={products} onChange={(next) => update(index, next)} />
+              {draft.type !== "products" && <SectionLook id={`block-${index}`} value={draft.style ?? DEFAULT_SECTION_STYLE} website={website} onChange={(style) => update(index, { ...draft, style })} />}
               {problem?.index === index && (
                 <Alert variant="error">
                   <AlertDescription>{problem.text}</AlertDescription>
@@ -186,10 +227,26 @@ export function PageSectionsEditor({ initial, saved }: { initial: PageBlock[]; s
   );
 }
 
-/** How a section looks (D-123): its box, alignment and the space around it. */
-function SectionLook({ id, value, onChange }: { id: string; value: SectionStyle; onChange: (style: SectionStyle) => void }) {
+const TITLE_PLACEHOLDERS: Partial<Record<PageBlockType, string>> = {
+  video: "Watch",
+  image: "Gallery",
+  testimonial: "What students say",
+  featured: "Start here",
+  features: "Why it works",
+  steps: "How it works",
+  reviews: "What buyers say",
+  faq: "Questions",
+};
+
+/** How a section looks (D-123): its box, alignment, the space around it, and on Website its band color (D-147). */
+function SectionLook({ id, value, website, onChange }: { id: string; value: SectionStyle; website: boolean; onChange: (style: SectionStyle) => void }) {
   return (
-    <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-3">
+    <div className={`grid gap-3 border-t border-line pt-3 sm:grid-cols-2 ${website ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      {website && (
+        <Field id={`${id}-band`} label="Band color">
+          <ChoiceSelect id={`${id}-band`} size="sm" value={value.band ?? "plain"} onValueChange={(band) => onChange({ ...value, band: band as SectionStyle["band"] })} options={SECTION_BANDS.map((band) => ({ value: band, label: SECTION_BAND_LABELS[band] }))} />
+        </Field>
+      )}
       <Field id={`${id}-box`} label="Box">
         <ChoiceSelect id={`${id}-box`} size="sm" value={value.box} onValueChange={(box) => onChange({ ...value, box: box as SectionStyle["box"] })} options={[{ value: "card", label: "Card" }, { value: "outline", label: "Outline" }, { value: "none", label: "None" }]} />
       </Field>
@@ -203,7 +260,7 @@ function SectionLook({ id, value, onChange }: { id: string; value: SectionStyle;
   );
 }
 
-function DraftFields({ draft, index, onChange }: { draft: Draft; index: number; onChange: (next: Draft) => void }) {
+function DraftFields({ draft, index, products, onChange }: { draft: Draft; index: number; products: ProductChoice[]; onChange: (next: Draft) => void }) {
   const key = `block-${index}`;
   switch (draft.type) {
     case "products":
@@ -288,7 +345,101 @@ function DraftFields({ draft, index, onChange }: { draft: Draft; index: number; 
           </Field>
         </>
       );
+    case "featured":
+      return products.length === 0 && !draft.productSlug ? (
+        <p className="text-sm text-mute">Publish a product first; you can then feature it here.</p>
+      ) : (
+        <Field id={`${key}-product`} label="Product" hint="Shown large, with its cover, price and button. Hidden while the product is not on sale.">
+          <ChoiceSelect id={`${key}-product`} value={draft.productSlug} placeholder="Pick a product" onValueChange={(productSlug) => onChange({ ...draft, productSlug })} options={products.map((product) => ({ value: product.slug, label: product.title }))} />
+        </Field>
+      );
+    case "features":
+    case "steps":
+      return <ItemFields draft={draft} id={key} onChange={onChange} />;
+    case "about":
+      return (
+        <>
+          <Field id={`${key}-heading`} label="Heading (optional)">
+            <Input id={`${key}-heading`} value={draft.heading} maxLength={BLOCK_LIMITS.heading} placeholder="About me" onChange={(event) => onChange({ ...draft, heading: event.target.value })} />
+          </Field>
+          <Field id={`${key}-body`} label="Text" hint={`${draft.body.length}/${BLOCK_LIMITS.body}. Who you are and who you help.`}>
+            <Textarea id={`${key}-body`} value={draft.body} rows={5} maxLength={BLOCK_LIMITS.body} onChange={(event) => onChange({ ...draft, body: event.target.value })} />
+          </Field>
+          <ImageUploader id={`${key}-image`} label="Photo (optional)" kind="cover" shape="wide" value={draft.image} onChange={(image) => onChange({ ...draft, image })} hint="A tall photo of you works best." />
+        </>
+      );
+    case "reviews":
+      return <p className="text-sm text-mute">Shows your latest published reviews with text, from products on sale: the buyer&apos;s short name and the stars. Nothing shows until you have one.</p>;
+    case "faq":
+      return (
+        <div className="flex flex-col gap-3">
+          {draft.items.map((item, i) => (
+            <div key={i} className="flex flex-col gap-3 rounded-md border border-line p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Question {i + 1}</span>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove question ${i + 1}`} disabled={draft.items.length === 1} onClick={() => onChange({ ...draft, items: draft.items.filter((_, j) => j !== i) })}>
+                  <Trash2 aria-hidden="true" className="size-4" />
+                </Button>
+              </div>
+              <Field id={`${key}-q-${i}`} label="Question">
+                <Input id={`${key}-q-${i}`} value={item.question} maxLength={BLOCK_LIMITS.question} onChange={(event) => onChange({ ...draft, items: draft.items.map((value, j) => (j === i ? { ...value, question: event.target.value } : value)) })} />
+              </Field>
+              <Field id={`${key}-a-${i}`} label="Answer">
+                <Textarea id={`${key}-a-${i}`} value={item.answer} rows={3} maxLength={BLOCK_LIMITS.answer} onChange={(event) => onChange({ ...draft, items: draft.items.map((value, j) => (j === i ? { ...value, answer: event.target.value } : value)) })} />
+              </Field>
+            </div>
+          ))}
+          <Button type="button" variant="ghost" size="sm" className="self-start" disabled={draft.items.length >= BLOCK_LIMITS.faqMax} onClick={() => onChange({ ...draft, items: [...draft.items, { question: "", answer: "" }] })}>
+            <Plus aria-hidden="true" className="size-4" />
+            Add a question
+          </Button>
+        </div>
+      );
+    case "cta":
+      return (
+        <>
+          <Field id={`${key}-heading`} label="Heading">
+            <Input id={`${key}-heading`} value={draft.heading} maxLength={BLOCK_LIMITS.heading} placeholder="Ready to start?" onChange={(event) => onChange({ ...draft, heading: event.target.value })} />
+          </Field>
+          <Field id={`${key}-text`} label="Text (optional)" hint={`${draft.text.length}/${BLOCK_LIMITS.ctaText}`}>
+            <Textarea id={`${key}-text`} value={draft.text} rows={2} maxLength={BLOCK_LIMITS.ctaText} onChange={(event) => onChange({ ...draft, text: event.target.value })} />
+          </Field>
+          <ButtonFields id={`${key}-button`} label="Button" value={draft.button} products={products} onChange={(button) => onChange({ ...draft, button })} fieldError={() => null} />
+        </>
+      );
   }
+}
+
+/** The cards of a Benefits or How it works section: a title and a short text each. */
+function ItemFields({ draft, id, onChange }: { draft: Extract<Draft, { type: "features" | "steps" }>; id: string; onChange: (next: Draft) => void }) {
+  const noun = draft.type === "steps" ? "Step" : "Benefit";
+  const set = (i: number, patch: Partial<{ title: string; text: string }>) => onChange({ ...draft, items: draft.items.map((item, j) => (j === i ? { ...item, ...patch } : item)) });
+  return (
+    <div className="flex flex-col gap-3">
+      {draft.items.map((item, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-md border border-line p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold">
+              {noun} {i + 1}
+            </span>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${noun.toLowerCase()} ${i + 1}`} disabled={draft.items.length === 1} onClick={() => onChange({ ...draft, items: draft.items.filter((_, j) => j !== i) })}>
+              <Trash2 aria-hidden="true" className="size-4" />
+            </Button>
+          </div>
+          <Field id={`${id}-item-${i}-title`} label="Title">
+            <Input id={`${id}-item-${i}-title`} value={item.title} maxLength={BLOCK_LIMITS.itemTitle} onChange={(event) => set(i, { title: event.target.value })} />
+          </Field>
+          <Field id={`${id}-item-${i}-text`} label="Text (optional)" hint={`${item.text.length}/${BLOCK_LIMITS.itemText}`}>
+            <Textarea id={`${id}-item-${i}-text`} value={item.text} rows={2} maxLength={BLOCK_LIMITS.itemText} onChange={(event) => set(i, { text: event.target.value })} />
+          </Field>
+        </div>
+      ))}
+      <Button type="button" variant="ghost" size="sm" className="self-start" disabled={draft.items.length >= BLOCK_LIMITS.itemsMax} onClick={() => onChange({ ...draft, items: [...draft.items, { title: "", text: "" }] })}>
+        <Plus aria-hidden="true" className="size-4" />
+        Add a {noun.toLowerCase()}
+      </Button>
+    </div>
+  );
 }
 
 /** Several pictures in one Image section, and the grid they sit in (columns, shape, gap). */

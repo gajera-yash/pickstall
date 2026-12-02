@@ -26,7 +26,7 @@ export function SplitLayout({ store, products, theme, preview }: StoreLayoutProp
         </aside>
 
         <section aria-labelledby="studio-products" className="flex min-w-0 flex-col gap-4">
-          <StoreBlocks blocks={before} theme={theme} />
+          <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
           <h2 id="studio-products" className="font-display text-h3" style={{ fontWeight: preset.displayWeight }}>
             Products
           </h2>
@@ -59,7 +59,7 @@ export function SplitLayout({ store, products, theme, preview }: StoreLayoutProp
               ))}
             </ul>
           )}
-          <StoreBlocks blocks={after} theme={theme} />
+          <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
         </section>
       </div>
     </StoreFrame>

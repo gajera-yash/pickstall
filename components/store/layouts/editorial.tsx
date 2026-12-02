@@ -26,7 +26,7 @@ export function EditorialLayout({ store, products, theme, preview }: StoreLayout
           <StoreHeader store={store} />
         </div>
 
-        <StoreBlocks blocks={before} theme={theme} />
+        <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
         {!featured ? (
           <p className="text-center text-body-l" style={{ color: preset.muted }}>
             New work is coming soon.
@@ -82,7 +82,7 @@ export function EditorialLayout({ store, products, theme, preview }: StoreLayout
             )}
           </>
         )}
-        <StoreBlocks blocks={after} theme={theme} />
+        <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
       </div>
     </StoreFrame>
   );

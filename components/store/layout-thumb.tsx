@@ -99,6 +99,27 @@ export function LayoutThumb({ preset, className }: { preset: ThemePreset; classN
           </span>
         </>
       )}
+      {preset.layout === "website" && (
+        <>
+          <span style={{ width: "100%", height: 4, display: "flex", justifyContent: "space-between" }}>
+            <span style={{ ...dot, width: 4, height: 4 }} />
+            <span style={{ ...dot, width: 9, height: 4 }} />
+          </span>
+          <span style={{ display: "flex", gap: 3, width: "100%", height: 14 }}>
+            <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, justifyContent: "center" }}>
+              <span style={{ height: 3, background: preset.text, borderRadius: 2 }} />
+              <span style={{ ...dot, height: 3, width: "50%" }} />
+            </span>
+            <span style={{ ...card, flex: 1 }} />
+          </span>
+          <span style={{ flex: 1, width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 3 }}>
+            <span style={card} />
+            <span style={card} />
+            <span style={card} />
+          </span>
+          <span style={{ width: "100%", height: 3, background: preset.text, opacity: 0.25, borderRadius: 2 }} />
+        </>
+      )}
       {preset.layout === "academy" && (
         <>
           <span style={{ ...card, width: "100%", height: 9, display: "flex", alignItems: "center", paddingLeft: 3 }}>

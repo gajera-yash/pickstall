@@ -26,7 +26,7 @@ export function BentoLayout({ store, products, theme, preview }: StoreLayoutProp
 
         {before.length > 0 && (
           <li className="@2xl:col-span-2 @4xl:col-span-4">
-            <StoreBlocks blocks={before} theme={theme} />
+            <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
           </li>
         )}
 
@@ -63,7 +63,7 @@ export function BentoLayout({ store, products, theme, preview }: StoreLayoutProp
 
         {after.length > 0 && (
           <li className="@2xl:col-span-2 @4xl:col-span-4">
-            <StoreBlocks blocks={after} theme={theme} />
+            <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
           </li>
         )}
       </ul>

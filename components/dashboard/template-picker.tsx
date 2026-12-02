@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { WEBSITE_LAYOUT_OPEN } from "@/lib/config";
 import { applyDesign } from "@/lib/store-design/rules";
 import { STORE_TEMPLATES, type StoreTemplate } from "@/lib/store-templates/catalog";
 import { THEME_PRESETS } from "@/lib/themes";
@@ -61,7 +62,8 @@ export function TemplatePicker({ hasSections, onApply, onUndo, canUndo }: { hasS
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2">
-        {STORE_TEMPLATES.map((template) => {
+        {/* Website templates only once that layout is open (D-149). */}
+        {STORE_TEMPLATES.filter((template) => WEBSITE_LAYOUT_OPEN || template.design.layout !== "website").map((template) => {
           const look = { ...applyDesign(THEME_PRESETS[template.preset], template.design), accent: template.accent };
           const on = applied === template.id;
           return (

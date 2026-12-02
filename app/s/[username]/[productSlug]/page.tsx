@@ -16,7 +16,8 @@ import { priceDecimals } from "@/lib/products/money";
 import { payableCents } from "@/lib/products/pricing";
 import { listProductReviews } from "@/lib/reviews/public";
 import { productPageSchema, storePath } from "@/lib/seo/store-schema";
-import { findPublicCurriculum, findPublicProduct, findPublicStore } from "@/lib/stores/public";
+import { resolveTheme } from "@/components/store/store-theme";
+import { findPublicCurriculum, findPublicProduct, findPublicStore, listPublicProducts, reviewsForPage } from "@/lib/stores/public";
 
 // Public product page at /@username/product-slug (rewrite in next.config.ts). Only a published
 // product of a published store is shown; anything else is a real 404.
@@ -53,9 +54,13 @@ export default async function PublicProductPage({ params }: PageProps<"/s/[usern
     listProductReviews(store.id, product.id).catch(() => []),
   ]);
   const buyable = context ? canBuy(context) : false;
+  // The Website header's menu needs the store's products and its Reviews section's reviews (D-149).
+  const website = resolveTheme(store.theme).preset.layout === "website";
+  const storeProducts = website ? await listPublicProducts(store.id).catch(() => []) : [];
+  const storeReviews = website ? await reviewsForPage(store.id, store.pageBlocks, storeProducts.map((item) => item.id)) : [];
   return (
     <>
-      <ProductPage store={store} product={product} buyable={buyable} curriculum={curriculum} reviews={reviews} />
+      <ProductPage store={{ ...store, reviews: storeReviews }} product={product} buyable={buyable} curriculum={curriculum} reviews={reviews} storeProducts={storeProducts} />
       <JsonLd data={productPageSchema(store, product, { buyable, rating: product.rating })} />
       <VisitSource />
       <StoreView store={store.slug} product={product.slug} />

@@ -51,7 +51,8 @@ describe("createDraftStore", () => {
         slug: "maya-books",
         name: "Maya Books",
         currency: "usd",
-        theme: { preset: "clean", accent: "#0056FF" },
+        // Tests run with the Website layout open (D-149), so new stores start with it.
+        theme: expect.objectContaining({ preset: "clean", accent: "#0056FF", custom: expect.objectContaining({ layout: "website" }) }),
         planTier: "founding",
         foundingSpot: FOUNDING_SPOTS,
         foundingEndsAt: expect.any(Date),

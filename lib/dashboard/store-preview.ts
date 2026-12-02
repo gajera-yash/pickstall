@@ -2,7 +2,7 @@ import "server-only";
 
 import type { PageBlock } from "@/lib/page-blocks/rules";
 import type { CreatorProduct } from "@/lib/products/queries";
-import { lessonCountsOf, type PublicProduct, type PublicStore } from "@/lib/stores/public";
+import { lessonCountsOf, reviewsForPage, type PublicProduct, type PublicStore } from "@/lib/stores/public";
 import type { CreatorStore } from "@/lib/stores/queries";
 
 /** The published products in the order the public page shows them (`listPublicProducts`). */
@@ -49,5 +49,7 @@ export async function storePreviewData(
     course: product.type === "course" ? { category: product.course?.category ?? null, accessDays: product.course?.accessDays ?? null, lessonCount: lessonCounts.get(product._id) ?? 0 } : null,
     coaching: product.type === "coaching" ? { durationMinutes: product.coaching?.durationMinutes ?? 30 } : null,
   }));
+  // Loaded even before the page has a Reviews section, so adding one in the editor shows them at once.
+  previewStore.reviews = await reviewsForPage(store.id, [{ id: "preview", type: "reviews" }], published.map((product) => product._id));
   return { previewStore, previewProducts };
 }

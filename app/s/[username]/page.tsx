@@ -11,7 +11,7 @@ import { StorePixels } from "@/components/store/store-pixels";
 import { StoreView } from "@/components/store/store-activity";
 import { VisitSource } from "@/components/store/visit-source";
 import { storePageSchema, storePath } from "@/lib/seo/store-schema";
-import { findPublicStore, listPublicProducts } from "@/lib/stores/public";
+import { findPublicStore, listPublicProducts, reviewsForPage } from "@/lib/stores/public";
 
 // Public store page, served at /@username by a rewrite in next.config.ts (D-010). A draft or unknown
 // store is a real 404. The page is rendered per request so a publish or edit shows at once.
@@ -40,9 +40,10 @@ export default async function PublicStorePage({ params }: PageProps<"/s/[usernam
   if (!store) notFound();
   if (!store.isOpen) return <StorePaused storeName={store.name} theme={store.theme} />;
   const products = await listPublicProducts(store.id);
+  const reviews = await reviewsForPage(store.id, store.pageBlocks, products.map((product) => product.id));
   return (
     <>
-      <StorePage store={store} products={products} />
+      <StorePage store={{ ...store, reviews }} products={products} />
       <JsonLd data={storePageSchema(store, products)} />
       <VisitSource />
       <StoreView store={store.slug} />

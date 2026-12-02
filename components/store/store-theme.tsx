@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { STORE_FONTS } from "@/components/store/fonts";
 import { safeImageSrc } from "@/lib/media/media";
+import type { SectionBand } from "@/lib/page-blocks/rules";
 import { EMPTY_DESIGN, IMAGE_OVERLAY, applyDesign, designContrastProblem, safeDesign, type HeadingFont, type StoreDesign } from "@/lib/store-design/rules";
 import { badgeHref } from "@/lib/marketing/acquisition";
 import { THEME_PRESETS, onAccentFor, type ThemePreset } from "@/lib/themes";
@@ -22,6 +23,8 @@ export type StoreTheme = {
   header: StoreDesign["header"];
   backgroundImage: string | null;
   productView: StoreDesign["productView"];
+  /** The Website layout's hero, header button and footer (D-147). */
+  site: StoreDesign["site"];
 };
 
 export function resolveTheme(theme: { preset: keyof typeof THEME_PRESETS; accent: string; custom?: StoreDesign | null }): StoreTheme {
@@ -41,6 +44,28 @@ export function resolveTheme(theme: { preset: keyof typeof THEME_PRESETS; accent
     header: { ...design.header, cover: safeImageSrc(design.header.cover ?? "") },
     backgroundImage: design.background.kind === "image" ? safeImageSrc(design.background.image ?? "") : null,
     productView: design.productView,
+    site: design.site,
+  };
+}
+
+/**
+ * The theme inside a Website band (D-147). Text keeps a contrast the theme already guarantees:
+ * "soft" is the card color (text and secondary text are tested on it), "accent" is the button pair
+ * (the accent with its on-accent color), "inverted" swaps the theme's text and page colors. Inside
+ * a colored band, cards take the band's own color with a faint line, and buttons stay readable.
+ */
+export function bandTheme(theme: StoreTheme, band: SectionBand | undefined): StoreTheme {
+  const p = theme.preset;
+  if (!band || band === "plain") return theme;
+  if (band === "soft") return { ...theme, preset: { ...p, background: p.card, card: p.background, pageGradient: undefined, glassOpacity: undefined } };
+  const background = band === "accent" ? theme.accent : p.text;
+  const text = band === "accent" ? theme.onAccent : p.background;
+  return {
+    ...theme,
+    preset: { ...p, background, text, muted: text, card: background, pageGradient: undefined, glassOpacity: undefined, border: { widthPx: 1, color: "soft" }, shadow: "none" },
+    // On the accent, buttons swap to the on-accent color; elsewhere filled buttons keep their own pair.
+    ...(band === "accent" ? { accent: theme.onAccent, onAccent: theme.accent } : {}),
+    button: { ...theme.button, style: "filled" },
   };
 }
 

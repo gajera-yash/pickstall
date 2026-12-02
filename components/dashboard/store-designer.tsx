@@ -149,10 +149,10 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
               <PageDesignForm key={`theme-${seed.version}`} initial={{ themePreset: seed.themePreset, accent: seed.accent }} saved={saved ? { themePreset: saved.themePreset, accent: saved.accent } : undefined} />
             </TabsContent>
             <TabsContent value="customize" forceMount className="data-[state=inactive]:hidden">
-              <DesignCustomizer key={`custom-${seed.version}`} initial={seed.custom} saved={saved ? saved.custom : undefined} />
+              <DesignCustomizer key={`custom-${seed.version}`} initial={seed.custom} saved={saved ? saved.custom : undefined} products={products.map((product) => ({ slug: product.slug, title: product.title }))} />
             </TabsContent>
             <TabsContent value="sections" forceMount className="data-[state=inactive]:hidden">
-              <PageSectionsEditor key={`sections-${seed.version}`} initial={seed.blocks} saved={saved ? saved.blocks : undefined} />
+              <PageSectionsEditor products={products.map((product) => ({ slug: product.slug, title: product.title }))} key={`sections-${seed.version}`} initial={seed.blocks} saved={saved ? saved.blocks : undefined} />
             </TabsContent>
           </div>
         </Tabs>

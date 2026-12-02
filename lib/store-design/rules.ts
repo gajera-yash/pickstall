@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AA_TEXT, contrastRatio } from "@/lib/contrast";
+import { EMPTY_SITE, siteInput, siteToForm } from "@/lib/store-design/site";
 import { imageField } from "@/lib/stores/schemas";
 import { STORE_LAYOUTS, type StoreLayout, type ThemePreset } from "@/lib/themes";
 
@@ -37,6 +38,7 @@ export const LAYOUT_LABELS: Record<(typeof LAYOUT_CHOICES)[number], string> = {
   bento: "Bento",
   brutalist: "Poster",
   glass: "Glass",
+  website: "Website",
 };
 
 /** The image behind the page is dimmed with the background color at this opacity, so text stays readable. */
@@ -67,6 +69,8 @@ export const storeDesignInput = z
     button: z.object({ shape: z.enum(BUTTON_SHAPES), style: z.enum(BUTTON_STYLES) }),
     header: z.object({ align: z.enum(HEADER_ALIGNS), cover: imageField("Cover image"), showSocial: z.boolean() }),
     productView: z.enum(PRODUCT_VIEWS),
+    /** The Website layout's hero, header button and footer (D-147). Kept when another layout is picked. */
+    site: siteInput,
   })
   .transform((input) => ({
     colors: input.colors,
@@ -80,6 +84,7 @@ export const storeDesignInput = z
     button: input.button,
     header: { align: input.header.align, cover: input.header.cover ?? null, showSocial: input.header.showSocial },
     productView: input.productView,
+    site: input.site,
   }));
 
 export type StoreDesign = z.output<typeof storeDesignInput>;
@@ -99,7 +104,11 @@ export const EMPTY_DESIGN: StoreDesign = {
   button: { shape: "theme", style: "filled" },
   header: { align: "theme", cover: null, showSocial: true },
   productView: "grid",
+  site: EMPTY_SITE,
 };
+
+/** What a new store starts with once the Website layout is open (D-149): that layout, everything else the theme's. */
+export const NEW_STORE_DESIGN: StoreDesign = { ...EMPTY_DESIGN, layout: "website" };
 
 /** The saved design as the form shows it. */
 export function designToForm(design: StoreDesign | null | undefined): StoreDesignForm {
@@ -116,6 +125,7 @@ export function designToForm(design: StoreDesign | null | undefined): StoreDesig
     button: { ...d.button },
     header: { align: d.header.align, cover: d.header.cover ?? "", showSocial: d.header.showSocial },
     productView: d.productView,
+    site: siteToForm(d.site),
   };
 }
 

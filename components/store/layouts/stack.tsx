@@ -27,7 +27,7 @@ export function StackLayout({ store, products, theme, preview }: StoreLayoutProp
         <span aria-hidden="true" className="absolute -top-24 -right-16 -z-10 size-72 rounded-full" style={{ background: `color-mix(in srgb, ${theme.accent} 10%, transparent)` }} />
         <StoreHeader store={store} align="banner" />
       </div>
-      <StoreBlocks blocks={before} theme={theme} />
+      <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
       {products.length === 0 ? (
         <p className="w-full p-6 text-center" style={{ ...cardStyle(theme), color: preset.muted }}>
           Products are coming soon. Check back later.
@@ -70,7 +70,7 @@ export function StackLayout({ store, products, theme, preview }: StoreLayoutProp
           </ul>
         </section>
       )}
-      <StoreBlocks blocks={after} theme={theme} />
+      <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
       </div>
     </StoreFrame>
   );

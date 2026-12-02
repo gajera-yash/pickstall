@@ -10,11 +10,13 @@ import { STORE_TEMPLATES, findTemplate } from "@/lib/store-templates/catalog";
 import { accentSchema } from "@/lib/stores/schemas";
 import { THEME_PRESETS } from "@/lib/themes";
 import { watchUrlFor } from "@/lib/courses/video-links";
+import { buttonToForm } from "@/lib/store-design/site";
 
 describe("store templates", () => {
-  it("has 8 templates with unique ids", () => {
-    expect(STORE_TEMPLATES).toHaveLength(8);
-    expect(new Set(STORE_TEMPLATES.map((template) => template.id)).size).toBe(8);
+  it("has 12 templates with unique ids, 4 of them websites", () => {
+    expect(STORE_TEMPLATES).toHaveLength(12);
+    expect(new Set(STORE_TEMPLATES.map((template) => template.id)).size).toBe(12);
+    expect(STORE_TEMPLATES.filter((template) => template.design.layout === "website").map((template) => template.id)).toEqual(["coach-website", "course-website", "shop-website", "brand-website"]);
     expect(findTemplate("coach")?.name).toBe("Coach");
     expect(findTemplate("nope")).toBeNull();
   });
@@ -28,9 +30,19 @@ describe("store templates", () => {
       expect(designContrastProblem(THEME_PRESETS[template.preset], template.accent, parsed.data)).toBeNull();
     }
     // Sections go through the editor's own rules (videos as links, as the editor sends them).
-    const asSent = template.blocks.map((block) => (block.type === "video" ? { id: block.id, type: "video", links: videosOf(block).map(watchUrlFor) } : block));
+    const asSent = template.blocks.map((block) =>
+      block.type === "video" ? { id: block.id, type: "video", links: videosOf(block).map(watchUrlFor) } : block.type === "cta" ? { ...block, text: block.text ?? "", button: buttonToForm(block.button) } : block.type === "about" ? { ...block, heading: block.heading ?? "", image: block.image ?? "" } : block.type === "features" || block.type === "steps" ? { ...block, items: block.items.map((item) => ({ title: item.title, text: item.text ?? "" })) } : block,
+    );
     const blocks = pageBlocksInput.safeParse(asSent);
     expect(blocks.success).toBe(true);
+    // Saved again, a template's sections come back the same.
+    if (blocks.success) expect(blocks.data).toEqual(template.blocks);
+  });
+
+  it("never makes up reviews or quotes in the website templates", () => {
+    for (const template of STORE_TEMPLATES.filter((item) => item.design.layout === "website")) {
+      expect([template.id, template.blocks.some((block) => block.type === "testimonial")]).toEqual([template.id, false]);
+    }
   });
 });
 

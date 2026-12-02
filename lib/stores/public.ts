@@ -1,8 +1,8 @@
 import "server-only";
 
-import { ratingSummaries } from "@/lib/reviews/public";
+import { listStoreReviews, ratingSummaries, type StoreReview } from "@/lib/reviews/public";
 import type { RatingSummary } from "@/lib/reviews/rules";
-import type { PageBlock } from "@/lib/page-blocks/rules";
+import { REVIEWS_SHOWN, type PageBlock } from "@/lib/page-blocks/rules";
 import { safePixels, type StorePixels } from "@/lib/pixels/rules";
 import { connection } from "next/server";
 
@@ -32,6 +32,8 @@ export type PublicStore = {
   pixels: StorePixels | null;
   /** Page sections around the products (D-101); empty: the page as before. */
   pageBlocks: PageBlock[];
+  /** Published reviews for a Reviews section (D-147); loaded only when the page has one. */
+  reviews?: StoreReview[];
 };
 
 export type PublicProduct = {
@@ -107,6 +109,17 @@ export async function findPublicStore(slug: string): Promise<PublicStore | null>
     pixels: can(storeAccess(doc), "pixels") ? safePixels(doc.pixels) : null,
     pageBlocks: doc.pageBlocks ?? [],
   };
+}
+
+/**
+ * The reviews a store page's Reviews section shows (D-147): none unless the page has that section,
+ * and only for products that are on sale. Never throws: a failed read shows no reviews.
+ */
+export async function reviewsForPage(storeId: string, blocks: PageBlock[], productIds: string[]): Promise<StoreReview[]> {
+  if (!blocks.some((block) => block.type === "reviews")) return [];
+  const onSale = new Set(productIds);
+  const reviews = await listStoreReviews(storeId, REVIEWS_SHOWN * 3).catch(() => []);
+  return reviews.filter((review) => onSale.has(review.productId)).slice(0, REVIEWS_SHOWN);
 }
 
 function toPublicProduct(

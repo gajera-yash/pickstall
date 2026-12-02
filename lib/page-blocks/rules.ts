@@ -2,14 +2,21 @@ import { z } from "zod";
 
 import { parseVideoLink, type LinkedVideo } from "@/lib/courses/video-links";
 import { cleanText } from "@/lib/products/text";
+import { siteButtonInput, type SiteButton } from "@/lib/store-design/site";
 import { httpsUrlSchema, imageField } from "@/lib/stores/schemas";
 
 // Store page sections (D-101). Pure and client-safe: the editor, the server and the store page use
 // the same rules. Every text is cleaned of tags and length-limited; links are https; a video is
 // kept only as a checked YouTube or Vimeo id; an image is an upload (/media/...) or https.
 
-export const PAGE_BLOCKS_MAX = 12;
-export const BLOCK_LIMITS = { heading: 80, body: 2000, alt: 120, linkLabel: 40, linksMax: 6, quote: 400, name: 60, title: 60, imagesMax: 12, videosMax: 6 } as const;
+export const PAGE_BLOCKS_MAX = 20;
+export const BLOCK_LIMITS = {
+  heading: 80, body: 2000, alt: 120, linkLabel: 40, linksMax: 6, quote: 400, name: 60, title: 60, imagesMax: 12, videosMax: 6,
+  // Website sections (D-147).
+  itemTitle: 60, itemText: 240, itemsMax: 6, question: 150, answer: 1000, faqMax: 12, ctaText: 240,
+} as const;
+/** Published reviews a Reviews section shows, newest first (D-147). */
+export const REVIEWS_SHOWN = 6;
 
 /**
  * How an Image section lays out its pictures (several images per section): columns on wide screens
@@ -33,13 +40,23 @@ export type BlockImage = { url: string; alt: string };
 export const SECTION_BOXES = ["card", "outline", "none"] as const;
 export const SECTION_ALIGNS = ["left", "center"] as const;
 export const SECTION_SPACINGS = ["compact", "normal", "roomy"] as const;
-export type SectionStyle = { box: (typeof SECTION_BOXES)[number]; align: (typeof SECTION_ALIGNS)[number]; spacing: (typeof SECTION_SPACINGS)[number] };
+/**
+ * The background of a section's band on the Website layout (D-147): the page, a soft tint, the accent
+ * color, or the theme's colors swapped. Other layouts ignore it. Missing: the page.
+ */
+export const SECTION_BANDS = ["plain", "soft", "accent", "inverted"] as const;
+export type SectionBand = (typeof SECTION_BANDS)[number];
+export const SECTION_BAND_LABELS: Record<SectionBand, string> = { plain: "Page color", soft: "Soft tint", accent: "Accent color", inverted: "Swapped colors" };
+export type SectionStyle = { box: (typeof SECTION_BOXES)[number]; align: (typeof SECTION_ALIGNS)[number]; spacing: (typeof SECTION_SPACINGS)[number]; band?: SectionBand };
 export const DEFAULT_SECTION_STYLE: SectionStyle = { box: "card", align: "left", spacing: "normal" };
 
 /** `title`: the heading above a section, drawn like the store's "Shop" heading. */
 type Styled = { style?: SectionStyle; title?: string };
 /** Sections that take a title (Text has its own Heading). */
-export const TITLED_BLOCKS: PageBlockType[] = ["image", "video", "links", "testimonial"];
+export const TITLED_BLOCKS: PageBlockType[] = ["image", "video", "links", "testimonial", "featured", "features", "steps", "reviews", "faq"];
+/** One card of a Benefits or How it works section. */
+export type BlockItem = { title: string; text: string | null };
+export type FaqItem = { question: string; answer: string };
 export type PageBlock =
   | { id: string; type: "products" }
   | ({ id: string; type: "text"; heading: string | null; body: string } & Styled)
@@ -48,11 +65,33 @@ export type PageBlock =
   | ({ id: string; type: "image"; images?: BlockImage[]; grid?: ImageGrid; url?: string; alt?: string } & Styled)
   | ({ id: string; type: "video"; videos?: LinkedVideo[]; columns?: VideoColumns; video?: LinkedVideo } & Styled)
   | ({ id: string; type: "links"; links: { label: string; url: string }[] } & Styled)
-  | ({ id: string; type: "testimonial"; quote: string; name: string | null } & Styled);
+  | ({ id: string; type: "testimonial"; quote: string; name: string | null } & Styled)
+  // Website sections (D-147); every layout draws them.
+  | ({ id: string; type: "featured"; productSlug: string } & Styled)
+  | ({ id: string; type: "features"; items: BlockItem[] } & Styled)
+  | ({ id: string; type: "steps"; items: BlockItem[] } & Styled)
+  | ({ id: string; type: "about"; heading: string | null; body: string; image: string | null } & Styled)
+  | ({ id: string; type: "reviews" } & Styled)
+  | ({ id: string; type: "faq"; items: FaqItem[] } & Styled)
+  | ({ id: string; type: "cta"; heading: string; text: string | null; button: SiteButton | null } & Styled);
 
 export type PageBlockType = PageBlock["type"];
-export const ADDABLE_BLOCKS: Exclude<PageBlockType, "products">[] = ["text", "image", "video", "links", "testimonial"];
-export const BLOCK_LABELS: Record<PageBlockType, string> = { products: "Products", text: "Text", image: "Image", video: "Video", links: "Links", testimonial: "Testimonial" };
+export const ADDABLE_BLOCKS: Exclude<PageBlockType, "products">[] = ["text", "image", "video", "links", "testimonial", "featured", "features", "steps", "about", "reviews", "faq", "cta"];
+export const BLOCK_LABELS: Record<PageBlockType, string> = {
+  products: "Products",
+  text: "Text",
+  image: "Image",
+  video: "Video",
+  links: "Links",
+  testimonial: "Testimonial",
+  featured: "Featured product",
+  features: "Benefits",
+  steps: "How it works",
+  about: "About",
+  reviews: "Reviews",
+  faq: "FAQ",
+  cta: "Call to action",
+};
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{6,40}$/);
 const text = (max: number, label: string, options: { multiline?: boolean; required?: boolean } = {}) =>
@@ -70,7 +109,15 @@ const imageGrid = z.object({ columns: z.literal(IMAGE_COLUMNS), ratio: z.enum(IM
 
 const title = text(BLOCK_LIMITS.title, "Section title").optional();
 
-const style = z.object({ box: z.enum(SECTION_BOXES), align: z.enum(SECTION_ALIGNS), spacing: z.enum(SECTION_SPACINGS) }).optional();
+const style = z.object({ box: z.enum(SECTION_BOXES), align: z.enum(SECTION_ALIGNS), spacing: z.enum(SECTION_SPACINGS), band: z.enum(SECTION_BANDS).optional() }).optional();
+
+const PRODUCT_SLUG = /^[a-z0-9-]{1,60}$/;
+const cardItem = (label: string) => z.object({ title: text(BLOCK_LIMITS.itemTitle, `${label} title`, { required: true }), text: text(BLOCK_LIMITS.itemText, `${label} text`, { multiline: true }) });
+const items = (label: string) =>
+  z
+    .array(cardItem(label))
+    .min(1, { error: `Add at least one ${label.toLowerCase()} or remove this section.` })
+    .max(BLOCK_LIMITS.itemsMax, { error: `Use up to ${BLOCK_LIMITS.itemsMax} in one section.` });
 
 /** One section as the editor sends it. A video arrives as the pasted link and is parsed here. */
 const blockInput = z.discriminatedUnion("type", [
@@ -103,6 +150,36 @@ const blockInput = z.discriminatedUnion("type", [
       .max(BLOCK_LIMITS.linksMax, { error: `Use up to ${BLOCK_LIMITS.linksMax} links.` }),
   }),
   z.object({ id, style, title, type: z.literal("testimonial"), quote: text(BLOCK_LIMITS.quote, "Quote", { multiline: true, required: true }), name: text(BLOCK_LIMITS.name, "Name") }),
+  z.object({ id, style, title, type: z.literal("featured"), productSlug: z.string().regex(PRODUCT_SLUG, { error: "Featured product: pick a product." }) }),
+  z.object({ id, style, title, type: z.literal("features"), items: items("Benefit") }),
+  z.object({ id, style, title, type: z.literal("steps"), items: items("Step") }),
+  z.object({
+    id,
+    style,
+    type: z.literal("about"),
+    heading: text(BLOCK_LIMITS.heading, "Heading"),
+    body: text(BLOCK_LIMITS.body, "About text", { multiline: true, required: true }),
+    image: imageField("Photo"),
+  }),
+  z.object({ id, style, title, type: z.literal("reviews") }),
+  z.object({
+    id,
+    style,
+    title,
+    type: z.literal("faq"),
+    items: z
+      .array(z.object({ question: text(BLOCK_LIMITS.question, "Question", { required: true }), answer: text(BLOCK_LIMITS.answer, "Answer", { multiline: true, required: true }) }))
+      .min(1, { error: "Add at least one question or remove this section." })
+      .max(BLOCK_LIMITS.faqMax, { error: `Use up to ${BLOCK_LIMITS.faqMax} questions.` }),
+  }),
+  z.object({
+    id,
+    style,
+    type: z.literal("cta"),
+    heading: text(BLOCK_LIMITS.heading, "Heading", { required: true }),
+    text: text(BLOCK_LIMITS.ctaText, "Text"),
+    button: siteButtonInput("Button"),
+  }),
 ]);
 
 /** A one-image (`url`/`alt`) or one-video (`link`) section from older editors, as the list shapes. */
@@ -131,7 +208,10 @@ export const pageBlocksInput = z
       if (seen.has(block.id)) return;
       seen.add(block.id);
       // Only a style that differs from the default is saved.
-      const styled = block.type !== "products" && block.style && (block.style.box !== "card" || block.style.align !== "left" || block.style.spacing !== "normal") ? { style: block.style } : {};
+      const own = block.type !== "products" ? block.style : undefined;
+      // A band is saved only when it is not the page color (D-147).
+      const look_ = own && { box: own.box, align: own.align, spacing: own.spacing, ...(own.band && own.band !== "plain" ? { band: own.band } : {}) };
+      const styled = look_ && (look_.box !== "card" || look_.align !== "left" || look_.spacing !== "normal" || look_.band) ? { style: look_ } : {};
       // An empty title is not saved.
       const look = "title" in block && block.title ? { ...styled, title: block.title } : styled;
       if (block.type === "video") {
@@ -153,6 +233,12 @@ export const pageBlocksInput = z
       }
       else if (block.type === "links") out.push({ id: block.id, type: "links", links: block.links.map((link) => ({ label: link.label, url: link.url as string })), ...look });
       else if (block.type === "testimonial") out.push({ id: block.id, type: "testimonial", quote: block.quote, name: block.name || null, ...look });
+      else if (block.type === "featured") out.push({ id: block.id, type: "featured", productSlug: block.productSlug, ...look });
+      else if (block.type === "features" || block.type === "steps") out.push({ id: block.id, type: block.type, items: block.items.map((item) => ({ title: item.title, text: item.text || null })), ...look });
+      else if (block.type === "about") out.push({ id: block.id, type: "about", heading: block.heading || null, body: block.body, image: block.image ?? null, ...styled });
+      else if (block.type === "reviews") out.push({ id: block.id, type: "reviews", ...look });
+      else if (block.type === "faq") out.push({ id: block.id, type: "faq", items: block.items, ...look });
+      else if (block.type === "cta") out.push({ id: block.id, type: "cta", heading: block.heading, text: block.text || null, button: block.button, ...styled });
       else out.push({ id: block.id, type: "products" });
     });
     const products = out.filter((block) => block.type === "products").length;

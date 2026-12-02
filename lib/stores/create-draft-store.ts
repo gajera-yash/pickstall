@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { isReturningAccount } from "@/lib/account/returning";
 import { canonicalEmail } from "@/lib/auth/email-rules";
-import { DEFAULT_CURRENCY } from "@/lib/config";
+import { DEFAULT_CURRENCY, WEBSITE_LAYOUT_OPEN } from "@/lib/config";
 import { collections } from "@/lib/db/collections";
 import { isDuplicateKeyError } from "@/lib/db/mongo";
 import { logger } from "@/lib/logger";
@@ -12,6 +12,7 @@ import type { StoreAcquisition } from "@/lib/marketing/acquisition";
 import { foundingEndFrom, trialEndFrom } from "@/lib/plans/access";
 import { invalidateFoundingSpots, withFoundingSpot } from "@/lib/plans/founding";
 import { storeNameFromUsername } from "@/lib/stores/store-name";
+import { NEW_STORE_DESIGN } from "@/lib/store-design/rules";
 import { DEFAULT_THEME } from "@/lib/themes";
 
 export type DraftStoreResult = "created" | "taken" | "has_store" | "email_used" | "error";
@@ -43,7 +44,8 @@ export async function createDraftStore(ownerId: string, username: string, ownerE
         bio: null,
         avatarUrl: null,
         socialLinks: [],
-        theme: { ...DEFAULT_THEME },
+        // New stores start as a website once that layout is open (D-149); existing stores never change.
+        theme: WEBSITE_LAYOUT_OPEN ? { ...DEFAULT_THEME, custom: NEW_STORE_DESIGN } : { ...DEFAULT_THEME },
         currency: DEFAULT_CURRENCY,
         stripeAccountId: null,
         stripeChargesEnabled: false,

@@ -23,7 +23,7 @@ export function GlassLayout({ store, products, theme, preview }: StoreLayoutProp
           <StoreHeader store={store} />
         </div>
 
-        <StoreBlocks blocks={before} theme={theme} />
+        <StoreBlocks blocks={before} theme={theme} context={{ store, products }} />
         {products.length === 0 ? (
           <p className="mx-auto w-full max-w-2xl p-6 text-center" style={{ ...cardStyle(theme), color: preset.muted }}>
             Products are coming soon. Check back later.
@@ -53,7 +53,7 @@ export function GlassLayout({ store, products, theme, preview }: StoreLayoutProp
             ))}
           </ul>
         )}
-        <StoreBlocks blocks={after} theme={theme} />
+        <StoreBlocks blocks={after} theme={theme} context={{ store, products }} />
       </div>
     </StoreFrame>
   );
