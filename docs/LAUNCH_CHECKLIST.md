@@ -57,5 +57,5 @@ Use a private window for the buyer. Tick each line; if one fails, note what you 
 - Creators need a PayPal Business account and must create a PayPal app (help is on the Payments page).
 - A PayPal business account in India cannot receive payments from buyers in India.
 - Store currencies are limited to the ones PayPal takes (no INR, HUF or TWD).
-- [ ] **Website store layout (D-147 to D-149):** after steps 1 to 3 are live and checked, set `WEBSITE_LAYOUT_OPEN` to true in a separate change. That opens the layout and its templates and makes it the start of new stores. Do not roll back past D-147 once a store has saved a Website design.
+- [x] **Website store layout (D-147 to D-150):** opened on 2026-12-02, after steps 1 to 3 were live and checked (`WEBSITE_LAYOUT_OPEN` is true). That opens the layout and its templates and makes it the start of new stores. Do not roll back past D-147 once a store has saved a Website design.
 - "Convert price" (D-146) uses free reference rates without an SLA. When they are not available, creators enter the price themselves.

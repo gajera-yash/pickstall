@@ -4,6 +4,11 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-150: The Website store layout is open
+- **Date:** 2026-12-02
+- **Decision (founder, 2026-12-02):** steps 1 to 3 (D-147 to D-149) were live in commit 29e398d and checked: the store and product pages worked, and the layout and its templates were hidden. `WEBSITE_LAYOUT_OPEN` is now true everywhere. Creators can pick the Website layout and its four templates, and new stores start with it (`NEW_STORE_DESIGN`). Existing stores do not change until their creator picks it.
+- **Rollback:** from now on stores can save Website designs. Never roll back past D-147. To close it again, set the switch to false: saved Website designs keep working, but creators can no longer pick it or its templates (a store that uses it can still save it), and new stores start with the plain theme again.
+
 ## D-149: Website store layout, step 3 of 3 (templates, product pages, one switch to open it)
 - **Date:** 2026-12-02
 - **Decision (founder approved the step 2 design, 2026-12-02):**

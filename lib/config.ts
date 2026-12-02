@@ -127,10 +127,10 @@ export const EXCHANGE_RATE_MAX_AGE_DAYS = 5;
 export const EXCHANGE_RATE_LIMIT = { max: 30, windowMinutes: 10 } as const;
 
 /**
- * The Website store layout (D-147) can be picked only where this is true. It stays off in production
- * until its sections and templates are done; saved designs that use it are read everywhere.
+ * The Website store layout (D-147 to D-150). While true, creators can pick it and its templates, and
+ * new stores start with it. Opened on 2026-12-02. Saved designs that use it are read either way.
  */
-export const WEBSITE_LAYOUT_OPEN = process.env.NODE_ENV !== "production";
+export const WEBSITE_LAYOUT_OPEN: boolean = true;
 
 /** Highest amount, in Stripe amount units: Stripe's 8-digit limit for most currencies and payment methods. */
 export const PRICE_MAX_UNITS = 99_999_999;
