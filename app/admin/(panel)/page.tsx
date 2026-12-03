@@ -46,10 +46,10 @@ async function OverviewContent({ searchParams }: Pick<PageProps<"/admin">, "sear
   const previousAverage = averageCents(previous.netUsd.cents, previous.orders);
 
   const attention = [
-    { count: billing.pastDue.length, text: "plan payments past due", href: "/admin/billing" },
-    { count: health.emailFailures24h, text: "order or call emails failed in 24 hours", href: "/admin/health" },
-    { count: health.stuckBroadcasts, text: "broadcasts stuck while sending", href: "/admin/emails" },
-    { count: data.trialsEndingSoon, text: "free trials end within 7 days", href: "/admin/creators?state=trial" },
+    { count: billing.pastDue.length, text: billing.pastDue.length === 1 ? "plan payment past due" : "plan payments past due", href: "/admin/billing" },
+    { count: health.emailFailures24h, text: health.emailFailures24h === 1 ? "order or call email failed in 24 hours" : "order or call emails failed in 24 hours", href: "/admin/health" },
+    { count: health.stuckBroadcasts, text: health.stuckBroadcasts === 1 ? "broadcast stuck while sending" : "broadcasts stuck while sending", href: "/admin/emails" },
+    { count: data.trialsEndingSoon, text: data.trialsEndingSoon === 1 ? "free trial ends within 7 days" : "free trials end within 7 days", href: "/admin/creators?state=trial" },
   ].filter((item) => item.count > 0);
 
   return (
@@ -161,7 +161,7 @@ function TopList({ title, empty, rows }: { title: string; empty: string; rows: {
               </Link>
               <span className="flex flex-col items-end text-sm tabular-nums">
                 <span className="font-semibold">{approxUsdText({ cents: row.netUsd, complete: true })}</span>
-                <span className="text-xs text-mute">{count(row.orders)} sales</span>
+                <span className="text-xs text-mute">{count(row.orders)} {row.orders === 1 ? "sale" : "sales"}</span>
               </span>
             </li>
           ))}
