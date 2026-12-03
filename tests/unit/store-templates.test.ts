@@ -16,7 +16,7 @@ describe("store templates", () => {
   it("has 12 templates with unique ids, 4 of them websites", () => {
     expect(STORE_TEMPLATES).toHaveLength(12);
     expect(new Set(STORE_TEMPLATES.map((template) => template.id)).size).toBe(12);
-    expect(STORE_TEMPLATES.filter((template) => template.design.layout === "website").map((template) => template.id)).toEqual(["coach-website", "course-website", "shop-website", "brand-website"]);
+    expect(STORE_TEMPLATES.filter((template) => template.design.layout === "website").map((template) => template.id)).toEqual(["pulse-website", "studio-website", "academy-website", "pop-website"]);
     expect(findTemplate("coach")?.name).toBe("Coach");
     expect(findTemplate("nope")).toBeNull();
   });

@@ -82,7 +82,7 @@ describe("the Website switch", () => {
     expect(mocks.insertOne.mock.calls[0]?.[0]).toMatchObject({ theme: { preset: "clean", accent: "#0056FF", custom: NEW_STORE_DESIGN } });
     expect(NEW_STORE_DESIGN).toEqual({ ...EMPTY_DESIGN, layout: "website" });
     const picker = renderToStaticMarkup(createElement(TemplatePicker, { hasSections: false, onApply: () => {}, onUndo: () => {}, canUndo: false }));
-    expect(picker).toContain("Use the Coach website template");
+    expect(picker).toContain("Use the Pulse website template");
   });
 
   it("while closed: new stores keep the plain theme, and only the older templates show", async () => {

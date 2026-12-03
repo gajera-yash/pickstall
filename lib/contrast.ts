@@ -26,6 +26,15 @@ export function contrastRatio(foreground: string, background: string): number {
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
 }
 
+/**
+ * True for a background dark enough that a logo made for white pages would disappear on it: it is
+ * nearer to black than to white in contrast terms (D-151).
+ */
+export function isDarkBackground(hex: string): boolean {
+  // White and black have the same contrast on a luminance of sqrt(1.05 x 0.05) - 0.05.
+  return relativeLuminance(hex) < Math.sqrt(1.05 * 0.05) - 0.05;
+}
+
 /** WCAG AA minimums: 4.5 for normal text, 3 for large text and UI components. */
 export const AA_TEXT = 4.5;
 export const AA_LARGE_OR_UI = 3;

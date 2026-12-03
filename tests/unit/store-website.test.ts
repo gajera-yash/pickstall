@@ -51,12 +51,13 @@ describe("website settings", () => {
     expect(EMPTY_DESIGN.site).toEqual(EMPTY_SITE);
     expect(storeDesignInput.parse(designToForm(null))).toEqual(EMPTY_DESIGN);
     const saved = website((f) => {
-      f.site.hero = { look: "cover", headline: "  Learn <b>UI</b>  ", text: "Line one\nLine two", image: IMAGE, primary: button("Start now", "product", "ui-course"), secondary: button("Read more", "url", "https://example.com/about") };
+      f.site.hero = { look: "cover", headline: "  Learn <b>UI</b>  ", text: "Line one\nLine two", image: IMAGE, primary: button("Start now", "product", "ui-course"), secondary: button("Read more", "url", "https://example.com/about"), chips: ["", "", "", ""] };
       f.site.cta = button("Shop", "products");
       f.site.footer = "Made with care";
     });
     expect(saved.site).toEqual({
-      hero: { look: "cover", headline: "Learn UI", text: "Line one\nLine two", image: IMAGE, primary: { label: "Start now", target: { kind: "product", slug: "ui-course" } }, secondary: { label: "Read more", target: { kind: "url", url: "https://example.com/about" } } },
+      style: "classic",
+      hero: { look: "cover", headline: "Learn UI", text: "Line one\nLine two", image: IMAGE, chips: [], primary: { label: "Start now", target: { kind: "product", slug: "ui-course" } }, secondary: { label: "Read more", target: { kind: "url", url: "https://example.com/about" } } },
       cta: { label: "Shop", target: { kind: "products" } },
       footer: "Made with care",
     });

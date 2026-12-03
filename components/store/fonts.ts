@@ -1,4 +1,4 @@
-import { Fraunces, JetBrains_Mono, Playfair_Display, Poppins, Space_Grotesk } from "next/font/google";
+import { Anton, Fraunces, JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans, Poppins, Space_Grotesk } from "next/font/google";
 
 import type { HeadingFont } from "@/lib/store-design/rules";
 
@@ -11,6 +11,9 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-store-
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-store-grotesk", display: "swap", preload: false });
 const poppins = Poppins({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-store-poppins", display: "swap", preload: false });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-store-mono", display: "swap", preload: false });
+// The Website styles' headline fonts (D-152). Anton has one weight, so pages that use it turn off fake bold.
+const condensed = Anton({ subsets: ["latin"], weight: "400", variable: "--font-store-condensed", display: "swap", preload: false });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-store-jakarta", display: "swap", preload: false });
 
 /**
  * The class that defines a custom headline font and the CSS variable it sets. "sans" is the app's
@@ -23,4 +26,6 @@ export const STORE_FONTS: Record<Exclude<HeadingFont, "theme">, { className: str
   grotesk: { className: grotesk.variable, cssVar: "var(--font-store-grotesk)" },
   poppins: { className: poppins.variable, cssVar: "var(--font-store-poppins)" },
   mono: { className: mono.variable, cssVar: "var(--font-store-mono)" },
+  condensed: { className: condensed.variable, cssVar: "var(--font-store-condensed)" },
+  jakarta: { className: jakarta.variable, cssVar: "var(--font-store-jakarta)" },
 };

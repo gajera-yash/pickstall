@@ -4,6 +4,26 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-152: Four Website styles: Pulse, Studio, Academy and Pop
+- **Date:** 2026-12-03
+- **Decision (founder approved the concept page, 2026-12-03):** the Website layout gets a style setting, `theme.custom.site.style`: classic (the D-147 look) or one of four styles. Each style changes more than color. Their patterns come from current fitness, coaching and course landing pages on Dribbble (Behance refused automated reading). No single design was copied.
+  - **Pulse (bold, athletic):** on wide pages a full-width photo fades into the page behind the text; on phones the photo sits above the text, so the text is always on the plain page color. Huge headings in capitals, a moving strip of the highlights in the accent color, square buttons, cards with an accent line on top.
+  - **Studio (calm, editorial):** the photo in an arched frame, pill buttons, soft shadows and round corners.
+  - **Academy (clean, structured):** the photo in a rounded frame with the first two highlights floating on it, a soft accent gradient behind the hero, rounded buttons, outlined cards.
+  - **Pop (bright, playful):** the photo in a round frame with a thick outline and a hard shadow, the first highlight as a tilted badge, pill buttons, outlined cards with a hard shadow.
+- **How it applies:** a style sets corners, border, shadow and the button shape before the creator's own design (`withStyleLook`), so anything the creator chose in Customize still wins. The colors stay the creator's, and the D-123 contrast checks apply unchanged. Other layouts and the classic look are not affected.
+- **Highlights:** up to 4 short texts (24 characters) shown with the hero, cleaned of tags. The editor says to use only true things.
+- **Fonts:** two more headline fonts, Bold condensed (Anton) and Clean geometric (Plus Jakarta Sans), self-hosted by `next/font` and loaded only by the stores that use them. Anton has one weight, so its pages turn off fake bold.
+- **Section titles** on the Website layout are larger.
+- **Motion:** the Pulse strip moves slowly and stops under reduced motion. Its words are already in the hero, so screen readers skip it.
+- **Templates:** the four Website templates of D-149 are replaced by one per style: Pulse website, Studio website, Academy website and Pop website, each with its own colors, font, highlights and sample sections, and no made-up reviews. Stores that saved one of the old templates keep their design.
+- **Data:** new optional fields `site.style` and `site.hero.chips`, and two new values for the headline font. Designs saved before read as classic with no highlights, and an unknown style also reads as classic. No migration or index.
+
+## D-151: The "Powered by" logo stays visible on dark store footers
+- **Date:** 2026-12-03
+- **Problem:** the logo is blended onto white pages with `mix-blend-multiply`, so on a dark footer (for example the Personal brand template) it almost disappeared.
+- **Fix:** on a dark background the logo sits on a small white tile (`Wordmark onDark`). A background is dark when it is nearer to black than to white in contrast terms (`isDarkBackground`). It applies to the Website footer (the card color) and to the other layouts' footer (the page color, the first gradient color).
+
 ## D-150: The Website store layout is open
 - **Date:** 2026-12-02
 - **Decision (founder, 2026-12-02):** steps 1 to 3 (D-147 to D-149) were live in commit 29e398d and checked: the store and product pages worked, and the layout and its templates were hidden. `WEBSITE_LAYOUT_OPEN` is now true everywhere. Creators can pick the Website layout and its four templates, and new stores start with it (`NEW_STORE_DESIGN`). Existing stores do not change until their creator picks it.

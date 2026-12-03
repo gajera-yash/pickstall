@@ -9,7 +9,7 @@ import { STORE_LAYOUTS, type StoreLayout, type ThemePreset } from "@/lib/themes"
 // page use the same rules. A design is a set of optional overrides on top of the chosen theme; a
 // missing field keeps the theme's own value. Only fixed options and #RRGGBB colors: no CSS, no HTML.
 
-export const HEADING_FONTS = ["theme", "sans", "serif", "playfair", "grotesk", "poppins", "mono"] as const;
+export const HEADING_FONTS = ["theme", "sans", "serif", "playfair", "grotesk", "poppins", "mono", "condensed", "jakarta"] as const;
 export type HeadingFont = (typeof HEADING_FONTS)[number];
 export const HEADING_FONT_LABELS: Record<HeadingFont, string> = {
   theme: "Theme font",
@@ -19,6 +19,8 @@ export const HEADING_FONT_LABELS: Record<HeadingFont, string> = {
   grotesk: "Techy grotesk",
   poppins: "Friendly round",
   mono: "Typewriter mono",
+  condensed: "Bold condensed",
+  jakarta: "Clean geometric",
 };
 
 export const BACKGROUND_KINDS = ["theme", "solid", "gradient", "image"] as const;

@@ -183,6 +183,8 @@
   --animate-print: print 0.7s var(--ease-out) both;
   --animate-pop: pop var(--dur-slow) var(--ease-out) both;
   --animate-tear: tear 0.6s var(--ease-in-out) both;
+  /* The Pulse style's strip of highlights (D-152): the text is doubled, so half a turn loops. */
+  --animate-marquee: marquee 28s linear infinite;
 
   @keyframes sign-swing {
     0% { transform: rotate(-9deg); }
@@ -202,6 +204,10 @@
   @keyframes pop {
     from { opacity: 0; transform: scale(0.92) translateY(6px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
   @keyframes tear {
     from { opacity: 1; transform: translate(0, 0) rotate(0deg); }

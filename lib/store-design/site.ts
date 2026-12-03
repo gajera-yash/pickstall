@@ -11,7 +11,15 @@ export const HERO_LOOKS = ["split", "center", "cover"] as const;
 export type HeroLook = (typeof HERO_LOOKS)[number];
 export const HERO_LOOK_LABELS: Record<HeroLook, string> = { split: "Image beside the text", center: "Centered", cover: "Full background image" };
 
-export const SITE_LIMITS = { headline: 80, text: 240, buttonLabel: 24, footer: 160 } as const;
+export const SITE_LIMITS = { headline: 80, text: 240, buttonLabel: 24, footer: 160, chip: 24, chipsMax: 4 } as const;
+
+/**
+ * The Website style (D-152): how the hero, headings, cards and buttons look. "classic" is the look
+ * from D-147. The others take their pattern from current landing page design, never one design.
+ */
+export const SITE_STYLES = ["classic", "pulse", "studio", "academy", "pop"] as const;
+export type SiteStyle = (typeof SITE_STYLES)[number];
+export const SITE_STYLE_LABELS: Record<SiteStyle, string> = { classic: "Classic", pulse: "Pulse: bold and athletic", studio: "Studio: calm and editorial", academy: "Academy: clean and structured", pop: "Pop: bright and playful" };
 
 /** Where a website button goes. Section targets come with the new sections. */
 export const SITE_TARGET_KINDS = ["none", "products", "product", "url"] as const;
@@ -22,7 +30,9 @@ export type SiteTarget = { kind: "products" } | { kind: "product"; slug: string 
 export type SiteButton = { label: string; target: SiteTarget };
 
 export type SiteDesign = {
-  hero: { look: HeroLook; headline: string | null; text: string | null; image: string | null; primary: SiteButton | null; secondary: SiteButton | null };
+  style: SiteStyle;
+  /** `chips`: up to 4 short highlights shown with the hero ("12-week plan"), D-152. */
+  hero: { look: HeroLook; headline: string | null; text: string | null; image: string | null; primary: SiteButton | null; secondary: SiteButton | null; chips: string[] };
   /** The button at the right of the header. Null: "Shop now" to the products, when there are any. */
   cta: SiteButton | null;
   /** A line in the footer. Null: the store's bio. */
@@ -30,7 +40,8 @@ export type SiteDesign = {
 };
 
 export const EMPTY_SITE: SiteDesign = {
-  hero: { look: "split", headline: null, text: null, image: null, primary: null, secondary: null },
+  style: "classic",
+  hero: { look: "split", headline: null, text: null, image: null, primary: null, secondary: null, chips: [] },
   cta: null,
   footer: null,
 };
@@ -38,7 +49,9 @@ export const EMPTY_SITE: SiteDesign = {
 /** A button as the form edits it: what it says, where it goes, and the product slug or link. */
 export type SiteButtonForm = { label: string; kind: SiteTargetKind; value: string };
 export type SiteDesignForm = {
-  hero: { look: HeroLook; headline: string; text: string; image: string; primary: SiteButtonForm; secondary: SiteButtonForm };
+  style: SiteStyle;
+  /** Always 4 entries in the form; empty ones are not saved. */
+  hero: { look: HeroLook; headline: string; text: string; image: string; primary: SiteButtonForm; secondary: SiteButtonForm; chips: string[] };
   cta: SiteButtonForm;
   footer: string;
 };
@@ -84,8 +97,22 @@ export const siteButtonInput = (label: string) =>
       return { label: text, target: { kind: "url", url: url.data } };
     });
 
+const chips = z
+  .array(z.string().max(SITE_LIMITS.chip * 4))
+  .max(SITE_LIMITS.chipsMax, { error: `Use up to ${SITE_LIMITS.chipsMax} highlights.` })
+  .transform((values, ctx) => {
+    const out: string[] = [];
+    values.forEach((value, index) => {
+      const text = cleanText(value).replace(/\s+/g, " ");
+      if (text.length > SITE_LIMITS.chip) ctx.addIssue({ code: "custom", path: [index], message: `Highlight ${index + 1}: use ${SITE_LIMITS.chip} characters or fewer.` });
+      else if (text) out.push(text);
+    });
+    return out;
+  });
+
 export const siteInput = z
   .object({
+    style: z.enum(SITE_STYLES),
     hero: z.object({
       look: z.enum(HERO_LOOKS),
       headline: text(SITE_LIMITS.headline, "Headline"),
@@ -93,12 +120,14 @@ export const siteInput = z
       image: imageField("Hero image"),
       primary: siteButtonInput("First button"),
       secondary: siteButtonInput("Second button"),
+      chips,
     }),
     cta: siteButtonInput("Header button"),
     footer: text(SITE_LIMITS.footer, "Footer text", true),
   })
   .transform(
     (input): SiteDesign => ({
+      style: input.style,
       hero: { ...input.hero, image: input.hero.image ?? null },
       cta: input.cta,
       footer: input.footer,
@@ -115,8 +144,12 @@ export const buttonToForm = (value: SiteButton | null | undefined): SiteButtonFo
 export function siteToForm(site: SiteDesign | null | undefined): SiteDesignForm {
   const s = site ?? EMPTY_SITE;
   const hero = s.hero ?? EMPTY_SITE.hero;
+  const savedChips = Array.isArray(hero.chips) ? hero.chips.filter((chip) => typeof chip === "string").slice(0, SITE_LIMITS.chipsMax) : [];
   return {
+    // A style this version does not know falls back to the classic look.
+    style: SITE_STYLES.includes(s.style) ? s.style : "classic",
     hero: {
+      chips: [...savedChips, "", "", "", ""].slice(0, SITE_LIMITS.chipsMax),
       look: HERO_LOOKS.includes(hero.look) ? hero.look : "split",
       headline: hero.headline ?? "",
       text: hero.text ?? "",

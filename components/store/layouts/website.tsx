@@ -9,7 +9,7 @@ import { WebsiteMenu } from "@/components/store/layouts/website-menu";
 import { StoreBlock, blockShows } from "@/components/store/store-blocks";
 import { SocialLinks } from "@/components/store/store-header";
 import { bandTheme, buttonStyle, cardStyle, frameStyle, type StoreTheme } from "@/components/store/store-theme";
-import { AA_TEXT, contrastRatio } from "@/lib/contrast";
+import { AA_TEXT, contrastRatio, isDarkBackground } from "@/lib/contrast";
 import { badgeHref } from "@/lib/marketing/acquisition";
 import { safeImageSrc } from "@/lib/media/media";
 import type { PageBlock, SectionBand, SectionStyle } from "@/lib/page-blocks/rules";
@@ -31,6 +31,7 @@ export function WebsiteLayout({ store, products, theme, preview }: StoreLayoutPr
   return (
     <WebsiteShell store={store} products={products} theme={theme} preview={preview} onStorePage>
       <Hero store={store} products={products} theme={theme} href={href} />
+      {theme.site.style === "pulse" && <HighlightStrip chips={theme.site.hero.chips} theme={theme} />}
       {blocks.map((block) =>
         block.type === "products" ? (
           <Band key={block.id} id="products" theme={theme} band="soft">
@@ -38,7 +39,7 @@ export function WebsiteLayout({ store, products, theme, preview }: StoreLayoutPr
           </Band>
         ) : (
           <Band key={block.id} id={`section-${block.id}`} theme={theme} band={block.style?.band} spacing={block.style?.spacing}>
-            {(inner) => <StoreBlock block={block} theme={inner} context={context} />}
+            {(inner) => <StoreBlock block={block} theme={inner} context={context} large />}
           </Band>
         ),
       )}
@@ -70,7 +71,8 @@ export function WebsiteShell({ store, products, theme, preview = false, onStoreP
   const Body = preview ? "div" : "main";
 
   return (
-    <div className={cn("@container flex flex-col", !preview && "min-h-dvh", frame.className)} style={frame.style}>
+    // Pulse (D-152) sets its page and section headings in capitals.
+    <div className={cn("@container flex flex-col", !preview && "min-h-dvh", theme.uppercase && "[&_h1]:uppercase [&_h2]:uppercase", frame.className)} style={frame.style}>
       <header className="sticky top-0 z-20 border-b backdrop-blur" style={{ background: `color-mix(in srgb, ${preset.background} 88%, transparent)`, borderColor: line(theme) }}>
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 @3xl:px-8">
           <a href={onStorePage ? "#top" : `/@${store.slug}`} className="flex min-w-0 items-center gap-2.5 font-display text-h4" style={{ fontWeight: preset.displayWeight }}>
@@ -141,7 +143,7 @@ export function WebsiteShell({ store, products, theme, preview = false, onStoreP
           <span className="flex items-center gap-2">
             Powered by
             {/* On live store pages the logo link is tagged with this store (D-119); the preview keeps plain "/". */}
-            <Wordmark className="h-5" href={preview ? "/" : badgeHref(store.slug)} />
+            <Wordmark className="h-5" href={preview ? "/" : badgeHref(store.slug)} onDark={isDarkBackground(preset.card)} />
           </span>
         </div>
       </footer>
@@ -184,7 +186,7 @@ function ProductsSection({ store, products, theme }: { store: PublicStore; produ
   return (
     <>
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-h2 @3xl:text-h1" style={{ fontWeight: preset.displayWeight }}>
+        <h2 className="font-display text-h2 @3xl:text-display" style={{ fontWeight: preset.displayWeight }}>
           {products.length === 1 ? "Featured" : "Shop"}
         </h2>
         <p style={{ color: preset.muted }}>{products.length === 0 ? "Products are coming soon. Check back later." : `${products.length} ${products.length === 1 ? "product" : "products"}`}</p>
@@ -257,40 +259,69 @@ function Avatar({ store, theme, className }: { store: PublicStore; theme: StoreT
   );
 }
 
-/**
- * The first screen: the creator's headline (or the store name), text (or the bio) and up to two
- * buttons, with an image beside it, centered, or behind it. Without an image of their own: the first
- * product's cover, then an accent panel with the store's initial.
- */
-function Hero({ store, products, theme, href }: { store: PublicStore; products: PublicProduct[]; theme: StoreTheme; href: (button: SiteButton | null) => string | null }) {
-  const { preset } = theme;
-  const hero = (theme.site ?? EMPTY_SITE).hero;
-  const image = safeImageSrc(hero.image ?? "") ?? safeImageSrc(products.find((product) => safeImageSrc(product.coverUrl))?.coverUrl ?? "");
-  const cover = hero.look === "cover" && image !== null;
-  const textColor = cover ? HERO_IMAGE_SHADE.text : preset.text;
-  const mutedColor = cover ? HERO_IMAGE_SHADE.text : preset.muted;
-  const center = hero.look === "center" || cover;
-  // The creator's buttons, else one to the products when there are any.
+/** The hero's buttons: the creator's, else one to the products when there are any. */
+function heroButtons(products: PublicProduct[], theme: StoreTheme, href: (button: SiteButton | null) => string | null) {
+  const hero = theme.site.hero;
   const buttons = [hero.primary, hero.secondary].flatMap((button, index) => {
     const link = href(button);
     return button && link ? [{ label: button.label, href: link, outline: index === 1 }] : [];
   });
   if (buttons.length === 0 && products.length > 0) buttons.push({ label: "See the products", href: "#products", outline: false });
+  return buttons;
+}
 
-  const words = (
+/** The hero's picture: the creator's image, else the first product cover. */
+function heroImage(theme: StoreTheme, products: PublicProduct[]): string | null {
+  return safeImageSrc(theme.site.hero.image ?? "") ?? safeImageSrc(products.find((product) => safeImageSrc(product.coverUrl))?.coverUrl ?? "");
+}
+
+/** The highlights as small tags, in the style's own shape. */
+function Chips({ chips, theme, className }: { chips: string[]; theme: StoreTheme; className?: string }) {
+  if (chips.length === 0) return null;
+  const { preset } = theme;
+  const style = theme.site.style;
+  const look: CSSProperties =
+    style === "pop"
+      ? { background: preset.card, color: preset.text, border: `2px solid ${preset.text}`, borderRadius: 999 }
+      : style === "studio"
+        ? { background: preset.card, color: preset.text, borderRadius: 999 }
+        : style === "academy"
+          ? { background: preset.card, color: preset.text, border: `1px solid ${line(theme)}`, borderRadius: 10 }
+          : { border: `1px solid ${line(theme)}`, borderRadius: Math.min(preset.radiusPx, 999), color: preset.text };
+  return (
+    <ul className={cn("flex flex-wrap gap-2", className)}>
+      {chips.map((chip) => (
+        <li key={chip} className="px-3 py-1.5 text-sm font-semibold break-words" style={look}>
+          {chip}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The headline, text and buttons every hero shares. */
+function HeroWords({ store, products, theme, href, center = false, color, muted, chips = true }: { store: PublicStore; products: PublicProduct[]; theme: StoreTheme; href: (button: SiteButton | null) => string | null; center?: boolean; color?: string; muted?: string; chips?: boolean }) {
+  const { preset } = theme;
+  const hero = theme.site.hero;
+  const style = theme.site.style;
+  const buttons = heroButtons(products, theme, href);
+  // Each style's headline: Pulse condensed and huge, Studio and Pop large, Academy tight.
+  const size = style === "pulse" ? "text-[clamp(2.75rem,7cqw,5.5rem)] leading-[0.95]" : style === "classic" ? "text-h1 @3xl:text-display-l" : "text-[clamp(2.25rem,5.5cqw,4.25rem)] leading-[1.02]";
+  return (
     <div className={cn("flex max-w-2xl flex-col gap-5", center && "items-center text-center")}>
-      <h1 className="font-display text-h1 break-words @3xl:text-display-l" style={{ fontWeight: preset.displayWeight, color: textColor }}>
+      {chips && <Chips chips={hero.chips} theme={theme} className={cn(center && "justify-center")} />}
+      <h1 className={cn("font-display break-words tracking-tight", size)} style={{ fontWeight: preset.displayWeight, color: color ?? preset.text }}>
         {hero.headline ?? store.name}
       </h1>
       {(hero.text ?? store.bio) && (
-        <p className="text-body-l break-words whitespace-pre-line" style={{ color: mutedColor }}>
+        <p className="max-w-xl text-body-l break-words whitespace-pre-line" style={{ color: muted ?? preset.muted }}>
           {hero.text ?? store.bio}
         </p>
       )}
       {buttons.length > 0 && (
         <div className={cn("flex flex-wrap gap-3", center && "justify-center")}>
           {buttons.map((button) => (
-            <ActionLink key={button.href + button.label} href={button.href} theme={theme} outline={button.outline} style={cover && button.outline ? { color: HERO_IMAGE_SHADE.text, borderColor: HERO_IMAGE_SHADE.text } : undefined}>
+            <ActionLink key={button.href + button.label} href={button.href} theme={theme} outline={button.outline} style={color && button.outline ? { color, borderColor: color } : undefined}>
               {button.label}
               {!button.outline && <ArrowRight aria-hidden="true" className="size-4" />}
             </ActionLink>
@@ -299,37 +330,151 @@ function Hero({ store, products, theme, href }: { store: PublicStore; products: 
       )}
     </div>
   );
+}
 
-  if (cover) {
-    const shade = `color-mix(in srgb, ${HERO_IMAGE_SHADE.color} ${HERO_IMAGE_SHADE.opacity * 100}%, transparent)`;
-    return (
-      <section id="top" aria-label="Introduction" className="w-full scroll-mt-16" style={{ backgroundImage: `linear-gradient(${shade}, ${shade}), url("${image.replace(/["\\\n]/g, "")}")`, backgroundSize: "cover", backgroundPosition: "center" }}>
-        <div className="mx-auto flex min-h-[28rem] w-full max-w-6xl items-center justify-center px-4 py-20 @3xl:min-h-[34rem] @3xl:px-8">{words}</div>
-      </section>
+/** A picture in the hero, or an accent panel with the store's initial when there is none. */
+function HeroPicture({ store, theme, image, className, style }: { store: PublicStore; theme: StoreTheme; image: string | null; className?: string; style?: CSSProperties }) {
+  const { preset } = theme;
+  if (image) {
+    // An upload or the creator's https link on any host, so next/image (fixed hosts) cannot load it.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={image} alt="" referrerPolicy="no-referrer" fetchPriority="high" className={cn("w-full object-cover", className)} style={style} />;
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("relative isolate flex w-full items-center justify-center overflow-hidden", className)}
+      style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${theme.accent} 30%, ${preset.card}) 0%, color-mix(in srgb, ${theme.accent} 8%, ${preset.card}) 100%)`, ...style }}
+    >
+      <span className="absolute -top-16 -right-12 -z-10 size-64 rounded-full" style={{ background: `color-mix(in srgb, ${theme.accent} 18%, transparent)` }} />
+      <Avatar store={store} theme={theme} className="size-28 text-h1" />
+    </span>
+  );
+}
+
+/**
+ * The first screen. Classic (D-147): image beside, centered, or behind the text. The Website styles
+ * (D-152) each have their own composition: Pulse a full-width photo fading into the page, Studio an
+ * arched frame, Academy a rounded frame with highlights on it, Pop a round sticker with a badge.
+ */
+function Hero({ store, products, theme, href }: { store: PublicStore; products: PublicProduct[]; theme: StoreTheme; href: (button: SiteButton | null) => string | null }) {
+  const { preset } = theme;
+  const hero = theme.site.hero;
+  const style = theme.site.style;
+  const image = heroImage(theme, products);
+  const section = (children: ReactNode, sectionStyle?: CSSProperties) => (
+    <section id="top" aria-label="Introduction" className="w-full scroll-mt-16" style={sectionStyle}>
+      {children}
+    </section>
+  );
+  const props = { store, products, theme, href };
+
+  if (style === "pulse") {
+    const bg = preset.background;
+    // On wide pages the photo fills the right and fades into the page behind the text; on phones it
+    // sits above the text, so the text is always on the plain page color.
+    return section(
+      <div className="relative isolate grid w-full @3xl:min-h-[36rem] @3xl:items-center">
+        <div className="relative -z-10 h-64 @3xl:absolute @3xl:inset-0 @3xl:h-auto">
+          <HeroPicture store={store} theme={theme} image={image} className="absolute inset-0 h-full" />
+          <span aria-hidden="true" className="absolute inset-0 @3xl:hidden" style={{ background: `linear-gradient(180deg, transparent 40%, ${bg} 100%)` }} />
+          <span aria-hidden="true" className="absolute inset-0 hidden @3xl:block" style={{ background: `linear-gradient(90deg, ${bg} 0%, ${bg} 42%, color-mix(in srgb, ${bg} 55%, transparent) 64%, color-mix(in srgb, ${bg} 10%, transparent) 100%)` }} />
+        </div>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-14 @3xl:px-8 @3xl:py-24">
+          <HeroWords {...props} />
+        </div>
+      </div>,
     );
   }
 
-  return (
-    <section id="top" aria-label="Introduction" className="w-full scroll-mt-16">
-      <div className={cn("mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 @3xl:px-8 @3xl:py-24", hero.look === "split" && "@3xl:grid-cols-2", center && "justify-items-center")}>
-        {words}
-        {hero.look === "split" &&
-          (image ? (
-            // An upload or the creator's https link on any host, so next/image (fixed hosts) cannot load it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" referrerPolicy="no-referrer" fetchPriority="high" className="aspect-[4/3] w-full object-cover" style={{ borderRadius: preset.radiusPx, ...cardBorder(theme) }} />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="relative isolate flex aspect-[4/3] w-full items-center justify-center overflow-hidden"
-              style={{ borderRadius: preset.radiusPx, background: `linear-gradient(135deg, color-mix(in srgb, ${theme.accent} 28%, ${preset.card}) 0%, color-mix(in srgb, ${theme.accent} 8%, ${preset.card}) 100%)` }}
-            >
-              <span className="absolute -top-16 -right-12 -z-10 size-64 rounded-full" style={{ background: `color-mix(in srgb, ${theme.accent} 16%, transparent)` }} />
-              <Avatar store={store} theme={theme} className="size-28 text-h1" />
+  if (style === "studio") {
+    return section(
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 @3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] @3xl:px-8 @3xl:py-24">
+        <HeroWords {...props} />
+        <HeroPicture store={store} theme={theme} image={image} className="aspect-[4/5] max-h-[34rem] @3xl:max-h-none" style={{ borderRadius: "999px 999px 24px 24px" }} />
+      </div>,
+    );
+  }
+
+  if (style === "academy") {
+    const [first, second] = hero.chips;
+    const floating = (text: string, place: string) => (
+      <span className={cn("absolute flex max-w-[70%] items-center gap-2 px-3 py-2 text-sm font-semibold break-words", place)} style={{ ...cardStyle(theme), borderRadius: 14 }}>
+        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: theme.accent }} />
+        {text}
+      </span>
+    );
+    return section(
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 @3xl:grid-cols-2 @3xl:px-8 @3xl:py-24">
+        <HeroWords {...props} chips={hero.chips.length > 2} />
+        <div className="relative px-3 py-5">
+          <HeroPicture store={store} theme={theme} image={image} className="aspect-[4/3]" style={{ borderRadius: 28 }} />
+          {first && floating(first, "top-0 left-0")}
+          {second && floating(second, "right-0 bottom-0")}
+        </div>
+      </div>,
+      { background: `linear-gradient(180deg, color-mix(in srgb, ${theme.accent} 8%, ${preset.background}) 0%, ${preset.background} 100%)` },
+    );
+  }
+
+  if (style === "pop") {
+    const [badge] = hero.chips;
+    return section(
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] @3xl:px-8 @3xl:py-24">
+        <HeroWords {...props} />
+        <div className="relative mx-auto w-full max-w-md p-4">
+          <HeroPicture store={store} theme={theme} image={image} className="aspect-square" style={{ borderRadius: 999, border: `4px solid ${preset.text}`, boxShadow: `8px 8px 0 ${preset.text}` }} />
+          {badge && (
+            <span className="absolute top-2 right-0 max-w-[60%] -rotate-6 px-4 py-2 text-sm font-bold break-words" style={{ background: preset.text, color: preset.background, borderRadius: 999 }}>
+              {badge}
             </span>
-          ))}
+          )}
+        </div>
+      </div>,
+    );
+  }
+
+  // Classic.
+  const cover = hero.look === "cover" && image !== null;
+  const center = hero.look === "center" || cover;
+  if (cover) {
+    const shade = `color-mix(in srgb, ${HERO_IMAGE_SHADE.color} ${HERO_IMAGE_SHADE.opacity * 100}%, transparent)`;
+    return section(
+      <div className="mx-auto flex min-h-[28rem] w-full max-w-6xl items-center justify-center px-4 py-20 @3xl:min-h-[34rem] @3xl:px-8">
+        <HeroWords {...props} center color={HERO_IMAGE_SHADE.text} muted={HERO_IMAGE_SHADE.text} />
+      </div>,
+      { backgroundImage: `linear-gradient(${shade}, ${shade}), url("${image.replace(/["\\\n]/g, "")}")`, backgroundSize: "cover", backgroundPosition: "center" },
+    );
+  }
+  return section(
+    <div className={cn("mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-14 @3xl:px-8 @3xl:py-24", hero.look === "split" && "@3xl:grid-cols-2", center && "justify-items-center")}>
+      <HeroWords {...props} center={center} />
+      {hero.look === "split" && <HeroPicture store={store} theme={theme} image={image} className="aspect-[4/3]" style={{ borderRadius: preset.radiusPx, ...cardBorder(theme) }} />}
+    </div>,
+  );
+}
+
+/** Pulse's strip of highlights in the accent color, moving slowly (still for reduced motion). The same words are in the hero, so screen readers skip it. */
+function HighlightStrip({ chips, theme }: { chips: string[]; theme: StoreTheme }) {
+  if (chips.length === 0) return null;
+  const words = [...chips, ...chips, ...chips];
+  const row = () => (
+    <span className="flex shrink-0 items-center gap-8 pr-8">
+      {words.map((word, index) => (
+        <span key={index} className="flex items-center gap-8 font-display text-h2 uppercase whitespace-nowrap">
+          {word}
+          <span aria-hidden="true">✦</span>
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <div aria-hidden="true" className="w-full overflow-hidden py-4" style={{ background: theme.accent, color: theme.onAccent }}>
+      <div className="flex w-max animate-marquee motion-reduce:animate-none">
+        {row()}
+        {row()}
       </div>
-    </section>
+    </div>
   );
 }
 

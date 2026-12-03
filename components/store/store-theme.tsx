@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
+import { isDarkBackground } from "@/lib/contrast";
 import { STORE_FONTS } from "@/components/store/fonts";
 import { safeImageSrc } from "@/lib/media/media";
 import type { SectionBand } from "@/lib/page-blocks/rules";
+import { styleLook, withStyleLook } from "@/lib/store-design/site-styles";
 import { EMPTY_DESIGN, IMAGE_OVERLAY, applyDesign, designContrastProblem, safeDesign, type HeadingFont, type StoreDesign } from "@/lib/store-design/rules";
 import { badgeHref } from "@/lib/marketing/acquisition";
 import { THEME_PRESETS, onAccentFor, type ThemePreset } from "@/lib/themes";
@@ -25,6 +27,10 @@ export type StoreTheme = {
   productView: StoreDesign["productView"];
   /** The Website layout's hero, header button and footer (D-147). */
   site: StoreDesign["site"];
+  /** A line in the accent color on top of cards (the Pulse style, D-152). */
+  cardEdge: boolean;
+  /** Headings in capitals (the Pulse style, D-152). */
+  uppercase: boolean;
 };
 
 export function resolveTheme(theme: { preset: keyof typeof THEME_PRESETS; accent: string; custom?: StoreDesign | null }): StoreTheme {
@@ -34,13 +40,18 @@ export function resolveTheme(theme: { preset: keyof typeof THEME_PRESETS; accent
   // Colors chosen for another theme or accent can become hard to read: then the theme's own colors
   // and background are used, and the rest of the design stays (D-123).
   if (designContrastProblem(base, accent, design)) design = { ...design, colors: EMPTY_DESIGN.colors, background: EMPTY_DESIGN.background, button: { ...design.button, style: "filled" } };
-  const preset = applyDesign(base, design);
+  // A Website style (D-152) sets corners, border and shadow first; the creator's own choices then win.
+  const layout = design.layout === "theme" ? base.layout : design.layout;
+  const look = styleLook(layout, design.site.style);
+  const preset = applyDesign(withStyleLook(base, look), design);
   return {
     preset,
     accent,
     onAccent: onAccentFor(accent).color,
     font: design.font === "theme" ? base.displayFont : design.font,
-    button: design.button,
+    button: look && design.button.shape === "theme" ? { ...design.button, shape: look.buttonShape } : design.button,
+    cardEdge: look?.cardEdge ?? false,
+    uppercase: look?.uppercase ?? false,
     header: { ...design.header, cover: safeImageSrc(design.header.cover ?? "") },
     backgroundImage: design.background.kind === "image" ? safeImageSrc(design.background.image ?? "") : null,
     productView: design.productView,
@@ -84,7 +95,8 @@ export function borderColor(preset: ThemePreset): string {
 }
 
 /** Card look of a preset: radius, border and shadow (the neon glow uses the creator's accent). */
-export function cardStyle({ preset, accent }: StoreTheme): CSSProperties {
+export function cardStyle(theme: StoreTheme): CSSProperties {
+  const { preset, accent } = theme;
   const shadows = {
     none: "none",
     hard: `4px 4px 0 ${preset.text}`,
@@ -101,6 +113,7 @@ export function cardStyle({ preset, accent }: StoreTheme): CSSProperties {
     borderRadius: preset.radiusPx,
     border: preset.border.widthPx ? `${preset.border.widthPx}px solid ${borderColor(preset)}` : "none",
     boxShadow: shadows[preset.shadow],
+    ...(theme.cardEdge ? { borderTop: `3px solid ${accent}` } : {}),
   };
 }
 
@@ -125,6 +138,8 @@ export function frameStyle({ preset, font, backgroundImage }: StoreTheme): { cla
       ...image,
       color: preset.text,
       ...(headline.cssVar ? ({ "--font-bricolage": headline.cssVar } as CSSProperties) : {}),
+      // Anton has one weight: no fake bold for its headings (D-152).
+      ...(font === "condensed" ? { fontSynthesisWeight: "none" } : {}),
     },
   };
 }
@@ -153,7 +168,8 @@ export function StoreFrame({ theme, children, wide = false, preview = false, slu
       <footer className="flex items-center gap-2 pt-10 text-xs" style={{ color: theme.preset.muted }}>
         Powered by
         {/* On live store pages the logo link is tagged with this store (D-119); the preview keeps plain "/". */}
-        <Wordmark className="h-5" href={preview ? "/" : badgeHref(slug)} />
+        {/* The footer sits on the page: its color, the first gradient color, or the color that dims an image. */}
+        <Wordmark className="h-5" href={preview ? "/" : badgeHref(slug)} onDark={isDarkBackground(theme.preset.pageGradient?.[0] ?? theme.preset.background)} />
       </footer>
     </div>
   );

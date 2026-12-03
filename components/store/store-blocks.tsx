@@ -315,11 +315,12 @@ export function blockShows(block: PageBlock, context?: BlockContext): boolean {
 }
 
 /** One section with its title (when it has one). */
-export function StoreBlock({ block, theme, context }: { block: PageBlock; theme: StoreTheme; context?: BlockContext }) {
+/** `large`: the Website layout's bigger section titles (D-152). */
+export function StoreBlock({ block, theme, context, large = false }: { block: PageBlock; theme: StoreTheme; context?: BlockContext; large?: boolean }) {
   return (
     <>
       {"title" in block && block.title && (
-        <h2 className={cn("font-display text-h3 break-words @3xl:text-h2", block.style?.align === "center" && "text-center")} style={{ fontWeight: theme.preset.displayWeight }}>
+        <h2 className={cn("font-display break-words", large ? "text-h2 @3xl:text-display" : "text-h3 @3xl:text-h2", block.style?.align === "center" && "text-center")} style={{ fontWeight: theme.preset.displayWeight }}>
           {block.title}
         </h2>
       )}
