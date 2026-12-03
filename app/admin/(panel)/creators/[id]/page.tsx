@@ -85,8 +85,8 @@ async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">
       </section>
 
       <section aria-label="Numbers" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Paid orders" value={store.orders.paid.toLocaleString("en")} />
-        <Stat label="Sales" value={moneyList(store.orders.sales)} />
+        <Stat label="Sales" value={store.orders.paid.toLocaleString("en")} hint={`${store.orders.free.toLocaleString("en")} free signups`} />
+        <Stat label="Net sales" value={moneyList(store.orders.sales)} hint={store.orders.refunds.length ? `After ${moneyList(store.orders.refunds)} refunded` : "After refunds"} />
         <Stat label="Subscribers" value={store.subscribers.subscribed.toLocaleString("en")} hint={`${store.subscribers.unsubscribed} unsubscribed · ${store.subscribers.bounced} bounced · ${store.subscribers.complained} complaints`} />
         <Stat label="Payments" value={store.stripeConnected ? "Connected" : "Not connected"} hint={`${store.broadcasts} broadcasts`} />
       </section>
@@ -114,7 +114,15 @@ async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">
                   <TableCell className="max-w-72 truncate font-semibold">{product.title}</TableCell>
                   <TableCell className="text-mute capitalize">{product.type}</TableCell>
                   <TableCell>{product.status === "published" ? <Badge variant="live">Published</Badge> : <Badge variant="draft" className="capitalize">{product.status}</Badge>}</TableCell>
-                  <TableCell numeric>{product.priceCents === 0 ? "Free" : formatMoney(product.priceCents, store.currency)}</TableCell>
+                  <TableCell numeric className="whitespace-nowrap">
+                    {product.effectiveCents === 0 ? "Free" : formatMoney(product.effectiveCents, store.currency)}
+                    {product.effectiveCents < product.priceCents && (
+                      <span className="block text-xs text-mute">
+                        <span className="sr-only">Regular price </span>
+                        <s>{formatMoney(product.priceCents, store.currency)}</s>
+                      </span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-right">
                     {product.status === "published" && (
                       <AdminAction label="Unpublish" title={`Unpublish “${product.title}”?`} description="It goes back to draft and leaves the store. Buyers who bought it keep access in their library." base={{ action: "unpublish_product", productId: product.id }} destructive />

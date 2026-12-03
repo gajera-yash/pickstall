@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { AdminMobileNav, AdminNav } from "@/components/admin/admin-nav";
+import { AdminSearch } from "@/components/admin/admin-search";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/admin/guard";
@@ -58,6 +59,10 @@ async function AdminShell({ children }: { children: ReactNode }) {
           <AdminMobileNav username={admin.username} signOut={signOut} />
         </header>
         <main id="main" className="flex w-full min-w-0 flex-1 flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
+          {/* One search across creators, orders and products (D-153). */}
+          <search className="flex justify-end">
+            <AdminSearch action="/admin/search" placeholder="Search creators, orders, products..." label="Search the admin" />
+          </search>
           {children}
         </main>
       </div>

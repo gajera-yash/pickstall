@@ -4,6 +4,23 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-153: The admin counts money correctly and gets filters, periods and one search
+- **Date:** 2026-12-03
+- **Decision (founder approved the plan, 2026-12-03):** the admin's sales numbers follow one rule (`lib/admin/sales.ts`), and the admin lists become easier to work with. Read-only: no new admin actions, no schema change, no new index, no new dependency.
+- **One money rule:**
+  - A **sale** is a paid or refunded order with money in it. **Net sales** = what buyers paid minus refunds (`amountRefundedCents`, never more than the total; old full refunds without an amount count as fully refunded). Refunds are shown on their own.
+  - **Free orders** (lead magnets, 100% coupons) are counted as free signups, not as sales.
+  - **Mock orders** (development only) never count, also before payments are live. Test orders follow D-141: they count only while no provider is live, and the admin then shows a "Test mode" note.
+  - Bump orders stay inside their main order's total, so they are not counted twice.
+  - Money stays **per currency**. Where currencies are added up (net sales, average sale, top lists, sort by sales, plan revenue by month, ARR), it is **approximate USD** at the D-146 reference rates, labelled "≈ … USD"; "≥" when a rate was missing.
+  - Products show the **price buyers pay now** (the sale price, with the regular price struck through).
+- **Overview:** a "Needs attention" box first (plan payments past due, failed order emails, stuck broadcasts, trials ending in 7 days, each linking to its page). Then sales for 7, 30 or 90 days with the change against the period before (net sales, sales, average sale, refunds), the top 5 creators and top 5 products of the period, and the all-time totals.
+- **Creators:** filters for plan (on trial, paid, past due, founding, paused, suspended) and live or draft, sorting by newest or most sales, the total count, pages of 50, and columns for net sales, sales and products. The plan state is computed, so the list filters up to 5,000 stores in memory.
+- **Orders:** filters for status, how it was paid, real or test money, and a day range (UTC), the total of the filtered orders (count, counted sales, net, refunds), a "Test" badge, partial refunds, and a CSV of the filtered orders (at most 5,000, formulas neutralized, rate limited like the other admin exports).
+- **Products:** filters for status and type, the price buyers pay now, and completed orders per product.
+- **One search** at the top of every admin page (`/admin/search`): creators, orders and products at once, five of each with a link to the full list.
+- Filters are plain links and GET forms: they work without JavaScript and the URL can be shared.
+
 ## D-152: Four Website styles: Pulse, Studio, Academy and Pop
 - **Date:** 2026-12-03
 - **Decision (founder approved the concept page, 2026-12-03):** the Website layout gets a style setting, `theme.custom.site.style`: classic (the D-147 look) or one of four styles. Each style changes more than color. Their patterns come from current fitness, coaching and course landing pages on Dribbble (Behance refused automated reading). No single design was copied.

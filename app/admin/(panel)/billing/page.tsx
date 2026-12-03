@@ -36,13 +36,12 @@ const usd = (cents: number) => formatMoney(cents, "usd");
 async function BillingContent() {
   await requireAdmin();
   const data = await adminBilling();
-  const mrrUsd = data.mrr.find((row) => row.currency === "usd")?.cents ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
       <section aria-label="Recurring revenue" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="MRR" value={moneyList(data.mrr)} hint="Active and past-due plans, monthly" />
-        <Stat label="ARR" value={data.mrr.length ? usd(mrrUsd * 12) : "-"} hint="MRR × 12" />
+        <Stat label="ARR" value={data.mrr.length ? `${data.mrrUsd.complete ? "" : "≥ "}${usd(data.mrrUsd.cents * 12)}` : "-"} hint={data.mrr.some((row) => row.currency !== "usd") ? "MRR × 12, other currencies in approx. USD" : "MRR × 12"} />
         <Stat label="Active plans" value={(data.active.starter + data.active.pro).toLocaleString("en")} hint={`Starter ${data.active.starter} · Pro ${data.active.pro}`} />
         <Stat label="New this month" value={data.newThisMonth.toLocaleString("en")} hint={`${data.canceled30} cancelled in 30 days`} />
       </section>
@@ -53,7 +52,7 @@ async function BillingContent() {
       </section>
 
       <Card className="gap-3">
-        <h2 className="font-display text-h4">Revenue by month (USD)</h2>
+        <h2 className="font-display text-h4">Revenue by month (approx. USD)</h2>
         <AdminBarChart title="Plan revenue by month" labels={data.months.map((month) => month.label)} values={data.months.map((month) => month.cents)} format={usd} />
       </Card>
 

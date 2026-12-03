@@ -15,6 +15,8 @@ const Duplicate = vi.hoisted(() => class Duplicate extends Error {});
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/collections", () => ({ collections: vi.fn(async () => db) }));
 vi.mock("@/lib/db/mongo", () => ({ isDuplicateKeyError: (error: unknown) => error instanceof Duplicate, getDb: vi.fn() }));
+// D-153: other currencies count in approximate USD; a fixed rate instead of the network.
+vi.mock("@/lib/exchange/rates", () => ({ getExchangeRate: async (from: string, to: string) => (from === "eur" && to === "usd" ? { from, to, rate: 1.1, date: "2026-11-20" } : null) }));
 
 import { adminBilling, monthlyCents } from "@/lib/admin/billing";
 import { creatorsCsv, planPaymentsCsv } from "@/lib/admin/csv";
@@ -68,7 +70,13 @@ describe("MRR", () => {
     db.planPayments.aggregate
       .mockReturnValueOnce(db.cursor([{ _id: "usd", cents: 20000 }]))
       .mockReturnValueOnce(db.cursor([{ _id: "usd", cents: 6800 }]))
-      .mockReturnValueOnce(db.cursor([{ _id: "2026-11", cents: 6800 }]))
+      .mockReturnValueOnce(
+        db.cursor([
+          { _id: { month: "2026-11", currency: "usd" }, cents: 6800 },
+          { _id: { month: "2026-11", currency: "eur" }, cents: 1000 },
+          { _id: { month: "2026-10", currency: "jpy" }, cents: 500 },
+        ]),
+      )
       .mockReturnValueOnce(db.cursor([{ _id: "store-1", first: new Date("2026-11-03") }]));
     db.planPayments.find.mockReturnValue(db.cursor([{ _id: "in_1", storeId: "store-1", plan: "pro", amountCents: 4900, currency: "usd", paidAt: NOW }]));
     db.planPayments.estimatedDocumentCount.mockResolvedValue(7);
@@ -81,7 +89,10 @@ describe("MRR", () => {
     expect(data.newThisMonth).toBe(1);
     expect(data.revenueAll).toEqual([{ currency: "usd", cents: 20000 }]);
     expect(data.months).toHaveLength(12);
-    expect(data.months.at(-1)).toEqual({ label: "Nov 26", cents: 6800 });
+    // EUR is converted (€10 ≈ $11); a currency without a rate is left out.
+    expect(data.months.at(-1)).toEqual({ label: "Nov 26", cents: 7900 });
+    expect(data.months.at(-2)).toEqual({ label: "Oct 26", cents: 0 });
+    expect(data.mrrUsd).toEqual({ cents: 6800, complete: true });
     expect(data.recent[0]).toMatchObject({ storeName: "Maya", amountCents: 4900 });
   });
 });

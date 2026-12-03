@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PLANNED_PRICE_CENTS, type PaidPlan } from "@/lib/config";
+import { approxUsd, usdConverter, type ApproxUsd } from "@/lib/admin/sales";
 import { collections, type StoreBilling } from "@/lib/db/collections";
 
 // Platform revenue for the admin (D-116): plan subscriptions and paid plan invoices on our own Stripe
@@ -35,13 +36,15 @@ function addTo(list: CurrencyAmount[], currency: string, cents: number) {
 
 export type AdminBilling = {
   mrr: CurrencyAmount[];
+  /** MRR of all currencies in approximate USD (D-153). */
+  mrrUsd: ApproxUsd;
   active: { starter: number; pro: number };
   pastDue: { storeId: string; name: string; slug: string; plan: string | null; since: Date }[];
   canceled30: number;
   newThisMonth: number;
   revenueThisMonth: CurrencyAmount[];
   revenueAll: CurrencyAmount[];
-  /** Last 12 calendar months (UTC), oldest first, in USD (plans are priced in USD). */
+  /** Last 12 calendar months (UTC), oldest first, in approximate USD (other currencies converted, D-153). */
   months: { label: string; cents: number }[];
   recent: { id: string; storeId: string | null; storeName: string; slug: string | null; plan: string | null; amountCents: number; currency: string; paidAt: Date }[];
   payments: number;
@@ -57,9 +60,9 @@ export async function adminBilling(now: Date = new Date()): Promise<AdminBilling
     planPayments.aggregate<{ _id: string; cents: number }>([{ $group: { _id: "$currency", cents: { $sum: "$amountCents" } } }]).toArray(),
     planPayments.aggregate<{ _id: string; cents: number }>([{ $match: { paidAt: { $gte: monthStart } } }, { $group: { _id: "$currency", cents: { $sum: "$amountCents" } } }]).toArray(),
     planPayments
-      .aggregate<{ _id: string; cents: number }>([
-        { $match: { paidAt: { $gte: yearStart }, currency: "usd" } },
-        { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: "UTC" } }, cents: { $sum: "$amountCents" } } },
+      .aggregate<{ _id: { month: string; currency: string }; cents: number }>([
+        { $match: { paidAt: { $gte: yearStart } } },
+        { $group: { _id: { month: { $dateToString: { format: "%Y-%m", date: "$paidAt", timezone: "UTC" } }, currency: "$currency" }, cents: { $sum: "$amountCents" } } },
       ])
       .toArray(),
     // A store's first plan payment: "new subscriptions this month".
@@ -70,6 +73,7 @@ export async function adminBilling(now: Date = new Date()): Promise<AdminBilling
 
   const result: AdminBilling = {
     mrr: [],
+    mrrUsd: { cents: 0, complete: true },
     active: { starter: 0, pro: 0 },
     pastDue: [],
     canceled30: 0,
@@ -92,7 +96,10 @@ export async function adminBilling(now: Date = new Date()): Promise<AdminBilling
     if (billing.status === "canceled" && now.getTime() - billing.updatedAt.getTime() <= 30 * DAY_MS) result.canceled30 += 1;
   }
 
-  const monthCents = new Map(byMonth.map((row) => [row._id, row.cents]));
+  result.mrrUsd = await approxUsd(result.mrr);
+  const convert = await usdConverter(byMonth.map((row) => row._id.currency));
+  const monthCents = new Map<string, number>();
+  for (const row of byMonth) monthCents.set(row._id.month, (monthCents.get(row._id.month) ?? 0) + (convert(row.cents, row._id.currency) ?? 0));
   for (let back = 11; back >= 0; back -= 1) {
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
     const key = month.toISOString().slice(0, 7);

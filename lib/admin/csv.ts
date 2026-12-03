@@ -1,4 +1,4 @@
-import type { AdminStoreRow } from "@/lib/admin/queries";
+import type { AdminOrderRow, AdminStoreRow } from "@/lib/admin/queries";
 import { buildCsv } from "@/lib/orders/csv";
 import { centsToInput } from "@/lib/products/money";
 
@@ -20,5 +20,12 @@ export function planPaymentsCsv(rows: { id: string; paidAt: Date; storeName: str
   return buildCsv(
     ["Paid (UTC)", "Store", "Username", "Plan", "Amount", "Currency", "Invoice"],
     rows.map((row) => [row.paidAt.toISOString(), row.storeName, row.slug, row.plan, centsToInput(row.amountCents, row.currency), row.currency.toUpperCase(), row.id]),
+  );
+}
+
+export function ordersCsv(rows: AdminOrderRow[]): string {
+  return buildCsv(
+    ["Created (UTC)", "Order", "Store", "Product", "Buyer email", "Status", "Paid with", "Test", "Total", "Refunded", "Currency"],
+    rows.map((row) => [row.createdAt.toISOString(), row.id, row.storeSlug, row.title, row.buyerEmail, row.status, row.provider, row.test ? "yes" : "no", centsToInput(row.totalCents, row.currency), centsToInput(row.refundedCents, row.currency), row.currency.toUpperCase()]),
   );
 }
