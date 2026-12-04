@@ -32,6 +32,7 @@ export function SetupStepper({ checklist, current }: { checklist: Checklist; cur
             <li key={item.id} className="relative">
               <Link
                 href={item.href}
+                aria-label={`${SETUP_STEP_META[item.id].title}, step ${index + 1}: ${status}`}
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "relative flex h-full flex-col items-start gap-3 rounded-lg border border-line p-3 pt-4 transition-colors duration-(--dur-fast) sm:flex-row sm:items-center",

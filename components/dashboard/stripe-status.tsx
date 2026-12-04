@@ -6,6 +6,7 @@ import { StripeConnectButtons } from "@/components/dashboard/stripe-connect-butt
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { CreatorStore } from "@/lib/auth/guards";
 import { connectAvailable } from "@/lib/payments/connect";
+import { stripeConfigured } from "@/lib/payments/stripe";
 import { liveKey, testSellerAccountId } from "@/lib/payments/test-account";
 
 // The Stripe row shared by Settings > Payments and the setup wizard (D-053): status, connect or
@@ -36,6 +37,8 @@ function statusText(store: CreatorStore): { done: boolean; text: string } {
       ? { done: false, text: "Connected in test mode, so it can't take real payments. Connect your live Stripe account. Your products stay published." }
       : { done: false, text: "Connected in live mode, but Pickstall is in test mode. Connect Stripe again in test mode to take test payments." };
   }
+  // Connected, but Stripe is switched off on this site (no Stripe keys, for example the local sandbox).
+  if (store.stripeChargesEnabled && !stripeConfigured()) return { done: false, text: "Connected, but Stripe is switched off on this site, so it can't take payments here. Connect PayPal instead." };
   if (store.stripeChargesEnabled && !store.stripe.payoutsEnabled) return { done: true, text: "Connected. You can take payments; finish your Stripe details to get payouts." };
   if (store.stripeChargesEnabled) return { done: true, text: "Connected. You can take payments." };
   if (store.stripe.connected) return { done: false, text: "Connected, but Stripe needs more details before you can take payments." };

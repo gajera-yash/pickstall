@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { connection } from "next/server";
+
 import { collections } from "@/lib/db/collections";
 import { serverEnv } from "@/lib/env.server";
 import { ADMIN_SESSION_HOURS, isSessionToken, newSessionToken, safeEqual, sessionTokenHash } from "@/lib/admin/session";
@@ -47,8 +49,10 @@ export async function createAdminSession(adminId: string, ipHash: string | null,
 }
 
 /** The admin of a live session made with the current credentials, or null. */
-export async function findSessionAdmin(token: string | undefined, now: Date = new Date()): Promise<AdminIdentity | null> {
+export async function findSessionAdmin(token: string | undefined, at?: Date): Promise<AdminIdentity | null> {
   if (!adminLoginConfigured() || !isSessionToken(token)) return null;
+  await connection(); // request data: the current time is read per request, never prerendered
+  const now = at ?? new Date();
   const { adminSessions } = await collections();
   const session = await adminSessions.findOne({ _id: sessionTokenHash(token), expiresAt: { $gt: now } }, { projection: { adminId: 1, credentials: 1 } });
   if (!session || session.credentials !== credentialsFingerprint()) return null;

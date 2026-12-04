@@ -9,7 +9,15 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { refundOrder } from "@/lib/orders/refund-actions";
 
 /** Full refund of a paid order, after a confirmation (D-053). The order turns "Refunded" when the payment provider confirms it. */
-export function RefundButton({ orderId, amount }: { orderId: string; amount: string }) {
+/** Where a refund comes from, by the provider that took the payment. */
+export function refundSourceText(provider: string): { source: string; fee: string } {
+  if (provider === "paypal") return { source: "your PayPal balance", fee: "PayPal may keep its processing fee." };
+  if (provider === "stripe") return { source: "your Stripe balance", fee: "Stripe's processing fee is not returned to you." };
+  return { source: "the test payment (no real money moves)", fee: "" };
+}
+
+export function RefundButton({ orderId, amount, provider }: { orderId: string; amount: string; provider: string }) {
+  const { source, fee } = refundSourceText(provider);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -40,8 +48,7 @@ export function RefundButton({ orderId, amount }: { orderId: string; amount: str
         <DialogHeader>
           <DialogTitle>Refund {amount}?</DialogTitle>
           <DialogDescription>
-            The buyer gets the full amount back from your Stripe balance and loses access to the product. Stripe&apos;s processing fee is not
-            returned to you. This can&apos;t be undone.
+            The buyer gets the full amount back from {source} and loses access to the product. {fee} This can&apos;t be undone.
           </DialogDescription>
         </DialogHeader>
         {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}

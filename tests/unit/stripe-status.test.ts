@@ -10,6 +10,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/stores/actions", () => ({ connectStripeTestAccount: vi.fn(), disconnectStripe: vi.fn(), startStripeConnect: vi.fn() }));
 vi.mock("@/lib/payments/connect", () => ({ connectAvailable: () => true }));
+vi.mock("@/lib/payments/stripe", () => ({ stripeConfigured: () => true }));
 vi.mock("@/lib/payments/test-account", () => ({ liveKey: () => mode.live, testSellerAccountId: () => null }));
 
 import { StripeStatus } from "@/components/dashboard/stripe-status";

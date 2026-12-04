@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
+import { connection } from "next/server";
+
 import { ACCESS_LINK_DAYS, ACCESS_RECORD_DAYS } from "@/lib/config";
 import { collections, type AccessTokenDoc } from "@/lib/db/collections";
 
@@ -38,8 +40,10 @@ export async function createAccessToken(input: { orderId: string; email: string;
 export type TokenState = { status: "valid"; token: AccessTokenDoc } | { status: "used" | "expired" | "invalid" };
 
 /** Looks a token up without using it. A badly shaped token never reaches the database. */
-export async function lookupAccessToken(token: string, now = new Date()): Promise<TokenState> {
+export async function lookupAccessToken(token: string, at?: Date): Promise<TokenState> {
   if (!isTokenShape(token)) return { status: "invalid" };
+  await connection(); // request data: the current time is read per request, never prerendered
+  const now = at ?? new Date();
   const { accessTokens } = await collections();
   const doc = await accessTokens.findOne({ _id: hashToken(token) });
   if (!doc) return { status: "invalid" };

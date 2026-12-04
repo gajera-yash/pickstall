@@ -352,11 +352,20 @@ export async function incomeStats(storeId: string, currency: string, days: numbe
       ])
       .toArray(),
     orders.distinct("buyerEmail", paidInRange),
+    // An order bump's price is moved from the main product to the bump product (D-089).
     orders
       .aggregate<{ _id: string; title: string; orders: number; revenueCents: number }>([
         { $match: paidInRange },
         { $sort: { paidAt: -1 } },
-        { $group: { _id: "$productId", title: { $first: "$item.title" }, orders: { $sum: 1 }, revenueCents: { $sum: "$totalCents" } } },
+        {
+          $facet: {
+            main: [{ $group: { _id: "$productId", title: { $first: "$item.title" }, orders: { $sum: 1 }, revenueCents: { $sum: { $subtract: ["$totalCents", { $ifNull: ["$bump.priceCents", 0] }] } } } }],
+            bumps: [{ $match: { "bump.productId": { $type: "string" } } }, { $group: { _id: "$bump.productId", title: { $first: "$bump.title" }, orders: { $sum: 1 }, revenueCents: { $sum: "$bump.priceCents" } } }],
+          },
+        },
+        { $project: { rows: { $concatArrays: ["$main", "$bumps"] } } },
+        { $unwind: "$rows" },
+        { $group: { _id: "$rows._id", title: { $first: "$rows.title" }, orders: { $sum: "$rows.orders" }, revenueCents: { $sum: "$rows.revenueCents" } } },
         { $sort: { revenueCents: -1 } },
         { $limit: 5 },
       ])

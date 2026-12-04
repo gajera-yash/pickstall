@@ -100,7 +100,16 @@ export function PageTour({ id, delayMs = 700 }: { id: TourId; delayMs?: number }
   useEffect(() => {
     if (!ready || done || started.current) return;
     started.current = true;
-    const timer = window.setTimeout(() => tours?.start(id), delayMs);
+    // Never on top of an open dialog or drawer (an order drawer, a confirm): wait until it closes.
+    let timer = 0;
+    const tryStart = () => {
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) {
+        timer = window.setTimeout(tryStart, 1000);
+        return;
+      }
+      tours?.start(id);
+    };
+    timer = window.setTimeout(tryStart, delayMs);
     return () => window.clearTimeout(timer);
   }, [ready, done, id, delayMs, tours]);
   return null;

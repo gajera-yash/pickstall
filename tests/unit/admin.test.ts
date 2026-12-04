@@ -11,6 +11,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ serverEnv: env }));
 vi.mock("@/lib/db/collections", () => ({ collections: vi.fn(async () => db) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (cookieJar.value ? { value: cookieJar.value } : undefined), set: cookieJar.set, delete: cookieJar.delete }) }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);

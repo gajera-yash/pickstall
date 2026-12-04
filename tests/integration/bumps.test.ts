@@ -18,6 +18,8 @@ import { listPurchases } from "@/lib/library/queries";
 import { countOrdersByStatus, incomeStats, listOrders } from "@/lib/orders/creator-queries";
 import { signMockBody } from "@/lib/payments/mock";
 import { handleWebhookRequest } from "@/lib/payments/process";
+import { salesByProduct } from "@/lib/products/stats";
+import { sendEmail } from "@/lib/email/send";
 
 import { seedOrder, seedProduct, seedStore } from "./fixtures";
 
@@ -77,6 +79,19 @@ describe("a paid order with a bump", () => {
     expect((await countOrdersByStatus(store._id)).paid).toBe(1);
     const stats = await incomeStats(store._id, "usd", 30);
     expect(stats.totalPaidOrders).toBe(1);
+    // Each product earns its own part: $19 for the main product, $9 for the bump.
+    expect(stats.topProducts.map((row) => [row.title, row.orders, row.revenueCents])).toEqual([
+      ["Playbook", 1, 1900],
+      ["Workbook", 1, 900],
+    ]);
+    const perProduct = await salesByProduct(store._id);
+    expect(perProduct.get(main._id)).toEqual({ orders: 1, revenueCents: 1900 });
+    expect(perProduct.get(extra._id)).toEqual({ orders: 1, revenueCents: 900 });
+
+    // One confirmation email names both products; the bump sends no second email.
+    await vi.waitFor(() => expect(vi.mocked(sendEmail).mock.calls.filter(([message]) => message.to === email)).toHaveLength(1));
+    const sent = vi.mocked(sendEmail).mock.calls.find(([message]) => message.to === email)?.[0];
+    expect(sent?.text).toContain("Also included: Workbook.");
 
     // A full refund removes the bump product too.
     await orders.updateOne({ _id: order._id }, { $set: { providerPaymentId: `mockpay_${order._id}` } });

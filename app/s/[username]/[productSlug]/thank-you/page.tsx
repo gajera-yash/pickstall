@@ -33,6 +33,13 @@ const NEXT_STEPS = [
   { icon: Library, title: "Open your library", body: "Everything you buy stays there, on any device." },
 ] as const;
 
+/** A free product or lead magnet: no receipt, nothing bought. */
+const FREE_NEXT_STEPS = [
+  { icon: Mail, title: "Check your email", body: "We sent you a link to open it." },
+  { icon: CheckCircle2, title: "Create your password", body: "New here? The email link lets you set it. Already have one? Skip this." },
+  { icon: Library, title: "Open your library", body: "Everything you get stays there, on any device." },
+] as const;
+
 // Where buyers land after paying. It shows a message only; it never grants access (only the verified
 // payment event does). The order id is an unguessable uuid and must belong to this store.
 // Redesigned in D-069: a clear status, the product, and what to do next.
@@ -126,7 +133,7 @@ export default async function ThankYouPage({ params, searchParams }: PageProps<"
               What happens next
             </h2>
             <ol className="flex flex-col gap-3">
-              {(order.booking ? CALL_NEXT_STEPS : NEXT_STEPS).map((step, index) => (
+              {(order.booking ? CALL_NEXT_STEPS : order.totalCents === 0 ? FREE_NEXT_STEPS : NEXT_STEPS).map((step, index) => (
                 <li key={step.title} className="flex items-start gap-3">
                   <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold" style={{ background: theme.accent, color: theme.onAccent }}>
                     {index + 1}

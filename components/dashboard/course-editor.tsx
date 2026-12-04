@@ -220,11 +220,18 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
   const missingPricing = pricingMissing({ pricing: values.pricing, priceCents, access: values.access, accessDays: values.accessDays });
   const filledIn: Record<CourseStep, boolean> = {
     basic: missingBasics.length === 0,
-    pricing: missingBasics.length === 0 && missingPricing.length === 0 && COURSE_STEPS.indexOf(furthest) > COURSE_STEPS.indexOf("pricing"),
+    pricing: missingPricing.length === 0 && COURSE_STEPS.indexOf(furthest) > COURSE_STEPS.indexOf("pricing"),
     curriculum: curriculum.modules.some((module) => module.lessons.some(lessonHasContent)),
     publish: values.status === "published",
   };
   const done = notDoneWithErrors(filledIn, stepsWithErrors(error, courseStepOfField));
+  // A step the creator has moved past that still misses something says so, instead of "To do".
+  const needsInfo: Record<CourseStep, boolean> = {
+    basic: missingBasics.length > 0 && COURSE_STEPS.indexOf(furthest) > COURSE_STEPS.indexOf("basic"),
+    pricing: missingPricing.length > 0 && COURSE_STEPS.indexOf(furthest) > COURSE_STEPS.indexOf("pricing"),
+    curriculum: false,
+    publish: false,
+  };
   const readyLessons = curriculum.modules.reduce((sum, item) => sum + item.lessons.filter(lessonHasContent).length, 0);
   const processing = curriculum.modules.some((item) => item.lessons.some((lesson) => lesson.video?.kind === "bunny" && lesson.video.status !== "ready"));
   const busy = pending || statusPending || removing;
@@ -317,9 +324,9 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
                         <Icon aria-hidden="true" className="hidden size-4 shrink-0 text-mute lg:block" />
                         {/* Phones get the short name so all four steps fit side by side. */}
                         <span className="sm:hidden">{COURSE_STEP_SHORT_LABELS[id]}</span>
-                        <span className="hidden truncate sm:inline">{COURSE_STEP_LABELS[id]}</span>
+                        <span className="hidden break-words sm:inline">{COURSE_STEP_LABELS[id]}</span>
                       </span>
-                      <span className={cn("hidden text-xs sm:block", done[id] ? "text-mint" : "text-mute")}>{done[id] ? "Done" : active ? "In progress" : "To do"}</span>
+                      <span className={cn("hidden text-xs sm:block", done[id] ? "text-mint" : needsInfo[id] ? "text-danger" : "text-mute")}>{done[id] ? "Done" : needsInfo[id] ? "Needs info" : active ? "In progress" : "To do"}</span>
                     </span>
                     <span className="sr-only">{done[id] ? "(done)" : "(not done)"}</span>
                   </Button>
@@ -557,10 +564,18 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
                 Unpublish
               </Button>
             ) : (
-              <Button type="submit" loading={busy} disabled={blockers.length > 0 || values.status === "archived"} onClick={() => (publishAfterSave.current = true)}>
-                <Rocket aria-hidden="true" className="size-4" />
-                {fromSetup ? "Save, publish & continue setup" : "Save and publish"}
-              </Button>
+              <div className="flex flex-col items-end gap-1">
+                <Button type="submit" loading={busy} disabled={blockers.length > 0 || values.status === "archived"} aria-describedby={blockers.length > 0 ? "publish-blocker" : undefined} onClick={() => (publishAfterSave.current = true)}>
+                  <Rocket aria-hidden="true" className="size-4" />
+                  {fromSetup ? "Save, publish & continue setup" : "Save and publish"}
+                </Button>
+                {blockers.length > 0 && (
+                  <p id="publish-blocker" className="text-right text-xs text-mute">
+                    {blockers[0]}
+                    {blockers.length > 1 ? ` (+${blockers.length - 1} more above)` : ""}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </Card>

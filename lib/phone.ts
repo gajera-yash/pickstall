@@ -26,7 +26,8 @@ export const optionalPhoneSchema = z
 export type PhoneCountry = CountryCode;
 export type PhoneCountryOption = { country: PhoneCountry; dial: string; name: string };
 
-export const DEFAULT_PHONE_COUNTRY: PhoneCountry = "US";
+/** Used when the browser names no country. Most Pickstall creators are in India. */
+export const DEFAULT_PHONE_COUNTRY: PhoneCountry = "IN";
 
 const COUNTRIES = new Set<string>(getCountries());
 
@@ -42,10 +43,13 @@ export function phoneCountryOptions(): PhoneCountryOption[] {
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
-/** The country of a browser locale such as "en-IN", or the default. */
-export function countryFromLocale(locale: string | undefined): PhoneCountry {
-  const region = locale?.split(/[-_]/)[1]?.toUpperCase();
-  return isPhoneCountry(region) ? region : DEFAULT_PHONE_COUNTRY;
+/** The country of the first browser locale that names one ("en-IN"), or the default. */
+export function countryFromLocale(locales: string | readonly string[] | undefined): PhoneCountry {
+  for (const locale of typeof locales === "string" ? [locales] : (locales ?? [])) {
+    const region = locale.split(/[-_]/)[1]?.toUpperCase();
+    if (isPhoneCountry(region)) return region;
+  }
+  return DEFAULT_PHONE_COUNTRY;
 }
 
 /**

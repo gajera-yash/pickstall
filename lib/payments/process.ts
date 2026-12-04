@@ -94,13 +94,11 @@ async function onOrderPaid(orderId: string): Promise<void> {
   // A license key (D-114) before the email, which includes it. Once per order; a problem is only
   // logged, so the sale and the email still go through (the creator can see a key is missing).
   await issueLicenseSafely(orderId);
-  scheduleOrderConfirmation(orderId); // a replay is safe: one outbox row per order
-  // An order bump (D-089): its product gets its own $0 order (once), with its own access email.
+  // An order bump (D-089): its product gets its own $0 order (once) and license key, made before the
+  // email so the one confirmation names both products. No second email for the bump.
   const bumpOrderId = await createBumpOrder(orderId);
-  if (bumpOrderId) {
-    await issueLicenseSafely(bumpOrderId);
-    scheduleOrderConfirmation(bumpOrderId);
-  }
+  if (bumpOrderId) await issueLicenseSafely(bumpOrderId);
+  scheduleOrderConfirmation(orderId); // a replay is safe: one outbox row per order
   // The "please review" email a week later (D-117); the job checks the store setting then. Never throws.
   await scheduleReviewRequest(orderId);
   await notifyOrderPaid(orderId); // one "New sale" per order (dedupe key); never throws (D-061)

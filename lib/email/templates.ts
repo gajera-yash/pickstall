@@ -24,7 +24,15 @@ export type OrderEmailInput = {
   licenseKey?: string | null;
   /** The store's email design (D-124). Missing: the card look in Pickstall blue. */
   design?: EmailDesign | null;
+  /** The order bump bought with this order (D-089): one email names both products, with its license key if any. */
+  bump?: { title: string; licenseKey: string | null } | null;
 };
+
+/** The bump lines of the email, plain text. */
+export function bumpText(bump: { title: string; licenseKey: string | null }): string {
+  const key = bump.licenseKey ? `\nIts license key:\n${bump.licenseKey}` : "";
+  return `Also included: ${bump.title}. It is in your library too, with the same link.${key}`;
+}
 
 /** The booking lines of the email, plain text. */
 export function callText(call: CallDetails, storeName: string): string {
@@ -83,7 +91,8 @@ export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
 
   const call = input.call ? callText(input.call, storeName) : "";
   const license = input.licenseKey ? `Your license key:\n${input.licenseKey}\n\nYou can also find it in your library.` : "";
-  const text = [intro, call, license, alreadyHasLink ? "" : action, footer].filter(Boolean).join("\n\n");
+  const bump = input.bump ? bumpText(input.bump) : "";
+  const text = [intro, call, license, bump, alreadyHasLink ? "" : action, footer].filter(Boolean).join("\n\n");
 
   const design = input.design ?? { look: "card" as const, accent: "#0056ff" };
   const callHtml = call ? noteBoxHtml(linkify(escapeHtml(call)).replace(/\n/g, "<br>")) : "";
@@ -96,7 +105,7 @@ export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
     accent: design.accent,
     storeName,
     contentHtml: paragraphsHtml(intro, design.accent),
-    extraHtml: callHtml + licenseHtml,
+    extraHtml: callHtml + licenseHtml + (bump ? noteBoxHtml(escapeHtml(bump).replace(/\n/g, "<br>")) : ""),
     button: { label: "Create your password and open your purchase", url: vars.accessLink },
     footerHtml: escapeHtml(footer),
   });

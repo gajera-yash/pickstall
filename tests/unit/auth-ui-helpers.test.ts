@@ -53,10 +53,15 @@ describe("countryFromLocale", () => {
     expect(countryFromLocale("fr-SN")).toBe("SN");
   });
 
-  it("falls back to the US", () => {
-    expect(countryFromLocale("en")).toBe("US");
-    expect(countryFromLocale("xx-ZZ")).toBe("US");
-    expect(countryFromLocale(undefined)).toBe("US");
+  it("uses the first locale of a list that names a country", () => {
+    expect(countryFromLocale(["en", "en-GB", "en-US"])).toBe("GB");
+  });
+
+  it("falls back to India", () => {
+    expect(countryFromLocale("en")).toBe("IN");
+    expect(countryFromLocale("xx-ZZ")).toBe("IN");
+    expect(countryFromLocale(undefined)).toBe("IN");
+    expect(countryFromLocale([])).toBe("IN");
   });
 });
 

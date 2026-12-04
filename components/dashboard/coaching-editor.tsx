@@ -350,7 +350,7 @@ export function CoachingEditor({ initial, currency, paymentsOk, isNew, bump, ups
                       <span className="flex items-center gap-1.5 text-sm font-semibold">
                         <Icon aria-hidden="true" className="hidden size-4 shrink-0 text-mute lg:block" />
                         <span className="sm:hidden">{COACHING_STEP_SHORT_LABELS[id]}</span>
-                        <span className="hidden truncate sm:inline">{COACHING_STEP_LABELS[id]}</span>
+                        <span className="hidden break-words sm:inline">{COACHING_STEP_LABELS[id]}</span>
                       </span>
                       <span className={cn("hidden text-xs sm:block", done[id] ? "text-mint" : "text-mute")}>{done[id] ? "Done" : active ? "In progress" : "To do"}</span>
                     </span>

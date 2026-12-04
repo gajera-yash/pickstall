@@ -52,9 +52,16 @@ describe("sales per product (D-103)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("counts paid orders of the session's store only, leaving bump orders out", async () => {
-    db.orders.aggregate.mockReturnValue({ toArray: async () => [{ _id: "p1", orders: 3, revenueCents: 8700 }] });
+    db.orders.aggregate.mockReturnValue({ toArray: async () => [{ main: [{ _id: "p1", orders: 3, revenueCents: 8700 }], bumps: [] }] });
     const sales = await salesByProduct("store-b");
     expect(sales.get("p1")).toEqual({ orders: 3, revenueCents: 8700 });
     expect(db.orders.aggregate.mock.calls[0]![0][0]).toEqual({ $match: { storeId: "store-b", status: "paid", bumpOf: { $in: [null] } } });
+  });
+
+  it("moves an order bump's price from the main product to the bump product", async () => {
+    db.orders.aggregate.mockReturnValue({ toArray: async () => [{ main: [{ _id: "course", orders: 1, revenueCents: 7920 }, { _id: "plan", orders: 1, revenueCents: 3900 }], bumps: [{ _id: "plan", orders: 1, revenueCents: 1900 }] }] });
+    const sales = await salesByProduct("store-b");
+    expect(sales.get("course")).toEqual({ orders: 1, revenueCents: 7920 });
+    expect(sales.get("plan")).toEqual({ orders: 2, revenueCents: 5800 });
   });
 });

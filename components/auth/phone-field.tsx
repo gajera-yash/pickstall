@@ -42,7 +42,7 @@ export function PhoneField({ error, defaultValue }: { error?: string | null; def
   // The browser's country is the default (the server renders the fallback, so hydration matches).
   const localeCountry = useSyncExternalStore(
     noSubscribe,
-    () => countryFromLocale(navigator.language),
+    () => countryFromLocale(navigator.languages?.length ? navigator.languages : navigator.language),
     () => DEFAULT_PHONE_COUNTRY,
   );
   // A saved number (Settings > Account) starts with its own country and national number.

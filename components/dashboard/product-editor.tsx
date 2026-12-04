@@ -361,7 +361,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
                         <Icon aria-hidden="true" className="hidden size-4 shrink-0 text-mute sm:block" />
                         {/* Phones get the short name so all three steps fit side by side. */}
                         <span className="sm:hidden">{PRODUCT_STEP_SHORT_LABELS[id]}</span>
-                        <span className="hidden truncate sm:inline">{PRODUCT_STEP_LABELS[id]}</span>
+                        <span className="hidden break-words sm:inline">{PRODUCT_STEP_LABELS[id]}</span>
                       </span>
                       <span className={cn("hidden text-xs sm:block", done[id] ? "text-mint" : "text-mute")}>{done[id] ? "Done" : active ? "In progress" : "To do"}</span>
                     </span>
@@ -544,10 +544,10 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
                 )}
               </section>
 
-              <Field id="thankYou" label="Thank-you message (optional)" error={fieldError("thankYou")} hint={`${values.thankYou.length}/${PRODUCT_LIMITS.thankYou}. Shown after payment.`}>
+              <Field id="thankYou" label="Thank-you message (optional)" error={fieldError("thankYou")} hint={`${values.thankYou.length}/${PRODUCT_LIMITS.thankYou}. ${leadMagnet ? "Shown after signing up." : "Shown after payment."}`}>
                 <Textarea id="thankYou" rows={3} value={values.thankYou} maxLength={PRODUCT_LIMITS.thankYou} onChange={(event) => set("thankYou", event.target.value)} placeholder="Thank you! Your files are on their way." />
               </Field>
-              <Field id="redirectUrl" label="Redirect after purchase (optional)" error={fieldError("redirectUrl")} hint="Send buyers to your own page instead. Must start with https://">
+              <Field id="redirectUrl" label="Redirect after purchase (optional)" error={fieldError("redirectUrl")} hint={leadMagnet ? "Send people to your own page instead. Must start with https://" : "Send buyers to your own page instead. Must start with https://"}>
                 <Input id="redirectUrl" type="url" inputMode="url" value={values.redirectUrl} onChange={(event) => set("redirectUrl", event.target.value)} onBlur={() => touch("redirectUrl")} placeholder="https://" aria-invalid={!!fieldError("redirectUrl")} />
               </Field>
               <ConfirmationEmailFields

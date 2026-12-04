@@ -54,7 +54,7 @@ vi.mock("@/lib/db/collections", () => ({
 vi.mock("@/lib/licenses/queries", () => ({ licenseOfOrder: vi.fn(async () => null) }));
 vi.mock("@/lib/email/send", () => ({ sendEmail: hoisted.sendEmail, EmailSendError: class EmailSendError extends Error {} }));
 vi.mock("@/lib/auth/profiles", () => ({ saveProfile: hoisted.saveProfile, getProfile: vi.fn() }));
-vi.mock("next/server", () => ({ after: (fn: () => void) => void fn() }));
+vi.mock("next/server", () => ({ after: (fn: () => void) => void fn(), connection: async () => undefined }));
 
 import { signInWithPassword } from "@/lib/auth/actions";
 import { consumeAccessToken, createAccessToken, hashToken, lookupAccessToken, releaseAccessToken } from "@/lib/auth/access-tokens";

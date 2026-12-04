@@ -45,12 +45,15 @@ export async function sendOrderConfirmation(orderId: string): Promise<"sent" | "
     // Which part failed, for the log (the access link, the email itself, ...).
     let stage = "load";
     try {
-      const [product, store, booking, license] = await Promise.all([
+      const [product, store, booking, license, bumpOrder] = await Promise.all([
         products.findOne({ _id: order.productId, storeId: order.storeId }, { projection: { afterPurchase: 1, "coaching.meetingUrl": 1, "coaching.timeZone": 1 } }),
         stores.findOne({ _id: order.storeId }, { projection: { name: 1, emailLook: 1, "theme.accent": 1 } }),
         order.booking ? bookings.findOne({ orderId, storeId: order.storeId }, { projection: { status: 1 } }) : null,
         licenseOfOrder(orderId),
+        order.bump ? orders.findOne({ bumpOf: orderId, storeId: order.storeId }, { projection: { _id: 1 } }) : null,
       ]);
+      // The order bump (D-089) is named in this email, with its own license key, instead of a second email.
+      const bumpLicense = bumpOrder ? await licenseOfOrder(bumpOrder._id) : null;
       // A coaching call (D-084): its time in the buyer's own zone, the meeting link, and a calendar file.
       const confirmedCall = order.booking && booking?.status === "confirmed";
       const call: CallDetails | null =
@@ -71,6 +74,7 @@ export async function sendOrderConfirmation(orderId: string): Promise<"sent" | "
         body: product?.afterPurchase?.emailBody ?? null,
         call,
         licenseKey: license?.status === "active" ? license.key : null,
+        bump: order.bump ? { title: order.bump.title, licenseKey: bumpLicense?.status === "active" ? bumpLicense.key : null } : null,
         design: emailDesignOf(store),
       });
       const storeName = store?.name ?? "Pickstall store";

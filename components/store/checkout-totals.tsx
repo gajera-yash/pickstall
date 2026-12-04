@@ -102,17 +102,7 @@ export function SummaryTotal({
         </div>
       )}
 
-      {/* Platform fee */}
-      <div className="flex justify-between gap-3">
-        <dt style={{ color: mutedColor }}>Platform fee</dt>
-        <dd className="font-medium text-emerald-600 dark:text-emerald-400">{formatMoney(0, currency)}</dd>
-      </div>
-
-      {/* Estimated tax */}
-      <div className="flex justify-between gap-3">
-        <dt style={{ color: mutedColor }}>Estimated tax</dt>
-        <dd style={{ color: mutedColor }}>{formatMoney(0, currency)}</dd>
-      </div>
+      {/* No "Platform fee" or "Estimated tax" lines: both are always zero here and only confused buyers. */}
 
       {/* Total */}
       <div className="flex items-baseline justify-between gap-3 border-t pt-3" style={{ borderColor: lineColor }}>

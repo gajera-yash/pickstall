@@ -3,3 +3,9 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
   protobufjs: false
+
+# Security patches inside the same major version (CI dependency audit).
+overrides:
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
+  hono@<4.13.16: ^4.13.16
+  "@hono/node-server@>=2.0.0 <2.1.6": ^2.1.6

@@ -83,7 +83,7 @@ export default async function CheckoutPage({ params }: PageProps<"/s/[username]/
                 {product.checkout.headline || "Checkout"}
               </h1>
               <p className="text-sm" style={{ color: preset.muted }}>
-                {coaching ? "Pick a time, then your details. Your booking goes to your email." : "Your details. Your receipt and access link go to your email."}
+                {coaching ? "Pick a time, then your details. Your booking goes to your email." : free ? "Your details. Your access link goes to your email." : "Your details. Your receipt and access link go to your email."}
               </p>
             </div>
 

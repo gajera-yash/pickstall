@@ -264,7 +264,7 @@ function BuyBox({ store, product, theme, buyable, curriculum }: { store: PublicS
       </ul>
       <p className="flex items-center gap-2 text-xs" style={{ color: preset.muted }}>
         <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-        Secure checkout. Sold by {store.name}.
+        {product.priceCents === 0 ? `Free. Offered by ${store.name}.` : `Secure checkout. Sold by ${store.name}.`}
       </p>
     </>
   );

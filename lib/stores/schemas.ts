@@ -4,6 +4,7 @@ import { AA_TEXT } from "@/lib/contrast";
 import { emailSchema } from "@/lib/auth/schemas";
 import { CURRENCIES, SOCIAL_LINK_KINDS, SOCIAL_LINKS_MAX } from "@/lib/config";
 import { safeImageSrc } from "@/lib/media/media";
+import { cleanText } from "@/lib/products/text";
 import { hasControlChar } from "@/lib/text";
 import { THEME_PRESET_IDS, onAccentFor } from "@/lib/themes";
 
@@ -24,6 +25,8 @@ export const storeBioSchema = z
   .trim()
   .max(STORE_BIO_MAX_LENGTH, { error: `Use ${STORE_BIO_MAX_LENGTH} characters or fewer.` })
   .refine((value) => !hasControlChar(value, { allowNewlines: true }), { error: "Remove the special characters from the bio." })
+  // HTML tags are taken out (D-014): they would only show as text on the store page.
+  .transform((value) => cleanText(value, { multiline: true }))
   .transform((value) => (value === "" ? undefined : value));
 
 /**

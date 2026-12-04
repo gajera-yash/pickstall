@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Search, ShoppingBag, UserRound } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { CopyButton, DetailsSheet } from "@/components/dashboard/details-sheet";
-import { Answers, DetailList, DetailSection, ListCard, ListToolbar, OrderBadges, formatDateTime, formatDay, orderNumber } from "@/components/dashboard/orders-ui";
+import { Answers, DetailList, DetailSection, ListCard, ListToolbar, OrderBadges, formatDay, orderNumber } from "@/components/dashboard/orders-ui";
 import { ExportButton } from "@/components/dashboard/export-button";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { CancelCallButton } from "@/components/dashboard/cancel-call-button";
@@ -13,6 +13,7 @@ import { RefundButton } from "@/components/dashboard/refund-button";
 import { UpcomingCalls } from "@/components/dashboard/upcoming-calls";
 import { ResendEmailButton } from "@/components/dashboard/resend-email-button";
 import { PageTour } from "@/components/tours/tour-provider";
+import { LocalDateTime } from "@/components/dashboard/local-date-time";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -239,7 +240,7 @@ const CALL_STATUS: Record<OrderCall["status"], string> = {
 };
 
 /** A coaching order's call (D-086): its time in the coach's zone, its state, and "Cancel call". */
-function CallSection({ orderId, call, amount, paid, orderPaid }: { orderId: string; call: OrderCall; amount: string; paid: boolean; orderPaid: boolean }) {
+function CallSection({ orderId, call, amount, paid, orderPaid, provider }: { orderId: string; call: OrderCall; amount: string; paid: boolean; orderPaid: boolean; provider: string }) {
   const cancellable = orderPaid && (call.status === "confirmed" || call.status === "conflict");
   return (
     <DetailSection title="Call">
@@ -250,14 +251,14 @@ function CallSection({ orderId, call, amount, paid, orderPaid }: { orderId: stri
         ]}
       />
       {call.status === "conflict" && <p className="text-sm text-mute">Email the buyer to agree a new time, or cancel and refund the call.</p>}
-      {cancellable && <CancelCallButton orderId={orderId} amount={amount} paid={paid} />}
+      {cancellable && <CancelCallButton orderId={orderId} amount={amount} paid={paid} provider={provider} />}
     </DetailSection>
   );
 }
 
-function accessEmailLabel(email: OrderDetail["accessEmail"]): string {
+function accessEmailLabel(email: OrderDetail["accessEmail"]): ReactNode {
   if (!email) return "Not sent";
-  if (email.status === "sent") return email.sentAt ? `Sent ${formatDateTime(email.sentAt)}` : "Sent";
+  if (email.status === "sent") return email.sentAt ? <>Sent <LocalDateTime date={email.sentAt} /></> : "Sent";
   if (email.status === "sending") return "Sending";
   return "Not delivered";
 }
@@ -288,7 +289,7 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
   const money = (cents: number) => formatMoney(cents, order.currency);
   const saleDiscountCents = order.discountCents - (order.coupon?.discountCents ?? 0);
   return (
-    <DetailsSheet closeHref={closeHref} title={`Order ${orderNumber(order.id)}`} description={formatDateTime(order.createdAt)}>
+    <DetailsSheet closeHref={closeHref} title={`Order ${orderNumber(order.id)}`} description={<LocalDateTime date={order.createdAt} />}>
       <div className="flex flex-col gap-2">
         <p className="font-display text-h2 tabular-nums">{money(order.totalCents)}</p>
         <OrderBadges status={order.status} test={order.test} />
@@ -298,7 +299,7 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
         <p className="font-semibold break-words">{order.title}</p>
       </DetailSection>
 
-      {call && <CallSection orderId={order.id} call={call} amount={money(order.totalCents)} paid={order.refundable} orderPaid={order.status === "paid"} />}
+      {call && <CallSection orderId={order.id} call={call} amount={money(order.totalCents)} paid={order.refundable} orderPaid={order.status === "paid"} provider={order.provider} />}
 
       <DetailSection title="Payment">
         <DetailList
@@ -314,8 +315,8 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
             ...(order.coupon ? [{ label: `Coupon ${order.coupon.code}`, value: `−${money(order.coupon.discountCents)}`, numeric: true }] : []),
             { label: "Total", value: money(order.totalCents), numeric: true },
             { label: order.paidAt ? "Paid with" : "Payment", value: paymentLabel(order) },
-            { label: "Paid on", value: order.paidAt ? formatDateTime(order.paidAt) : "Not paid" },
-            ...(order.refundedAt ? [{ label: "Refunded on", value: formatDateTime(order.refundedAt) }] : []),
+            { label: "Paid on", value: order.paidAt ? <LocalDateTime date={order.paidAt} /> : "Not paid" },
+            ...(order.refundedAt ? [{ label: "Refunded on", value: <LocalDateTime date={order.refundedAt} /> }] : []),
             ...(order.amountRefundedCents > 0 ? [{ label: "Refunded", value: money(order.amountRefundedCents), numeric: true }] : []),
           ]}
         />
@@ -323,7 +324,7 @@ async function OrderDrawer({ storeId, orderId, closeHref }: { storeId: string; o
           (order.refundRequestedAt ? (
             <p className="text-sm text-mute">Refund requested. It shows here as refunded once {PAID_WITH[order.provider]} confirms it, usually within a minute.</p>
           ) : (
-            <RefundButton orderId={order.id} amount={money(order.totalCents)} />
+            <RefundButton orderId={order.id} amount={money(order.totalCents)} provider={order.provider} />
           ))}
       </DetailSection>
 

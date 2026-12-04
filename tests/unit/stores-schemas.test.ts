@@ -44,6 +44,11 @@ describe("storeBioSchema", () => {
     expect(storeBioSchema.parse("Line one\nLine two")).toBe("Line one\nLine two");
   });
 
+  it("takes HTML tags out of a bio", () => {
+    expect(storeBioSchema.parse("Simple plans. <script>alert(1)</script><b>Bold</b>")).toBe("Simple plans. alert(1)Bold");
+    expect(storeBioSchema.parse("<br>")).toBeUndefined();
+  });
+
   it("rejects an over-long bio and control characters", () => {
     expect(storeBioSchema.safeParse("x".repeat(201)).success).toBe(false);
     expect(storeBioSchema.safeParse("bad\u0000bio").success).toBe(false);

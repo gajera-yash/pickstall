@@ -80,14 +80,15 @@ export function ProductList({ products, currency, storeSlug, sales = new Map() }
               const stat = sales.get(product._id);
               return (
                 <RemovableRow key={product._id} as="tr" className="relative border-b border-line transition-colors duration-(--dur-fast) hover:bg-bg-subtle">
-                  <TableCell className="max-w-80 @max-4xl:max-w-36">
+                  <TableCell className="max-w-80 @max-4xl:max-w-52">
                     <span className="flex items-center gap-3">
                       <Cover product={product} className="size-11" />
                       <span className="flex min-w-0 flex-col gap-0.5">
                         {/* The link covers the whole row, so any click on it opens the editor. */}
                         <Link
                           href={`/dashboard/products/${product._id}`}
-                          className="truncate font-semibold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-blue"
+                          title={product.title}
+                          className="line-clamp-2 font-semibold break-words text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-blue"
                         >
                           {product.title}
                         </Link>
