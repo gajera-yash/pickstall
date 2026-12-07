@@ -149,6 +149,8 @@ async function ensureIndexes(db: Db): Promise<void> {
     // Browser push (D-132): a store's browsers, and a user's (removed with the account).
     db.collection("pushSubscriptions").createIndex({ storeId: 1 }, { name: "push_subscriptions_store" }),
     db.collection("pushSubscriptions").createIndex({ userId: 1 }, { name: "push_subscriptions_user" }),
+    // Admin money tracker (D-154): the books newest first.
+    db.collection("financeEntries").createIndex({ day: -1, createdAt: -1 }, { name: "finance_entries_day" }),
     // Better Auth collections (it does not create indexes for MongoDB itself).
     db.collection("user").createIndex({ email: 1 }, { unique: true, name: "user_email_unique" }),
     db.collection("session").createIndex({ token: 1 }, { unique: true, name: "session_token_unique" }),

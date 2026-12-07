@@ -4,6 +4,17 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-154: A business money tracker in the admin (Finance)
+- **Date:** 2026-12-07
+- **Decision (founder approved the plan, 2026-12-07):** the admin gets a **Finance** section (`/admin/finance`) where the two partners, Yash and Manishfuva, record every business expense and income, so the books stay clean long term. Platform admins only.
+- **Entries:** three kinds. **Expense** (who paid), **income** (who received it) and **transfer** (money moved between the partners or the company account, such as settling up or putting money into a company bank account; never counted as expense or income). Each has a day (India date), the amount in rupees (integer paise), a fixed category, vendor or source, payment method, invoice or UTR number and a note. An expense may also keep the bill's own amount in USD, EUR or GBP; the INR amount stays what was actually paid.
+- **Partners:** `FINANCE_PARTNERS` in `lib/config.ts`, **50 / 50** (founder decision). A "Company account" party exists for when the business has its own bank account: its money is neither partner's.
+- **Balances (all time):** paying an expense raises a partner's position, keeping income lowers it, a transfer moves it from receiver to giver. A partner's balance is their position minus their share of both partners' positions; the page says who pays whom to square up (differences under ₹1 are rounding) and can record that payment as a transfer.
+- **Reports:** totals for this month, last month, India's financial year (April to March), the year before, any month or all time: expenses, income, profit or loss, expenses per category and per partner, and expenses, income and net per month. Filters (type, partner, category, search) are GET forms, so URLs can be shared. A CSV of the period and filters for the accountant (formulas neutralized, amounts as numbers, rate limited).
+- **Keeping the books clean:** deleting only marks an entry deleted (it leaves every total and can be restored from "Deleted entries"); every add, change, delete, restore and export goes to the audit log with the entry id, kind and amount, never the text. Text is cleaned and length limited; entries cannot be dated in the future.
+- **Data:** a new `financeEntries` collection with one index (`day`, `createdAt`). No change to existing documents, no migration, no new dependency.
+- **Not now:** receipt uploads (next step, private R2 bucket), recurring entries (use "Duplicate for today"), automatic import of Pickstall plan revenue.
+
 ## D-153: The admin counts money correctly and gets filters, periods and one search
 - **Date:** 2026-12-03
 - **Decision (founder approved the plan, 2026-12-03):** the admin's sales numbers follow one rule (`lib/admin/sales.ts`), and the admin lists become easier to work with. Read-only: no new admin actions, no schema change, no new index, no new dependency.

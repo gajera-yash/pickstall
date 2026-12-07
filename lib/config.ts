@@ -281,3 +281,25 @@ export const PLANNED_PRICE_CENTS: Record<Exclude<Plan, "trial">, number> = {
   pro: 3900,
   business: 7900,
 };
+
+/**
+ * The business partners in the admin money tracker (D-154): who paid an expense, who received
+ * income, and each one's share of the business. Shares must add up to 100 (a unit test checks it).
+ * Add a partner here only; never rename an `id` once entries use it.
+ */
+export const FINANCE_PARTNERS = [
+  { id: "yash", name: "Yash", sharePercent: 50 },
+  { id: "manish", name: "Manishfuva", sharePercent: 50 },
+] as const;
+
+/** The currency of the business books (D-154). Bills in other currencies keep their original amount too. */
+export const FINANCE_BASE_CURRENCY = "inr";
+
+/** Foreign currencies a bill may also be noted in (D-154), besides the INR amount actually paid. */
+export const FINANCE_FOREIGN_CURRENCIES = ["usd", "eur", "gbp"] as const;
+
+/** The largest single money entry: ₹10 crore, in paise (D-154). */
+export const FINANCE_MAX_AMOUNT_CENTS = 1_000_000_000;
+
+/** Saving finance entries: at most this many changes per admin per window (D-154). */
+export const FINANCE_WRITE_RATE_LIMIT = { max: 120, windowMinutes: 10 } as const;

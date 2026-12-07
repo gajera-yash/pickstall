@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, Users } from "lucide-react";
+import { Activity, BarChart3, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/admin", label: "Overview", icon: BarChart3 },
   { href: "/admin/growth", label: "Growth", icon: Megaphone },
   { href: "/admin/billing", label: "Billing", icon: CreditCard },
+  { href: "/admin/finance", label: "Finance", icon: Wallet },
   { href: "/admin/creators", label: "Creators", icon: Users },
   { href: "/admin/orders", label: "Orders", icon: ReceiptText },
   { href: "/admin/products", label: "Products", icon: Package },

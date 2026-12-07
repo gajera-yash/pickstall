@@ -43,6 +43,12 @@ export const AUDIT_ACTIONS = [
   "admin.leads_imported",
   "admin.lead_deleted",
   "admin.leads_exported",
+  // Admin money tracker (D-154): meta holds the entry id, kind and amount (paise), never the text.
+  "admin.finance_entry_added",
+  "admin.finance_entry_updated",
+  "admin.finance_entry_deleted",
+  "admin.finance_entry_restored",
+  "admin.finance_exported",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

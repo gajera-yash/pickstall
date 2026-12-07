@@ -1009,6 +1009,21 @@ export type StoreDailyStatsDoc = {
   expiresAt: Date;
 };
 
+/**
+ * One money entry of the admin tracker (D-154): a business expense, income, or a transfer between
+ * the partners and the company account. Amounts are integer paise (INR). Deleting only sets
+ * `deletedAt`, so the books keep a trace and an entry can be restored; every change is audited.
+ */
+export type FinanceEntryDoc = import("@/lib/finance/entry").FinanceEntryValues & {
+  _id: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedBy: string;
+  updatedAt: Date;
+  deletedAt?: Date;
+  deletedBy?: string;
+};
+
 export async function collections(): Promise<{
   profiles: Collection<ProfileDoc>;
   tourProgress: Collection<TourProgressDoc>;
@@ -1052,6 +1067,7 @@ export async function collections(): Promise<{
   mktSettings: Collection<MktSettingsDoc>;
   mktReports: Collection<MktReportDoc>;
   mktPosts: Collection<MktPostDoc>;
+  financeEntries: Collection<FinanceEntryDoc>;
 }> {
   const db = await getDb();
   return {
@@ -1097,5 +1113,6 @@ export async function collections(): Promise<{
     mktSettings: db.collection<MktSettingsDoc>("mktSettings"),
     mktReports: db.collection<MktReportDoc>("mktReports"),
     mktPosts: db.collection<MktPostDoc>("mktPosts"),
+    financeEntries: db.collection<FinanceEntryDoc>("financeEntries"),
   };
 }

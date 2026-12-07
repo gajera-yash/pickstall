@@ -33,4 +33,9 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "admin.leads_imported": "Admin: outreach leads imported",
   "admin.lead_deleted": "Admin: outreach lead deleted",
   "admin.leads_exported": "Admin: outreach leads downloaded",
+  "admin.finance_entry_added": "Admin: finance entry added",
+  "admin.finance_entry_updated": "Admin: finance entry changed",
+  "admin.finance_entry_deleted": "Admin: finance entry deleted",
+  "admin.finance_entry_restored": "Admin: finance entry restored",
+  "admin.finance_exported": "Admin: finance entries downloaded",
 };
