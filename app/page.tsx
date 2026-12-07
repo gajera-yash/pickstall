@@ -13,21 +13,23 @@ import { Faq, FinalCta, Founders, LandingFooter } from "@/components/landing/sec
 import { SignupSource } from "@/components/marketing/signup-source";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FAQ } from "@/components/landing/content";
-import { faqSchema, organizationSchema, softwareApplicationSchema } from "@/lib/seo/schema";
+import { faqSchema, organizationSchema, softwareApplicationSchema, websiteSchema } from "@/lib/seo/schema";
 import { SHARE_IMAGE, SITE_URL } from "@/lib/seo/site-facts";
 import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: your own stall, 0% transaction fees`,
   description:
-    "A lower-cost Stan Store alternative: sell digital products, courses and coaching calls from one tap-to-buy page made for phones. No code, no cut of your sales. PayPal or Stripe processing fees still apply.",
+    "Pickstall is a lower-cost Stan Store alternative: sell digital products, courses and coaching calls from one tap-to-buy page made for phones. No code, no cut of your sales.",
   openGraph: {
+    siteName: APP_NAME,
+    url: `${SITE_URL}/`,
     title: `${APP_NAME}: open your own stall`,
-    description: "Sell digital products, courses and coaching from one tap-to-buy page. 0% transaction fees; PayPal or Stripe processing fees still apply.",
+    description: "Pickstall lets creators sell digital products, courses and coaching from one tap-to-buy page with 0% transaction fees.",
     type: "website",
     images: [SHARE_IMAGE],
   },
-  alternates: { canonical: SITE_URL },
+  alternates: { canonical: `${SITE_URL}/` },
 };
 
 // Marketing landing (D-039, redesign D-043). Static except the nav's session check, which streams in.
@@ -38,7 +40,7 @@ export default function Home() {
         Skip to content
       </a>
       {/* Structured data for search and answer engines (D-134). */}
-      <JsonLd data={[organizationSchema(), softwareApplicationSchema(), faqSchema(FAQ)]} />
+      <JsonLd data={[websiteSchema(), organizationSchema(), softwareApplicationSchema(), faqSchema(FAQ)]} />
       <AnnouncementBar />
       <LandingNav
         actions={

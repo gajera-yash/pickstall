@@ -12,11 +12,23 @@ export function organizationSchema(): Json {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: APP_NAME,
+    alternateName: [`${APP_NAME} Store`, "pickstall.store"],
     url: SITE_URL,
     logo: `${SITE_URL}/brand/pickstall-logo.webp`,
     description: ONE_LINER,
     email: CONTACT_EMAIL,
     ...(SOCIAL_PROFILES.length ? { sameAs: [...SOCIAL_PROFILES] } : {}),
+  };
+}
+
+/** Top-level WebSite data on the homepage so search engines bind the brand name to the domain. */
+export function websiteSchema(): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: APP_NAME,
+    alternateName: [`${APP_NAME} Store`, "pickstall.store"],
+    url: `${SITE_URL}/`,
   };
 }
 

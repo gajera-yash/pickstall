@@ -11,7 +11,7 @@ import robots from "@/app/robots";
 import { isTrackedPath } from "@/lib/analytics/platform";
 import { PLANNED_PRICE_CENTS } from "@/lib/config";
 import { COMPARE_PAGES, USE_CASE_PAGES, findCompare } from "@/lib/seo/pages";
-import { breadcrumbSchema, faqSchema, jsonLdText, organizationSchema, softwareApplicationSchema } from "@/lib/seo/schema";
+import { breadcrumbSchema, faqSchema, jsonLdText, organizationSchema, softwareApplicationSchema, websiteSchema } from "@/lib/seo/schema";
 import { AI_CRAWLERS, ONE_LINER } from "@/lib/seo/site-facts";
 
 describe("structured data", () => {
@@ -19,7 +19,12 @@ describe("structured data", () => {
     const app = softwareApplicationSchema() as { offers: { price: string; priceCurrency: string }[] };
     expect(app.offers.map((offer) => offer.price)).toEqual([(PLANNED_PRICE_CENTS.starter / 100).toFixed(2), (PLANNED_PRICE_CENTS.pro / 100).toFixed(2)]);
     expect(app.offers.every((offer) => offer.priceCurrency === "USD")).toBe(true);
-    expect(organizationSchema()).toMatchObject({ "@type": "Organization", description: ONE_LINER });
+    expect(organizationSchema()).toMatchObject({ "@type": "Organization", name: "Pickstall", description: ONE_LINER });
+    expect(websiteSchema()).toMatchObject({
+      "@type": "WebSite",
+      name: "Pickstall",
+      url: "https://www.pickstall.store/",
+    });
   });
 
   it("turns the FAQ and breadcrumbs into schema.org lists", () => {

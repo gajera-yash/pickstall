@@ -26,6 +26,7 @@ const body = Instrument_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: APP_NAME,
   title: APP_NAME,
   description: ONE_LINER,
   // The share image for Pickstall's own pages. Pages with their own `openGraph` add it themselves;

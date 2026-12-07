@@ -143,7 +143,7 @@ export function Hero() {
             </span>
           </h1>
           <p className="max-w-xl animate-rise text-body-l text-mute text-pretty [animation-delay:120ms] sm:text-lg">
-            One tap-to-buy page for your digital products, courses and coaching calls, made for the phone your followers already hold. No code. No cut of your sales.
+            Pickstall gives you one tap-to-buy page for your digital products, courses and coaching calls, made for the phone your followers already hold. No code. No cut of your sales.
           </p>
           <div className="flex w-full animate-rise flex-col gap-3 [animation-delay:180ms] sm:w-auto sm:flex-row">
             <Button asChild size="lg" className="px-7">
