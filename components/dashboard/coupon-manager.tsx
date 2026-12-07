@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { createCouponAction, setCouponActiveAction, type CreateCouponState } from "@/lib/coupons/actions";
+import { errorFor } from "@/lib/result";
 
 export type ManagedCoupon = {
   id: string;
@@ -121,7 +122,7 @@ function NewCouponDialog({ products, currency }: { products: { id: string; title
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
 
   const error = state && !state.ok ? state : null;
-  const fieldError = (field: string) => (error?.field === field ? error.error : null);
+  const fieldError = (field: string) => errorFor(error, field);
 
   // A saved coupon closes the dialog and refreshes the list (state adjusted while rendering).
   const [handled, setHandled] = useState(state);

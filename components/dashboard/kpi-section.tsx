@@ -11,7 +11,11 @@ import { cn } from "@/lib/utils";
 const RANGES = [7, 30, 90] as const;
 type RangeDays = (typeof RANGES)[number];
 
-export type KpiSeries = { revenueCents: number[]; orders: number[]; customers: number[] };
+/**
+ * `customerTotals` holds different buyers per range (7/30/90 days). Without it the card falls back
+ * to adding up the days, which counts a buyer once per day they bought.
+ */
+export type KpiSeries = { revenueCents: number[]; orders: number[]; customers: number[]; customerTotals?: Record<number, number> };
 
 /** `ordersLabel` says what the orders number counts, next to another orders number. */
 type Props = { currency: string; series: KpiSeries; ordersLabel?: string };
@@ -59,7 +63,7 @@ export function KpiSection({ currency, series, ordersLabel = "Orders" }: Props) 
   const cards: { label: string; value: string; icon: LucideIcon; tone: string; points: number[] }[] = [
     { label: "Revenue", value: money.format(sum(slice(series.revenueCents)) / 100), icon: DollarSign, tone: "text-blue bg-blue-soft", points: slice(series.revenueCents) },
     { label: ordersLabel, value: String(sum(slice(series.orders))), icon: ShoppingCart, tone: "text-violet bg-violet-soft", points: slice(series.orders) },
-    { label: "Customers", value: String(sum(slice(series.customers))), icon: Users, tone: "text-mint bg-mint-soft", points: slice(series.customers) },
+    { label: "Customers", value: String(series.customerTotals?.[days] ?? sum(slice(series.customers))), icon: Users, tone: "text-mint bg-mint-soft", points: slice(series.customers) },
   ];
 
   return (

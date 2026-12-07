@@ -158,6 +158,15 @@ export function displayValueFor(kind: SocialLinkKind, url: string): string {
   return handleFromUrl(kind, url) ?? url;
 }
 
+/**
+ * What is wrong with a link saved earlier (before today's checks), using the same check as the
+ * settings form, or null when it is fine. Lets read-only lists flag a value settings would refuse.
+ */
+export function savedLinkProblem(kind: SocialLinkKind, url: string): string | null {
+  const check = checkSocialValue(kind, displayValueFor(kind, url));
+  return check && !check.ok ? check.error : null;
+}
+
 /** The form field for one platform's row. */
 export const socialFieldName = (kind: SocialLinkKind) => `social-${kind}`;
 

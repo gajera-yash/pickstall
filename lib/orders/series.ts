@@ -28,6 +28,24 @@ export function buildSeries(rows: DayRow[], count: number, now: Date): Series {
   };
 }
 
+/** The date ranges the KPI cards offer, in days. */
+export const KPI_RANGES = [7, 30, 90] as const;
+
+/**
+ * Different buyers in each KPI range (up to `count` days), from per-day rows that list the buyers'
+ * emails. One buyer who paid on several days counts once.
+ */
+export function customersPerRange(rows: { _id: string; buyers: string[] }[], count: number, now: Date): Record<number, number> {
+  const result: Record<number, number> = {};
+  for (const range of KPI_RANGES) {
+    if (range > count) continue;
+    const inRange = new Set(lastDays(range, now));
+    const buyers = new Set(rows.filter((row) => inRange.has(row._id)).flatMap((row) => row.buyers));
+    result[range] = buyers.size;
+  }
+  return result;
+}
+
 export function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }

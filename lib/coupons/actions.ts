@@ -13,7 +13,7 @@ import { formatMoney } from "@/lib/products/money";
 import { payableCents } from "@/lib/products/pricing";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
-import { err, ok, type Result } from "@/lib/result";
+import { err, fieldErrors, firstIssuePerField, ok, type Result } from "@/lib/result";
 
 const MARKETING_PATH = "/dashboard/marketing";
 
@@ -72,11 +72,7 @@ export async function createCouponAction(_prev: CreateCouponState, formData: For
     return err("Check the form and try again.");
   }
   const parsed = couponInputFor(store.currency).safeParse(json);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const field = issue?.path[0];
-    return err(issue?.message ?? "Check the form and try again.", typeof field === "string" ? field : undefined);
-  }
+  if (!parsed.success) return fieldErrors(firstIssuePerField(parsed.error.issues));
   if (!(await takeRateLimit(rateLimitKey("coupon-write:owner", user.id), 30, 10))) return err("Slow down a little, then try again.");
 
   try {

@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAutoHide } from "@/components/ui/use-auto-hide";
 import { saveCoachingDetails, type SaveCoachingState } from "@/lib/coaching/actions";
+import { canonicalTimeZone, canonicalTimeZones } from "@/lib/coaching/zone-names";
 import {
   COACHING_STEPS,
   COACHING_STEP_LABELS,
@@ -98,9 +99,9 @@ const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(
 const noticeLabel = (hours: number) => (hours === 0 ? "No notice needed" : hours < 24 ? `${hours} ${hours === 1 ? "hour" : "hours"} ahead` : `${hours / 24} ${hours === 24 ? "day" : "days"} ahead`);
 
 const noSubscribe = () => () => {};
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+const browserTimeZone = () => canonicalTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
 
-/** Every time zone the browser knows, with the creator's own first. */
+/** Every time zone the browser knows, by today's names, with the creator's own first. */
 function timeZoneOptions(current: string): string[] {
   let zones: string[] = [];
   try {
@@ -108,7 +109,8 @@ function timeZoneOptions(current: string): string[] {
   } catch {
     zones = [];
   }
-  return [...new Set([current, "UTC", ...zones].filter(Boolean))];
+  // A call saved with an old name keeps it as the first option, so the select still shows it.
+  return [...new Set([current, ...canonicalTimeZones(["UTC", ...zones])].filter(Boolean))];
 }
 
 type Props = {

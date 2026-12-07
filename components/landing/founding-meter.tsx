@@ -16,11 +16,8 @@ export function FoundingSpotsMeter({ status, tone = "surface" }: { status: Found
         ? `Almost gone: ${remaining} of ${total} left`
         : `${remaining} of ${total} spots left`;
 
-  const slots = Array.from({ length: total }, (_, index) => {
-    if (index < claimed) return "claimed" as const;
-    if (index === claimed) return "next" as const;
-    return "open" as const;
-  });
+  // Only claimed spots are filled: an unclaimed spot never looks taken (0/10 is an empty bar).
+  const slots = Array.from({ length: total }, (_, index) => (index < claimed ? ("claimed" as const) : ("open" as const)));
 
   return (
     <div role="group" className="flex flex-col gap-2" aria-label={`${remaining} of ${total} founding spots remaining`}>
@@ -40,7 +37,6 @@ export function FoundingSpotsMeter({ status, tone = "surface" }: { status: Found
             className={cn(
               "h-2 rounded-xs transition-colors duration-(--dur-base)",
               slot === "claimed" && "bg-ink",
-              slot === "next" && (tone === "yellow" ? "animate-pulse border border-border-strong bg-surface" : "animate-pulse border border-border-strong bg-yellow"),
               slot === "open" && (tone === "yellow" ? "border border-border-strong bg-yellow-soft" : "border border-line bg-bg-subtle"),
             )}
           />

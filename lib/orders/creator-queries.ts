@@ -7,7 +7,7 @@ import { collections, type OrderAnswerDoc, type OrderDoc } from "@/lib/db/collec
 import { orderEmailStatus, type OrderEmailStatus } from "@/lib/orders/email-status";
 import { escapeRegex } from "@/lib/orders/csv";
 import type { CustomerCursor, OrderStatusFilter } from "@/lib/orders/params";
-import { buildSeries, type DayRow, type Series } from "@/lib/orders/series";
+import { buildSeries, customersPerRange, type DayRow, type Series } from "@/lib/orders/series";
 import { totalsByCurrency, type Money } from "@/lib/products/money";
 
 // Orders, customers and income for the signed-in creator. MongoDB has no row-level security, so
@@ -333,6 +333,11 @@ export async function listPaidOrdersForExport(storeId: string, limit = EXPORT_MA
 export type IncomeStats = {
   series: Series;
   customersInRange: number;
+  /**
+   * Different buyers (by email) in the last 7, 30 and 90 days (up to `days`). Adding up the daily
+   * numbers would count one buyer once per day they bought, so the cards use these instead.
+   */
+  customersByRange: Record<number, number>;
   topProducts: { productId: string; title: string; orders: number; revenueCents: number }[];
   refundedCents: number;
   totalPaidOrders: number;
@@ -378,6 +383,7 @@ export async function incomeStats(storeId: string, currency: string, days: numbe
   return {
     series: buildSeries(rows, days, now),
     customersInRange: customers.length,
+    customersByRange: customersPerRange(dayRows, days, now),
     topProducts: top.map((row) => ({ productId: row._id, title: row.title, orders: row.orders, revenueCents: row.revenueCents })),
     refundedCents: refunded[0]?.total ?? 0,
     totalPaidOrders,

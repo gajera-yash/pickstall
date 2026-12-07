@@ -232,6 +232,9 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
     curriculum: false,
     publish: false,
   };
+  // Once the creator has moved past Basic info, its empty fields say what they need right there.
+  const titleError = fieldError("title") ?? (needsInfo.basic && !values.title.trim() ? "Add a title." : null);
+  const categoryError = fieldError("category") ?? (needsInfo.basic && !values.category ? "Pick a category." : null);
   const readyLessons = curriculum.modules.reduce((sum, item) => sum + item.lessons.filter(lessonHasContent).length, 0);
   const processing = curriculum.modules.some((item) => item.lessons.some((lesson) => lesson.video?.kind === "bunny" && lesson.video.status !== "ready"));
   const busy = pending || statusPending || removing;
@@ -352,6 +355,16 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
+      {needsInfo.basic && step !== "basic" && (
+        <Alert variant="warning">
+          <AlertDescription>
+            Basic info still needs: {missingBasics.join(" ")}{" "}
+            <button type="button" onClick={() => open("basic")} className="cursor-pointer font-semibold underline underline-offset-4">
+              Go to Basic info
+            </button>
+          </AlertDescription>
+        </Alert>
+      )}
       {success && showSuccess && (
         <Alert variant="success">
           <AlertDescription>{success}</AlertDescription>
@@ -363,13 +376,13 @@ export function CourseEditor({ initial, currency, paymentsOk, isNew, curriculum:
           {step === "basic" && (
             <>
               <StepHeading title="Basic info" body="What your course is called, what students will learn and who it is for." />
-              <Field id="title" label="Course title" error={fieldError("title")} hint={`${values.title.length}/${PRODUCT_LIMITS.title}`}>
-                <Input id="title" value={values.title} maxLength={PRODUCT_LIMITS.title} onChange={(event) => set("title", event.target.value)} aria-invalid={!!fieldError("title")} placeholder="Advanced UI/UX Design Masterclass" />
+              <Field id="title" label="Course title" error={titleError} hint={`${values.title.length}/${PRODUCT_LIMITS.title}`}>
+                <Input id="title" value={values.title} maxLength={PRODUCT_LIMITS.title} onChange={(event) => set("title", event.target.value)} aria-invalid={!!titleError} placeholder="Advanced UI/UX Design Masterclass" />
               </Field>
               <RichTextEditor id="descriptionDoc" label="Description (optional)" value={values.descriptionDoc} onChange={(doc) => set("descriptionDoc", doc)} error={fieldError("descriptionDoc")} aiTitle={values.title} />
               <ImageUploader id="coverUrl" label="Cover image (optional)" kind="cover" shape="wide" value={values.coverUrl} onChange={(value) => set("coverUrl", value)} error={fieldError("coverUrl")} hint="The banner on your store and course page. JPG, PNG, WebP or GIF, up to 4 MB." />
-              <Field id="category" label="Category" error={fieldError("category")} hint="Helps students understand what the course is about.">
-                <ChoiceSelect id="category" value={values.category} onValueChange={(value) => set("category", value as EditorCourse["category"])} invalid={!!fieldError("category")} placeholder="Pick a category" options={COURSE_CATEGORIES.map((category) => ({ value: category, label: COURSE_CATEGORY_LABELS[category] }))} />
+              <Field id="category" label="Category" error={categoryError} hint="Helps students understand what the course is about.">
+                <ChoiceSelect id="category" value={values.category} onValueChange={(value) => set("category", value as EditorCourse["category"])} invalid={!!categoryError} placeholder="Pick a category" options={COURSE_CATEGORIES.map((category) => ({ value: category, label: COURSE_CATEGORY_LABELS[category] }))} />
               </Field>
               <TagsField tags={values.tags} onChange={(tags) => set("tags", tags)} error={fieldError("tags")} />
             </>

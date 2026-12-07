@@ -52,7 +52,7 @@ export const CONTENT_UPDATED = "2026-11-28";
 export const SOCIAL_PROFILES: readonly string[] = [
   "https://x.com/pickstallstore",
   "https://www.youtube.com/@PickstallStore",
-  "https://www.linkedin.com/in/pickstall-store-825600447/",
+  "https://www.linkedin.com/company/145542394/",
   "https://www.instagram.com/pickstallstore/",
 ];
 

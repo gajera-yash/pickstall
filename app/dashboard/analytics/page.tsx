@@ -48,7 +48,7 @@ async function AnalyticsContent({ searchParams }: Pick<PageProps<"/dashboard/ana
   return (
     <>
       <PageTour id="analytics" />
-      <KpiSection ordersLabel="All orders, free included" currency={store.currency} series={stats ? stats.series : { revenueCents: zeros(), orders: zeros(), customers: zeros() }} />
+      <KpiSection ordersLabel="All orders, free included" currency={store.currency} series={stats ? { ...stats.series, customerTotals: stats.customersByRange } : { revenueCents: zeros(), orders: zeros(), customers: zeros() }} />
       <StoreActivityCard stats={activity} period={activityPeriod} sources={period} />
       <SourcesCard rows={sources ?? []} error={sources === null} currency={store.currency} period={period} activity={activityPeriod} storeUrl={`https://${storeLink(store.slug)}`} />
       {stats && stats.topProducts.length > 0 ? (

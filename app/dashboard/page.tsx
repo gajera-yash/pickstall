@@ -32,7 +32,7 @@ import { storePreviewData } from "@/lib/dashboard/store-preview";
 import { storeActivity } from "@/lib/store-stats/queries";
 import type { StoreStats } from "@/lib/store-stats/rules";
 import type { SocialLink } from "@/lib/stores/schemas";
-import { displayValueFor } from "@/lib/stores/social-handles";
+import { displayValueFor, savedLinkProblem } from "@/lib/stores/social-handles";
 
 // The layout's title template is for the pages below it, not for this one.
 export const metadata: Metadata = { title: `My Store | ${APP_NAME}` };
@@ -71,7 +71,7 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
   ]);
   const productCount = products.length;
   // Real numbers from paid orders; days without sales (or an unreachable database) are zeros.
-  const series: KpiSeries = stats ? stats.series : { revenueCents: zeros(), orders: zeros(), customers: zeros() };
+  const series: KpiSeries = stats ? { ...stats.series, customerTotals: stats.customersByRange } : { revenueCents: zeros(), orders: zeros(), customers: zeros() };
   // The live preview draws the real public page from the same public fields (D-062).
   const { previewStore, previewProducts } = await storePreviewData(store, products, pageBlocks);
 
@@ -130,14 +130,24 @@ function LinksTab({ links }: { links: SocialLink[] }) {
       ) : (
         <ul className="divide-y divide-line rounded-md border border-line">
           {links.map((item, index) => {
+            // A link saved before today's checks is flagged here too, not only in Settings.
+            const problem = savedLinkProblem(item.kind, item.url);
             return (
               <li key={`${item.kind}-${index}`} className="flex items-center gap-3 px-4 py-3">
                 <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-bg-subtle">
                   <SocialLogo kind={item.kind} colored className="size-4" />
                 </span>
-                <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-semibold">{SOCIAL_LINK_LABELS[item.kind]}</span>
                   <span className="truncate text-sm text-mute">{displayValueFor(item.kind, item.url)}</span>
+                  {problem && (
+                    <span className="text-sm text-danger">
+                      Needs fixing: {problem}{" "}
+                      <Link href="/dashboard/settings" className="font-semibold underline underline-offset-4">
+                        Edit links
+                      </Link>
+                    </span>
+                  )}
                 </span>
               </li>
             );

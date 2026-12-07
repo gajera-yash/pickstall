@@ -29,6 +29,8 @@ type Props = {
   /** Error from the submitted form; wins over the live check. */
   serverError?: string | null;
   autoFocus?: boolean;
+  /** The store's own username (Change username): shown as yours, never checked or called taken. */
+  current?: string;
 };
 
 /**
@@ -36,14 +38,15 @@ type Props = {
  * docs/ui-reference/username.webp): green check when free, red with up to three free suggestions
  * when taken. The check is a hint only; the server decides again when the store is created.
  */
-export function UsernameField({ value, onChange, serverError, autoFocus }: Props) {
+export function UsernameField({ value, onChange, serverError, autoFocus, current }: Props) {
   const domain = useSyncExternalStore(noSubscribe, browserDomain, () => ROOT_DOMAIN);
   const [check, setCheck] = useState<UsernameCheck | null>(null);
   const latest = useRef(value);
+  const isOwn = Boolean(current) && value === current;
 
   useEffect(() => {
     latest.current = value;
-    if (value.length < SLUG_MIN_LENGTH) return;
+    if (value.length < SLUG_MIN_LENGTH || value === current) return;
     const timer = setTimeout(async () => {
       const result = await checkUsername(value).catch(
         (): UsernameCheck => ({
@@ -59,14 +62,14 @@ export function UsernameField({ value, onChange, serverError, autoFocus }: Props
       if (latest.current === value) setCheck(result);
     }, CHECK_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, current]);
 
   // A result only counts for the value it was made for; anything else is still being checked.
-  const current = check?.username === value ? check : null;
-  const checking = value.length >= SLUG_MIN_LENGTH && current === null;
-  const available = !serverError && current?.status === "available";
-  const problem = serverError ?? (current && current.status !== "available" ? current.message : null);
-  const suggestions = !serverError && current?.status === "taken" ? current.suggestions : [];
+  const result = isOwn ? null : check?.username === value ? check : null;
+  const checking = !isOwn && value.length >= SLUG_MIN_LENGTH && result === null;
+  const available = !serverError && result?.status === "available";
+  const problem = serverError ?? (result && result.status !== "available" ? result.message : null);
+  const suggestions = !serverError && result?.status === "taken" ? result.suggestions : [];
 
   const hintId = "username-status";
 
@@ -117,6 +120,8 @@ export function UsernameField({ value, onChange, serverError, autoFocus }: Props
               Your link: <span className="font-semibold break-all text-mint">{domain}/@{value}</span>
             </span>
           </p>
+        ) : isOwn ? (
+          <p className="text-sm text-mute">This is your current username. Type a new one to change it.</p>
         ) : (
           <p className="text-sm text-mute">
             {checking ? "Checking..." : `Letters, numbers and hyphens. Your link: ${domain}/@${value || "yourname"}`}

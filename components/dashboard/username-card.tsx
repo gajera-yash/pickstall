@@ -75,7 +75,7 @@ export function UsernameCard({ username }: { username: string }) {
               <DialogDescription>You can change it {USERNAME_CHANGE_RATE_LIMIT.max} times a day.</DialogDescription>
             </DialogHeader>
             <form action={action} onSubmit={() => setSubmitted(value)} noValidate className="flex flex-col gap-5">
-              <UsernameField value={value} onChange={setValue} serverError={serverError} autoFocus />
+              <UsernameField value={value} onChange={setValue} serverError={serverError} current={username} autoFocus />
               <Alert variant="warning">
                 <AlertDescription>Your old link stops working right away. Update it everywhere you shared it.</AlertDescription>
               </Alert>

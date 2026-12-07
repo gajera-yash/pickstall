@@ -56,11 +56,9 @@ export function couponLabel(coupon: CouponTerms, currency: string): string {
 export const couponInputFor = (currency: string, now: () => Date = () => new Date()) =>
   z
     .object({
-      code: z
-        .string()
-        .max(40)
-        .transform(normalizeCode)
-        .refine((value) => COUPON_CODE.test(value), { error: "Use 3 to 20 letters, numbers, - or _ (no spaces)." }),
+      // The code's format is checked in the transform below, with the other fields, so an empty
+      // form reports every problem at once instead of one per try.
+      code: z.string().max(40).transform(normalizeCode),
       kind: z.enum(["percent", "amount"], { error: "Pick percent or amount." }),
       percentOff: z.string().max(5),
       amountOff: z.string().max(20),
@@ -70,48 +68,43 @@ export const couponInputFor = (currency: string, now: () => Date = () => new Dat
       expiresAt: z.string().max(40),
     })
     .transform((input, ctx) => {
+      // Every field is checked before giving up, so the form can show all problems at once.
+      let failed = false;
+      const problem = (field: string, message: string) => {
+        ctx.addIssue({ code: "custom", path: [field], message });
+        failed = true;
+      };
+
+      if (!COUPON_CODE.test(input.code)) problem("code", "Use 3 to 20 letters, numbers, - or _ (no spaces).");
+
       let percentOff: number | null = null;
       let amountOffCents: number | null = null;
       if (input.kind === "percent") {
         const value = /^\d{1,3}$/.test(input.percentOff.trim()) ? Number(input.percentOff.trim()) : NaN;
-        if (!(value >= 1 && value <= 100)) {
-          ctx.addIssue({ code: "custom", path: ["percentOff"], message: "Enter a percentage from 1 to 100." });
-          return z.NEVER;
-        }
-        percentOff = value;
+        if (value >= 1 && value <= 100) percentOff = value;
+        else problem("percentOff", "Enter a percentage from 1 to 100.");
       } else {
         const cents = parseMoneyToCents(input.amountOff, currency);
-        if (cents === null || cents <= 0 || cents > priceLimits(currency).max) {
-          ctx.addIssue({ code: "custom", path: ["amountOff"], message: wrongSymbolProblem(input.amountOff, currency) ?? "Enter an amount above 0." });
-          return z.NEVER;
-        }
-        amountOffCents = cents;
+        if (cents !== null && cents > 0 && cents <= priceLimits(currency).max) amountOffCents = cents;
+        else problem("amountOff", wrongSymbolProblem(input.amountOff, currency) ?? "Enter an amount above 0.");
       }
 
       let maxRedemptions: number | null = null;
       if (input.maxRedemptions.trim() !== "") {
         const value = /^\d{1,6}$/.test(input.maxRedemptions.trim()) ? Number(input.maxRedemptions.trim()) : NaN;
-        if (!(value >= 1)) {
-          ctx.addIssue({ code: "custom", path: ["maxRedemptions"], message: "Enter a whole number of uses, or leave it empty for no limit." });
-          return z.NEVER;
-        }
-        maxRedemptions = value;
+        if (value >= 1) maxRedemptions = value;
+        else problem("maxRedemptions", "Enter a whole number of uses, or leave it empty for no limit.");
       }
 
       let expiresAt: Date | null = null;
       if (input.expiresAt.trim() !== "") {
         const time = Date.parse(input.expiresAt);
-        if (!Number.isFinite(time)) {
-          ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "Pick a valid end date." });
-          return z.NEVER;
-        }
-        if (time <= now().getTime()) {
-          ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "End date must be in the future." });
-          return z.NEVER;
-        }
-        expiresAt = new Date(time);
+        if (!Number.isFinite(time)) problem("expiresAt", "Pick a valid end date.");
+        else if (time <= now().getTime()) problem("expiresAt", "End date must be in the future.");
+        else expiresAt = new Date(time);
       }
 
+      if (failed) return z.NEVER;
       const productIds = input.productIds && input.productIds.length > 0 ? [...new Set(input.productIds)] : null;
       return { code: input.code, kind: input.kind, percentOff, amountOffCents, productIds, maxRedemptions, oncePerEmail: input.oncePerEmail, expiresAt };
     });

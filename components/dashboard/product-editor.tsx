@@ -394,7 +394,7 @@ export function ProductEditor({ initial, currency, storeLink, paymentsOk, isNew,
         <Card className="min-w-0 gap-6">
           {step === "details" && (
             <>
-              <StepHeading title="Details" body="What you sell, what it costs and how buyers get it." />
+              <StepHeading title="Details" body={leadMagnet ? "What you give away and how people get it." : "What you sell, what it costs and how buyers get it."} />
               <Field id="title" label="Title" error={fieldError("title")} hint={`${values.title.length}/${PRODUCT_LIMITS.title}`}>
                 <Input id="title" value={values.title} maxLength={PRODUCT_LIMITS.title} onChange={(event) => set("title", event.target.value)} aria-invalid={!!fieldError("title")} placeholder="Instagram growth playbook" />
               </Field>

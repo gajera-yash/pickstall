@@ -132,7 +132,7 @@ export function Pricing() {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-20 py-20 sm:py-28">
       <Container className="flex flex-col gap-14">
-        <SectionHeading id="pricing-title" eyebrow="Pricing" icon={Tag} title="One flat plan." muted="0% of your sales." center>
+        <SectionHeading id="pricing-title" eyebrow="Pricing" icon={Tag} title="Simple plans." muted="0% of your sales." center>
           You pay a monthly plan, never a share of what you sell. {CARD_FEES_NOTE}
         </SectionHeading>
 
