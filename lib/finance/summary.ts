@@ -11,7 +11,8 @@ import { inPeriod, type FinancePeriod } from "@/lib/finance/periods";
 //   - a transfer raises the giver's position and lowers the receiver's.
 // The partners together should carry the business in proportion to their shares, so a partner's
 // balance is their position minus their share of all partners' positions. A positive balance means
-// the other partners owe them; the balances of all partners add up to zero (up to a paisa of rounding).
+// the other partners owe them. Shares are split to the exact paisa (fairShares), so the balances of
+// all partners always add up to zero.
 
 type Movement = Pick<FinanceEntryValues, "kind" | "amountCents" | "party" | "toParty">;
 
@@ -61,7 +62,8 @@ const SQUARE_BELOW_CENTS = 100;
 export function partnerBalances(entries: readonly Movement[]): Balances {
   const positions = partyPositions(entries);
   const partnersTotal = FINANCE_PARTNERS.reduce((sum, partner) => sum + positions[partner.id], 0);
-  const partners = FINANCE_PARTNERS.map((partner): PartnerBalance => {
+  const fair = fairShares(partnersTotal, FINANCE_PARTNERS.map((partner) => partner.sharePercent));
+  const partners = FINANCE_PARTNERS.map((partner, index): PartnerBalance => {
     let expensesPaidCents = 0;
     let incomeReceivedCents = 0;
     let transfersNetCents = 0;
@@ -82,10 +84,28 @@ export function partnerBalances(entries: readonly Movement[]): Balances {
       incomeReceivedCents,
       transfersNetCents,
       positionCents,
-      balanceCents: positionCents - Math.round((partnersTotal * partner.sharePercent) / 100),
+      balanceCents: positionCents - (fair[index] ?? 0),
     };
   });
   return { partners, companyCashCents: -positions[COMPANY_PARTY], settlements: settleUp(partners) };
+}
+
+/**
+ * Splits `totalCents` by percentages into whole paise that add up to exactly the total (largest
+ * remainder: the paise left after rounding down go to the biggest fractions, the earlier partner
+ * first on a tie). Rounding each share on its own could make the balances differ by a paisa.
+ */
+export function fairShares(totalCents: number, percents: readonly number[]): number[] {
+  const exact = percents.map((percent) => (totalCents * percent) / 100);
+  const shares = exact.map((value) => Math.floor(value));
+  let left = totalCents - shares.reduce((sum, value) => sum + value, 0);
+  const order = exact.map((value, index) => ({ index, fraction: value - Math.floor(value) })).sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+  for (const { index } of order) {
+    if (left <= 0) break;
+    shares[index] = (shares[index] ?? 0) + 1;
+    left -= 1;
+  }
+  return shares;
 }
 
 /** The fewest simple payments that square the partners up: the biggest debtor pays the biggest creditor first. */

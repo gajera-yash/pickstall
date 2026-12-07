@@ -21,7 +21,7 @@ import { financeCsv } from "@/lib/finance/csv";
 import { entryToForm, parseFinanceEntry, type FinanceEntry, type FinanceEntryValues } from "@/lib/finance/entry";
 import { formatInr } from "@/lib/finance/options";
 import { chartMonths, indiaToday, isRealDay, resolvePeriod } from "@/lib/finance/periods";
-import { filterEntries, monthlyTotals, partnerBalances, periodTotals, settleUp } from "@/lib/finance/summary";
+import { fairShares, filterEntries, monthlyTotals, partnerBalances, periodTotals, settleUp } from "@/lib/finance/summary";
 
 const TODAY = "2026-12-07";
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -156,6 +156,19 @@ describe("partner balances (D-154)", () => {
     ]);
     expect(balances.companyCashCents).toBe(80_000);
     expect(balances.settlements).toEqual([]);
+  });
+
+  it("splits odd paise so both partners see the same amount", () => {
+    const balances = partnerBalances([entry({ amountCents: 203_305, party: "yash" })]);
+    expect(balances.partners.map((row) => row.balanceCents)).toEqual([101_652, -101_652]);
+    expect(balances.settlements).toEqual([{ from: "manish", to: "yash", cents: 101_652 }]);
+  });
+
+  it("fair shares always add up to the total", () => {
+    expect(fairShares(203_305, [50, 50])).toEqual([101_653, 101_652]);
+    expect(fairShares(-203_305, [50, 50])).toEqual([-101_652, -101_653]);
+    expect(fairShares(100, [33, 33, 34])).toEqual([33, 33, 34]);
+    expect(fairShares(1, [33, 33, 34])).toEqual([0, 0, 1]);
   });
 
   it("ignores rounding below a rupee", () => {
