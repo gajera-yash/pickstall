@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BarChart3, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, UserCog, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Clapperboard, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, UserCog, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<AdminSection, LucideIcon> = {
   overview: BarChart3,
   growth: Megaphone,
+  social: Clapperboard,
   billing: CreditCard,
   finance: Wallet,
   creators: Users,

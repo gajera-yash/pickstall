@@ -1,5 +1,6 @@
 import "server-only";
 import type { AdminSection } from "@/lib/admin/permissions";
+import type { ContentType, PlatformLinks, PlatformStatuses, SocialPlatform, SocialTheme, TaskPriority, TaskStatus } from "@/lib/social/rules";
 import type { PageBlock } from "@/lib/page-blocks/rules";
 import type { PostalAddress } from "@/lib/postal-address/rules";
 import type { RichDoc } from "@/lib/products/rich-text";
@@ -878,6 +879,70 @@ export type AdminUserDoc = {
   lastSignInAt: Date | null;
 };
 
+/**
+ * One planned social post (D-156), from the team's content calendar on /admin/social. `code` is the
+ * team's short id ("R7"), unique. `postDate` and `prepareBy` are India dates (YYYY-MM-DD).
+ * `assignee` is "owner" or a staff user id (D-155). The overall status is calculated, not stored.
+ */
+export type SocialPostDoc = {
+  _id: string;
+  code: string;
+  postDate: string;
+  postTime: string | null;
+  title: string;
+  type: ContentType;
+  theme: SocialTheme;
+  videoFile: string;
+  assignee: string | null;
+  prepareBy: string | null;
+  platforms: PlatformStatuses;
+  caption: string;
+  captionX: string;
+  links: PlatformLinks;
+  approved: boolean;
+  notes: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** Numbers of one social post on one platform on one day they were checked (D-156). */
+export type SocialStatDoc = {
+  _id: string;
+  postId: string;
+  platform: SocialPlatform;
+  checkedOn: string;
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  linkClicks: number;
+  newFollowers: number;
+  notes: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/** One team task that is not a single post (D-156). `doneOn` is set when it is marked done. */
+export type SocialTaskDoc = {
+  _id: string;
+  title: string;
+  postId: string | null;
+  assignee: string | null;
+  priority: TaskPriority;
+  dueDate: string | null;
+  status: TaskStatus;
+  doneOn: string | null;
+  notes: string;
+  /** "excel:<row>" for tasks brought in from the Excel tracker, so importing twice adds nothing. */
+  importKey?: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type AdminSessionDoc = {
   _id: string;
   adminId: string;
@@ -1082,6 +1147,9 @@ export async function collections(): Promise<{
   reviews: Collection<ReviewDoc>;
   adminSessions: Collection<AdminSessionDoc>;
   adminUsers: Collection<AdminUserDoc>;
+  socialPosts: Collection<SocialPostDoc>;
+  socialStats: Collection<SocialStatDoc>;
+  socialTasks: Collection<SocialTaskDoc>;
   mktLeads: Collection<MktLeadDoc>;
   mktEvents: Collection<MktEventDoc>;
   mktSuppressions: Collection<MktSuppressionDoc>;
@@ -1128,6 +1196,9 @@ export async function collections(): Promise<{
     reviews: db.collection<ReviewDoc>("reviews"),
     adminSessions: db.collection<AdminSessionDoc>("adminSessions"),
     adminUsers: db.collection<AdminUserDoc>("adminUsers"),
+    socialPosts: db.collection<SocialPostDoc>("socialPosts"),
+    socialStats: db.collection<SocialStatDoc>("socialStats"),
+    socialTasks: db.collection<SocialTaskDoc>("socialTasks"),
     couponRedemptions: db.collection<CouponRedemptionDoc>("couponRedemptions"),
     mktLeads: db.collection<MktLeadDoc>("mktLeads"),
     mktEvents: db.collection<MktEventDoc>("mktEvents"),

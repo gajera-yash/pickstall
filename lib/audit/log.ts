@@ -56,6 +56,17 @@ export const AUDIT_ACTIONS = [
   "admin.staff_disabled",
   "admin.staff_enabled",
   "admin.staff_deleted",
+  // Social media tracker (D-156): ids, codes and counts only, never captions.
+  "admin.social_post_added",
+  "admin.social_post_updated",
+  "admin.social_post_deleted",
+  "admin.social_stat_added",
+  "admin.social_stat_updated",
+  "admin.social_stat_deleted",
+  "admin.social_task_added",
+  "admin.social_task_updated",
+  "admin.social_task_deleted",
+  "admin.social_imported",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

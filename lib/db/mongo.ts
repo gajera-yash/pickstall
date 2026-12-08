@@ -122,6 +122,12 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.collection("adminSessions").createIndex({ adminId: 1 }, { name: "admin_sessions_admin" }),
     // Staff admin users (D-155): one per username, case ignored.
     db.collection("adminUsers").createIndex({ usernameKey: 1 }, { unique: true, name: "admin_users_username_unique" }),
+    // Social media tracker (D-156): one post per team code; calendar by date; numbers per post.
+    db.collection("socialPosts").createIndex({ code: 1 }, { unique: true, name: "social_posts_code_unique" }),
+    db.collection("socialPosts").createIndex({ postDate: 1 }, { name: "social_posts_date" }),
+    db.collection("socialStats").createIndex({ postId: 1, checkedOn: -1 }, { name: "social_stats_post_checked" }),
+    db.collection("socialTasks").createIndex({ status: 1, dueDate: 1 }, { name: "social_tasks_status_due" }),
+    db.collection("socialTasks").createIndex({ importKey: 1 }, { unique: true, partialFilterExpression: { importKey: { $type: "string" } }, name: "social_tasks_import_unique" }),
     // Abandoned cart reminders (D-096): the 7-day check per buyer and product, and the stats.
     db.collection("orders").createIndex({ storeId: 1, reminderSentAt: -1 }, { partialFilterExpression: { reminderSentAt: { $type: "date" } }, name: "orders_store_reminded" }),
     db.collection("couponRedemptions").createIndex({ orderId: 1 }, { unique: true, name: "coupon_redemptions_order_unique" }),

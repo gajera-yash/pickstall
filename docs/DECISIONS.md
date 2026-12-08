@@ -4,6 +4,18 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-156: The social media tracker moves from Excel into the admin (Social)
+- **Date:** 2026-12-08
+- **Decision (founder approved the plan, 2026-12-08):** the team's Excel tracker (`docs/marketing/social-media-tracker.xlsx`) becomes a **Social** section in the admin (`/admin/social`), a new admin section staff can be given (D-155). Four tabs, matching the Excel sheets:
+  - **Calendar:** one row per post: team ID (R1, R7...), India date and time, title, type, theme, video file name, who it is assigned to (the owner or a staff user), prepare-by date, a status per platform (Instagram, Facebook, X, YouTube: not started, ready, scheduled, posted, not needed), the posted links (https on that platform's own site only), captions for Instagram/Facebook and X (280), founder approval and notes. The overall status (done, late, scheduled, to do, in progress) is calculated exactly as the Excel formula. Filters: not done, next 7 days, late, mine, all.
+  - **Performance:** numbers per post per platform (views, likes, comments, shares, saves, link clicks, new followers); engagement = (likes + comments + shares + saves) / views.
+  - **Tasks:** jobs that are not one post, with assignee, optional post, priority, due date and status; the day it was marked done is kept and days late are calculated.
+  - **Dashboard:** posts by status and in the next 7 days, per team member (assigned, done, late, open tasks) and per platform (posted, scheduled, views, followers, engagement).
+- **Import:** the Excel's 11 posts and 4 tasks are in `lib/social/tracker-seed.json`; the owner's "Import from Excel tracker" button adds them once (posts by ID, tasks by Excel row) and never overwrites edits. "Employee 1" rows come in unassigned with a note. The Performance example row was not imported.
+- **Rules:** every action needs the Social section; text is cleaned and length limited; every add, change, delete and the import go to the audit log with ids and codes, never captions. The existing **Growth > Content** (AI daily posts, D-136) stays as it is.
+- **Data:** new collections `socialPosts` (unique `code`, `postDate`), `socialStats` (`postId`, `checkedOn`) and `socialTasks` (`status`, `dueDate`; unique `importKey` when set). No change to existing documents, no migration, no new dependency.
+- **Not now:** video uploads (file names only), posting to the platforms from the admin, reading numbers from the platform APIs.
+
 ## D-155: Staff users in the admin, with access per section
 - **Date:** 2026-12-08
 - **Decision (founder approved the plan, 2026-12-08):** the owner (the env sign-in, D-109) can add **staff users** on a new **Team** page (`/admin/team`): a username, a password and the admin sections each one may open (Overview, Growth, Billing, Finance, Creators, Orders, Products, Emails, Audit log, Health). Staff sign in at the same `/admin/login`.
