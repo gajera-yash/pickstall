@@ -120,6 +120,8 @@ async function ensureIndexes(db: Db): Promise<void> {
     // Platform admin sessions (D-108, D-109). They disappear after they expire.
     db.collection("adminSessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "admin_sessions_ttl" }),
     db.collection("adminSessions").createIndex({ adminId: 1 }, { name: "admin_sessions_admin" }),
+    // Staff admin users (D-155): one per username, case ignored.
+    db.collection("adminUsers").createIndex({ usernameKey: 1 }, { unique: true, name: "admin_users_username_unique" }),
     // Abandoned cart reminders (D-096): the 7-day check per buyer and product, and the stats.
     db.collection("orders").createIndex({ storeId: 1, reminderSentAt: -1 }, { partialFilterExpression: { reminderSentAt: { $type: "date" } }, name: "orders_store_reminded" }),
     db.collection("couponRedemptions").createIndex({ orderId: 1 }, { unique: true, name: "coupon_redemptions_order_unique" }),

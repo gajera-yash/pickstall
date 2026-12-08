@@ -34,7 +34,7 @@ export default function AdminBillingPage() {
 const usd = (cents: number) => formatMoney(cents, "usd");
 
 async function BillingContent() {
-  await requireAdmin();
+  await requireAdmin("billing");
   const data = await adminBilling();
 
   return (

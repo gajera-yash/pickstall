@@ -20,7 +20,7 @@ const MAX = 200;
  * email a buyer twice. Admin only, rate limited, audited.
  */
 export async function retryFailedOrderEmailsAction(): Promise<Result<{ tried: number; sent: number }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("emails");
   if (!(await takeRateLimit(rateLimitKey("admin-email-retry", admin.id), 3, 10))) return err("Wait a few minutes before trying again.");
   try {
     const { emailOutbox } = await collections();

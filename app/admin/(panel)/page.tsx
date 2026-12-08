@@ -36,7 +36,7 @@ const usd = (cents: number) => formatMoney(cents, "usd");
 const count = (value: number) => value.toLocaleString("en");
 
 async function OverviewContent({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("overview"), searchParams]);
   const period = parsePeriod(raw.period);
   const [data, activity, billing, health, sales] = await Promise.all([adminOverview(), adminActivity(), adminBilling(), adminHealth(), adminSalesSummary(period)]);
   const conversion = trialConversion(data);

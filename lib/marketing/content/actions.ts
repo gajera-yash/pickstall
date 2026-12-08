@@ -10,7 +10,7 @@ import { cleanPostText, contentSettingsInput, CONTENT_LIMITS, isContentDay, post
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, ok, type Result } from "@/lib/result";
 
-// Content agent actions (D-136). Each one: requireAdmin(), Zod-checked input, a rate limit, the change.
+// Content agent actions (D-136). Each one: requireAdmin("growth"), Zod-checked input, a rate limit, the change.
 
 const CONTENT_PATH = "/admin/growth/content";
 const SLOW_DOWN = "Slow down a little, then try again.";
@@ -19,7 +19,7 @@ const postInput = z.object({ postId: z.uuid() });
 
 /** Writes the day's posts (fills missing platforms, or rewrites drafts with `replace`). */
 export async function writeDayPostsAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = z.object({ day: z.string().refine(isContentDay), replace: z.boolean() }).safeParse(raw);
   if (!parsed.success) return err("Pick a valid day.");
   if (!(await takeRateLimit(rateLimitKey("admin-content-write", admin.id), 10, 60))) return err("That's a lot of rewrites. Try again in a while.");
@@ -43,7 +43,7 @@ const editInput = postInput.extend({
 
 /** Saves the founder's edit of a draft. */
 export async function savePostAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = editInput.safeParse(raw);
   if (!parsed.success) return err("Check the text and try again.");
   if (!(await takeRateLimit(rateLimitKey("admin-content-edit", admin.id), 60, 10))) return err(SLOW_DOWN);
@@ -68,7 +68,7 @@ export async function savePostAction(raw: unknown): Promise<Result<{ message: st
 
 /** Marks a draft as posted, with the link to the live post when given. */
 export async function markPostedAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = postInput.extend({ url: z.string().max(500) }).safeParse(raw);
   if (!parsed.success) return err(NOT_FOUND);
   if (!(await takeRateLimit(rateLimitKey("admin-content-edit", admin.id), 60, 10))) return err(SLOW_DOWN);
@@ -88,7 +88,7 @@ export async function markPostedAction(raw: unknown): Promise<Result<{ message: 
 
 /** Skips a draft, or moves a skipped or posted post back to draft. */
 export async function setPostStatusAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = postInput.extend({ status: z.enum(["skipped", "draft"]) }).safeParse(raw);
   if (!parsed.success) return err(NOT_FOUND);
   if (!(await takeRateLimit(rateLimitKey("admin-content-edit", admin.id), 60, 10))) return err(SLOW_DOWN);
@@ -104,7 +104,7 @@ export async function setPostStatusAction(raw: unknown): Promise<Result<{ messag
 
 /** Saves which platforms get posts, the real-numbers switch and the founder's weekly update. */
 export async function saveContentSettingsAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = contentSettingsInput.safeParse(raw);
   if (!parsed.success) return err(parsed.error.issues[0]?.message ?? "Check the form and try again.");
   if (!(await takeRateLimit(rateLimitKey("admin-content-edit", admin.id), 60, 10))) return err(SLOW_DOWN);

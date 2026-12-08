@@ -41,7 +41,7 @@ function draftView(lead: QueueLead): DraftView | null {
 }
 
 async function TodayContent() {
-  await requireAdmin();
+  await requireAdmin("growth");
   const queue = await todayQueue();
   const writer = writerStatus();
   const { settings } = queue;

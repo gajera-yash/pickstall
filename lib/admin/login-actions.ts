@@ -11,7 +11,8 @@ import { recordAudit } from "@/lib/audit/log";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
 
-// Admin sign-in and sign-out (D-109): credentials from the environment, sessions in MongoDB. The
+// Admin sign-in and sign-out (D-109, staff D-155): the owner from the environment, staff from
+// MongoDB, sessions in MongoDB. The
 // answer never says which part was wrong; tries are limited per network address; sign-ins,
 // failures (no username kept) and sign-outs go to the audit log.
 
@@ -31,17 +32,17 @@ export async function signInAdmin(_prev: AdminLoginState, formData: FormData): P
     return { error: "Too many tries. Wait 15 minutes, then try again." };
   }
 
-  const admin = checkAdminLogin(parsed.data.username, parsed.data.password);
+  const admin = await checkAdminLogin(parsed.data.username, parsed.data.password);
   if (!admin) {
     await recordAudit({ actorId: "admin:unknown", action: "admin.sign_in_failed", ipHash });
     return { error: WRONG };
   }
 
-  const session = await createAdminSession(admin.id, ipHash);
+  const session = await createAdminSession(admin, ipHash);
   const store = await cookies();
   store.set(ADMIN_COOKIE, session.token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", expires: session.expiresAt });
-  await recordAudit({ actorId: admin.id, action: "admin.signed_in", ipHash });
-  redirect("/admin");
+  await recordAudit({ actorId: admin.adminId, action: "admin.signed_in", ipHash });
+  redirect("/admin"); // a staff user without Overview is sent on to their first section
 }
 
 /** Ends this session in the database, so the cookie no longer works anywhere. */

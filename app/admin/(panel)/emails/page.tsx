@@ -25,7 +25,7 @@ export default function AdminEmailsPage() {
 const STATUS_VARIANT: Record<string, "live" | "draft" | "danger" | "testMode"> = { sent: "live", sending: "testMode", failed: "danger", draft: "draft" };
 
 async function EmailsContent() {
-  await requireAdmin();
+  await requireAdmin("emails");
   const data = await adminEmailStats();
   return (
     <div className="flex flex-col gap-6">

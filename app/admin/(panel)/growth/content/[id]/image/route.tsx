@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { PortraitClosing, PortraitCover, PortraitPoint, WideCover } from "./post-image";
-import { currentAdmin } from "@/lib/admin/guard";
+import { currentAdminFor } from "@/lib/admin/guard";
 import { POST_IMAGE_THEMES } from "@/lib/brand-colors";
 import { getPost } from "@/lib/marketing/content/posts";
 import { CONTENT_IMAGE_FORMAT, postThemeForDay, slideCount } from "@/lib/marketing/content/rules";
@@ -25,7 +25,7 @@ async function logoSrc(): Promise<string> {
 }
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const admin = await currentAdmin();
+  const admin = await currentAdminFor("growth");
   if (!admin) return new NextResponse("Not found", { status: 404, headers: NO_STORE });
   const { id } = await context.params;
   const parsed = query.safeParse(Object.fromEntries(request.nextUrl.searchParams));

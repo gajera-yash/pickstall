@@ -14,7 +14,7 @@ import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
 import { err, ok, type Result } from "@/lib/result";
 
-// Admin money tracker actions (D-154). Each one: requireAdmin(), a rate limit, Zod-checked input,
+// Admin money tracker actions (D-154). Each one: requireAdmin("finance"), a rate limit, Zod-checked input,
 // the change, then an audit record (entry id, kind and amount; never the descriptions).
 
 const PAGE = "/admin/finance";
@@ -28,7 +28,7 @@ const saveInput = z.object({ id: z.uuid().optional(), entry: z.unknown() });
 
 /** Adds an entry, or changes one when `id` is given. */
 export async function saveFinanceEntryAction(raw: unknown): Promise<Result<{ id: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("finance");
   const input = saveInput.safeParse(raw);
   if (!input.success) return err("Check the form and try again.");
   if (!(await allowed(admin.id))) return err("Slow down a little, then try again.");
@@ -56,7 +56,7 @@ export async function saveFinanceEntryAction(raw: unknown): Promise<Result<{ id:
 }
 
 async function setDeleted(raw: unknown, deleted: boolean): Promise<Result<null>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("finance");
   const input = financeEntryId.safeParse(raw);
   if (!input.success) return entryNotFound();
   if (!(await allowed(admin.id))) return err("Slow down a little, then try again.");

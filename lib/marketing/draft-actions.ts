@@ -10,7 +10,7 @@ import { growthSettingsInput } from "@/lib/marketing/growth-settings-rules";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, ok, type Result } from "@/lib/result";
 
-// DM draft and follow-up actions (D-121). Each one: requireAdmin(), Zod-checked input, a rate
+// DM draft and follow-up actions (D-121). Each one: requireAdmin("growth"), Zod-checked input, a rate
 // limit, the change. Drafts also stop at the daily draft limit in Growth settings.
 
 const GROWTH_PATH = "/admin/growth";
@@ -22,7 +22,7 @@ export type DraftView = { firstMessage: string; followUp: string; writer: "templ
 
 /** Writes a new draft (first message and follow-up) for one lead. */
 export async function writeDraftAction(raw: unknown): Promise<Result<DraftView>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = leadInput.safeParse(raw);
   if (!parsed.success) return err("This lead was not found.");
   if (!(await takeRateLimit(rateLimitKey("admin-draft", admin.id), 60, 10))) return err(SLOW_DOWN);
@@ -44,7 +44,7 @@ export async function writeDraftAction(raw: unknown): Promise<Result<DraftView>>
 
 /** Notes that the lead's one follow-up was sent. */
 export async function markFollowUpSentAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = leadInput.safeParse(raw);
   if (!parsed.success) return err("This lead was not found.");
   if (!(await takeRateLimit(rateLimitKey("admin-lead-update", admin.id), 120, 10))) return err(SLOW_DOWN);
@@ -60,7 +60,7 @@ export async function markFollowUpSentAction(raw: unknown): Promise<Result<{ mes
 
 /** Saves the founder's voice examples and the daily limits. */
 export async function saveGrowthSettingsAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = growthSettingsInput.safeParse(raw);
   if (!parsed.success) return err(parsed.error.issues[0]?.message ?? "Check the form and try again.");
   if (!(await takeRateLimit(rateLimitKey("admin-lead-update", admin.id), 120, 10))) return err(SLOW_DOWN);

@@ -70,7 +70,7 @@ function pick<T extends string>(value: string | undefined, allowed: readonly T[]
 }
 
 async function GrowthContent({ searchParams }: Pick<PageProps<"/admin/growth">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("growth"), searchParams]);
   const stageValue = queryText(raw.stage, 20);
   const filters: LeadFilters = {
     stage: stageValue === "signed_up" ? "signed_up" : pick<LeadStage>(stageValue, LEAD_STAGES),

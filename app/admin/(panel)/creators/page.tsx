@@ -41,7 +41,7 @@ function creatorsHref(filters: CreatorFilters, change: Partial<CreatorFilters>):
 }
 
 async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("creators"), searchParams]);
   const filters = parseCreatorFilters(raw);
   const { rows, total, hasMore } = await adminCreatorList(filters);
   const filtered = Boolean(filters.q || filters.state || filters.live);

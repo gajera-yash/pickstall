@@ -534,10 +534,11 @@ export type AdminAuditRow = { id: string; at: Date; action: string; actor: strin
 
 /**
  * The audit log across the platform (D-116), newest first, 50 a page: optionally one action, or one
- * store. Actors are shown as "admin: <name>", or "creator" / "system" (no user ids or emails).
+ * store. Actors are shown as "admin: <name>", "staff: <name>" (D-155), or "creator" / "system" (no
+ * user ids or emails).
  */
 export async function adminListAudit(options: { action?: string; storeId?: string; before?: Date } = {}): Promise<{ rows: AdminAuditRow[]; nextBefore: string | null }> {
-  const { auditLogs, stores } = await collections();
+  const { auditLogs, stores, adminUsers } = await collections();
   const filter = {
     ...(options.action ? { action: options.action as AuditLogDoc["action"] } : {}),
     ...(options.storeId ? { storeId: options.storeId } : {}),
@@ -547,12 +548,21 @@ export async function adminListAudit(options: { action?: string; storeId?: strin
   const page = docs.slice(0, PAGE);
   const ids = [...new Set(page.map((doc) => doc.storeId).filter((id): id is string => typeof id === "string"))];
   const names = new Map((await stores.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray()).map((store) => [store._id, store.name]));
+  const staffIds = [...new Set(page.map((doc) => doc.actorId).filter((id) => id.startsWith("staff:")).map((id) => id.slice(6)))];
+  const staffNames = new Map(
+    staffIds.length > 0 ? (await adminUsers.find({ _id: { $in: staffIds } }, { projection: { username: 1 } }).toArray()).map((user) => [user._id, user.username]) : [],
+  );
+  const actorOf = (actorId: string) => {
+    if (actorId.startsWith("admin:")) return `admin: ${actorId.slice(6)}`;
+    if (actorId.startsWith("staff:")) return `staff: ${staffNames.get(actorId.slice(6)) ?? "deleted user"}`;
+    return actorId === "system" ? "system" : "creator";
+  };
   return {
     rows: page.map((doc) => ({
       id: doc._id,
       at: doc.at,
       action: doc.action,
-      actor: doc.actorId.startsWith("admin:") ? `admin: ${doc.actorId.slice(6)}` : doc.actorId === "system" ? "system" : "creator",
+      actor: actorOf(doc.actorId),
       storeId: doc.storeId,
       storeName: doc.storeId ? (names.get(doc.storeId) ?? null) : null,
       meta: doc.meta,

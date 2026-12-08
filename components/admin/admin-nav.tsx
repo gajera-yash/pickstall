@@ -1,35 +1,46 @@
 "use client";
 
-import { Activity, BarChart3, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, Users, Wallet } from "lucide-react";
+import { Activity, BarChart3, CreditCard, KeyRound, Mail, Megaphone, Menu, Package, ReceiptText, ScrollText, UserCog, Users, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ADMIN_SECTION_LABELS, ADMIN_SECTION_PATHS, ADMIN_SECTIONS, type AdminSection } from "@/lib/admin/permissions";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
-  { href: "/admin", label: "Overview", icon: BarChart3 },
-  { href: "/admin/growth", label: "Growth", icon: Megaphone },
-  { href: "/admin/billing", label: "Billing", icon: CreditCard },
-  { href: "/admin/finance", label: "Finance", icon: Wallet },
-  { href: "/admin/creators", label: "Creators", icon: Users },
-  { href: "/admin/orders", label: "Orders", icon: ReceiptText },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/emails", label: "Emails", icon: Mail },
-  { href: "/admin/audit", label: "Audit log", icon: ScrollText },
-  { href: "/admin/health", label: "Health", icon: Activity },
-  { href: "/admin/account", label: "Account", icon: KeyRound },
-] as const;
+const ICONS: Record<AdminSection, LucideIcon> = {
+  overview: BarChart3,
+  growth: Megaphone,
+  billing: CreditCard,
+  finance: Wallet,
+  creators: Users,
+  orders: ReceiptText,
+  products: Package,
+  emails: Mail,
+  audit: ScrollText,
+  health: Activity,
+};
+
+/** What the signed-in admin may see in the menu (D-155): their sections, and Team for the owner. */
+export type AdminNavAccess = { sections: readonly AdminSection[]; owner: boolean };
+
+function itemsFor(access: AdminNavAccess) {
+  return [
+    ...ADMIN_SECTIONS.filter((section) => access.sections.includes(section)).map((section) => ({ href: ADMIN_SECTION_PATHS[section], label: ADMIN_SECTION_LABELS[section], icon: ICONS[section] })),
+    ...(access.owner ? [{ href: "/admin/team", label: "Team", icon: UserCog }] : []),
+    { href: "/admin/account", label: "Account", icon: KeyRound },
+  ];
+}
 
 /** The admin sections (D-104, D-116): a column in the sidebar. */
-export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
+export function AdminNav({ access, onNavigate }: { access: AdminNavAccess; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin">
       <ul className="flex flex-col gap-1">
-        {ITEMS.map(({ href, label, icon: Icon }) => {
+        {itemsFor(access).map(({ href, label, icon: Icon }) => {
           const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
           return (
             <li key={href}>
@@ -51,7 +62,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /** Phones and tablets: a menu button that opens the same sections in a sheet. */
-export function AdminMobileNav({ username, signOut }: { username: string; signOut: ReactNode }) {
+export function AdminMobileNav({ username, access, signOut }: { username: string; access: AdminNavAccess; signOut: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -65,7 +76,7 @@ export function AdminMobileNav({ username, signOut }: { username: string; signOu
             <SheetDescription>Signed in as {username}</SheetDescription>
           </SheetHeader>
           <SheetBody>
-            <AdminNav onNavigate={() => setOpen(false)} />
+            <AdminNav access={access} onNavigate={() => setOpen(false)} />
             <div className="border-t border-line pt-4">{signOut}</div>
           </SheetBody>
         </SheetContent>

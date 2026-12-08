@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { currentAdmin } from "@/lib/admin/guard";
+import { currentAdminFor } from "@/lib/admin/guard";
 import { recordAudit } from "@/lib/audit/log";
 import { publicEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -15,7 +15,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // Admin CSV of outreach leads (D-120). Admins only (anyone else gets a 404); formulas are neutralized;
 // each download goes to the audit log with the number of rows.
 export async function GET() {
-  const admin = await currentAdmin();
+  const admin = await currentAdminFor("growth");
   if (!admin) return new NextResponse("Not found", { status: 404, headers: NO_STORE });
   if (!(await takeRateLimit(rateLimitKey("admin-export", admin.id), 20, 10))) return new NextResponse("Too many exports. Try again in a few minutes.", { status: 429, headers: NO_STORE });
   try {

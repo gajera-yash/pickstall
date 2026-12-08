@@ -44,7 +44,7 @@ function filterQuery(filters: OrderFilters): Record<string, string | undefined> 
 }
 
 async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/orders">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("orders"), searchParams]);
   const filters = parseOrderFilters(raw);
   const { rows, nextBefore, matched, sales } = await adminOrderList(filters);
   const query = filterQuery(filters);

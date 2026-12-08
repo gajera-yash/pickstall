@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  adminSessions: { insertOne: vi.fn(), findOne: vi.fn(), deleteOne: vi.fn() },
+  adminSessions: { insertOne: vi.fn(), findOne: vi.fn(), deleteOne: vi.fn(), deleteMany: vi.fn() },
+  adminUsers: { findOne: vi.fn(), updateOne: vi.fn() },
 }));
 const env = vi.hoisted(() => ({ ADMIN_USERNAME: "founder" as string | undefined, ADMIN_PASSWORD: "correct horse battery" as string | undefined }));
 const cookieJar = vi.hoisted(() => ({ value: undefined as string | undefined, set: vi.fn(), delete: vi.fn() }));
@@ -21,7 +22,8 @@ vi.mock("@/lib/audit/log", () => audit);
 vi.mock("@/lib/rate-limit", () => ({ rateLimitKey: (...parts: string[]) => parts.join(":"), takeRateLimit: limit.takeRateLimit }));
 vi.mock("@/lib/request-ip", () => ({ getClientIpHash: vi.fn(async () => "iphash") }));
 
-import { checkAdminLogin, createAdminSession, findSessionAdmin } from "@/lib/admin/accounts";
+import { checkAdminLogin, checkOwnerLogin, createAdminSession, findSessionAdmin } from "@/lib/admin/accounts";
+import { ADMIN_SECTIONS } from "@/lib/admin/permissions";
 import { requireAdmin } from "@/lib/admin/guard";
 import { signInAdmin, signOutAdmin } from "@/lib/admin/login-actions";
 import { ADMIN_COOKIE, newSessionToken, sessionTokenHash } from "@/lib/admin/session";
@@ -36,7 +38,9 @@ const form = (username: string, password: string) => {
 
 /** Captures what createAdminSession stored, so findOne can return it. */
 async function storedSession(now: Date) {
-  const { token } = await createAdminSession("admin:founder", "iphash", now);
+  const login = checkOwnerLogin("founder", PASSWORD);
+  if (!login) throw new Error("owner login failed");
+  const { token } = await createAdminSession(login, "iphash", now);
   const doc = db.adminSessions.insertOne.mock.calls.at(-1)?.[0] as Record<string, unknown>;
   return { token, doc };
 }
@@ -48,18 +52,21 @@ beforeEach(() => {
   cookieJar.value = undefined;
   limit.takeRateLimit.mockResolvedValue(true);
   db.adminSessions.insertOne.mockResolvedValue({});
+  db.adminUsers.findOne.mockResolvedValue(null);
 });
 
+const OWNER = { id: "admin:founder", username: "founder", role: "owner", sections: ADMIN_SECTIONS };
+
 describe("admin credentials from the environment (D-109)", () => {
-  it("accept the right username (any case) and password only", () => {
-    expect(checkAdminLogin("Founder", PASSWORD)).toEqual({ id: "admin:founder", username: "founder" });
-    expect(checkAdminLogin("founder", "wrong password!!")).toBeNull();
-    expect(checkAdminLogin("nobody", PASSWORD)).toBeNull();
+  it("accept the right username (any case) and password only", async () => {
+    expect(await checkAdminLogin("Founder", PASSWORD)).toEqual({ adminId: "admin:founder", username: "founder", credentials: expect.stringMatching(/^[0-9a-f]{32}$/) });
+    expect(await checkAdminLogin("founder", "wrong password!!")).toBeNull();
+    expect(await checkAdminLogin("nobody", PASSWORD)).toBeNull();
   });
 
   it("refuse everyone when the environment has no credentials", async () => {
     env.ADMIN_PASSWORD = undefined;
-    expect(checkAdminLogin("founder", PASSWORD)).toBeNull();
+    expect(await checkAdminLogin("founder", PASSWORD)).toBeNull();
     expect(await signInAdmin(null, form("founder", PASSWORD))).toEqual({ error: "Admin sign-in isn't set up on this server." });
     expect(await findSessionAdmin(newSessionToken())).toBeNull();
   });
@@ -79,7 +86,7 @@ describe("admin sessions in the database (D-109)", () => {
     const now = new Date("2026-11-20T10:00:00Z");
     const { token, doc } = await storedSession(now);
     db.adminSessions.findOne.mockResolvedValue(doc);
-    expect(await findSessionAdmin(token, now)).toEqual({ id: "admin:founder", username: "founder" });
+    expect(await findSessionAdmin(token, now)).toEqual(OWNER);
     expect(db.adminSessions.findOne).toHaveBeenCalledWith({ _id: sessionTokenHash(token), expiresAt: { $gt: now } }, expect.anything());
   });
 

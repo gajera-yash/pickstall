@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/admin/guard";
+import { canAccess } from "@/lib/admin/permissions";
 import { adminStoreDetail } from "@/lib/admin/queries";
 import { planPaymentsOfStore } from "@/lib/plans/payments";
 import { isUuid } from "@/lib/media/media";
@@ -32,7 +33,7 @@ export default function AdminCreatorPage({ params }: PageProps<"/admin/creators/
 }
 
 async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">, "params">) {
-  const [, { id }] = await Promise.all([requireAdmin(), params]);
+  const [admin, { id }] = await Promise.all([requireAdmin("creators"), params]);
   if (!isUuid(id)) notFound();
   const [store, planPayments] = await Promise.all([adminStoreDetail(id), planPaymentsOfStore(id).catch(() => [])]);
   if (!store) notFound();
@@ -124,7 +125,7 @@ async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {product.status === "published" && (
+                    {product.status === "published" && canAccess(admin, "products") && (
                       <AdminAction label="Unpublish" title={`Unpublish “${product.title}”?`} description="It goes back to draft and leaves the store. Buyers who bought it keep access in their library." base={{ action: "unpublish_product", productId: product.id }} destructive />
                     )}
                   </TableCell>

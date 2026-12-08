@@ -17,7 +17,7 @@ const MESSAGES = {
 
 /** Builds today's report so far (D-122), saves it, and emails a preview. Never blocks the 21:00 email. */
 export async function sendReportNowAction(): Promise<Result<{ day: string; message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   if (!(await takeRateLimit(rateLimitKey("admin-report", admin.id), 10, 60))) return err("Slow down a little, then try again.");
   try {
     const run = await runDailyReport(new Date(), { mode: "preview" });

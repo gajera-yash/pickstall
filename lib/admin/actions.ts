@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireAdmin } from "@/lib/admin/guard";
+import { canAccess } from "@/lib/admin/permissions";
 import { extendTrial, grantFounding, setBroadcastsBlocked, setStoreSuspended, unpublishProductAsAdmin } from "@/lib/admin/mutations";
 import { recordAudit } from "@/lib/audit/log";
 import { logger } from "@/lib/logger";
@@ -38,6 +39,8 @@ export async function runAdminAction(raw: unknown): Promise<Result<{ message: st
   const admin = await requireAdmin();
   const parsed = input.safeParse(raw);
   if (!parsed.success) return err(parsed.error.issues[0]?.message ?? "Check the form and try again.");
+  // Staff (D-155): store actions need Creators, unpublishing a product needs Products.
+  if (!canAccess(admin, parsed.data.action === "unpublish_product" ? "products" : "creators")) return err("You don't have access to this.");
   if (!(await takeRateLimit(rateLimitKey("admin-action", admin.id), 60, 10))) return err("Slow down a little, then try again.");
   const ipHash = await getClientIpHash().catch(() => null);
   const data = parsed.data;

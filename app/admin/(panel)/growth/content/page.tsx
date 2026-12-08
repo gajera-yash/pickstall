@@ -52,7 +52,7 @@ function view(post: MktPostDoc): PostView {
 }
 
 async function ContentBody() {
-  await requireAdmin();
+  await requireAdmin("growth");
   const now = new Date();
   const today = istDate(now);
   const days = Array.from({ length: 7 }, (_, back) => istDate(new Date(now.getTime() - back * DAY_MS)));

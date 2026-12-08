@@ -21,8 +21,8 @@ import { withQuery } from "@/lib/orders/params";
 // "creator" or "system". Records expire after 400 days (D-075).
 const PATH = "/admin/audit";
 const ALL = "all";
-/** Actions that can no longer happen (D-109 removed the admin password change), left out of the filter. */
-const RETIRED: readonly AuditAction[] = ["admin.password_changed"];
+/** Actions that can no longer happen, left out of the filter ("admin.password_changed" is back for staff, D-155). */
+const RETIRED: readonly AuditAction[] = [];
 
 export default function AdminAuditPage({ searchParams }: PageProps<"/admin/audit">) {
   return (
@@ -46,7 +46,7 @@ function detail(meta: Record<string, string | number | boolean>): string {
 }
 
 async function AuditContent({ searchParams }: Pick<PageProps<"/admin/audit">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("audit"), searchParams]);
   const actionRaw = queryText(raw.action, 60);
   const action = actionRaw && (AUDIT_ACTIONS as readonly string[]).includes(actionRaw) ? (actionRaw as AuditAction) : undefined;
   const storeRaw = queryText(raw.store, 40);

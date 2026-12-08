@@ -23,7 +23,7 @@ const STEPS: { key: keyof FunnelCounts; label: string }[] = [
 
 /** Creators who signed up in the last 30 days and how far they got, overall and by source (D-119). */
 export async function CreatorFunnelSection() {
-  await requireAdmin();
+  await requireAdmin("overview");
   const funnel = await creatorFunnel(DAYS);
   const { total } = funnel;
   return (

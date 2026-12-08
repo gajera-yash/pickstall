@@ -60,7 +60,7 @@ describe("admin changes (D-105)", () => {
 describe("granting founding when every spot is used (D-143)", () => {
   it("changes nothing, records nothing, and says what to do instead", async () => {
     vi.clearAllMocks();
-    guard.requireAdmin.mockResolvedValue({ id: "admin-1", email: "founder@pickstall.store" });
+    guard.requireAdmin.mockResolvedValue({ id: "admin-1", username: "founder", role: "owner", sections: [] });
     db.stores.findOne.mockImplementation(async (filter: { planTier?: string }) => (filter.planTier === "founding" ? null : { _id: STORE }));
     db.stores.find.mockReturnValue({ toArray: async () => Array.from({ length: 10 }, (_, index) => ({ foundingSpot: index + 1 })) });
     expect(await runAdminAction({ action: "grant_founding", storeId: STORE, months: 6, reason: "early user" })).toMatchObject({
@@ -75,7 +75,7 @@ describe("granting founding when every spot is used (D-143)", () => {
 describe("admin actions (D-105)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    guard.requireAdmin.mockResolvedValue({ id: "admin-1", email: "founder@pickstall.store" });
+    guard.requireAdmin.mockResolvedValue({ id: "admin-1", username: "founder", role: "owner", sections: [] });
     db.stores.updateOne.mockResolvedValue({ matchedCount: 1 });
   });
 
@@ -83,6 +83,15 @@ describe("admin actions (D-105)", () => {
     guard.requireAdmin.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
     await expect(runAdminAction({ action: "suspend", storeId: STORE, reason: "spam" })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(db.stores.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("need Creators for store actions and Products for unpublishing, for staff (D-155)", async () => {
+    guard.requireAdmin.mockResolvedValue({ id: "staff:1", username: "riya", role: "staff", sections: ["products"] });
+    expect(await runAdminAction({ action: "suspend", storeId: STORE, reason: "spam spam" })).toEqual({ ok: false, error: "You don't have access to this." });
+    expect(db.stores.updateOne).not.toHaveBeenCalled();
+    guard.requireAdmin.mockResolvedValue({ id: "staff:1", username: "riya", role: "staff", sections: ["creators"] });
+    expect(await runAdminAction({ action: "unpublish_product", productId: STORE, reason: "spam spam" })).toEqual({ ok: false, error: "You don't have access to this." });
+    expect(audit.recordAudit).not.toHaveBeenCalled();
   });
 
   it("need a reason and valid input", async () => {

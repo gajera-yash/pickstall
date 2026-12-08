@@ -28,7 +28,7 @@ export default function GrowthReportPage({ params }: PageProps<"/admin/growth/re
 }
 
 async function ReportContent({ params }: Pick<PageProps<"/admin/growth/reports/[day]">, "params">) {
-  const [, { day }] = await Promise.all([requireAdmin(), params]);
+  const [, { day }] = await Promise.all([requireAdmin("growth"), params]);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) notFound();
   const report = await getReport(day);
   if (!report) notFound();

@@ -49,6 +49,13 @@ export const AUDIT_ACTIONS = [
   "admin.finance_entry_deleted",
   "admin.finance_entry_restored",
   "admin.finance_exported",
+  // Team (D-155): meta holds the staff id and sections, never a password.
+  "admin.staff_created",
+  "admin.staff_updated",
+  "admin.staff_password_reset",
+  "admin.staff_disabled",
+  "admin.staff_enabled",
+  "admin.staff_deleted",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

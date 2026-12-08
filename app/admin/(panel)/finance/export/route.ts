@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { currentAdmin } from "@/lib/admin/guard";
+import { currentAdminFor } from "@/lib/admin/guard";
 import { recordAudit } from "@/lib/audit/log";
 import { financeCsv } from "@/lib/finance/csv";
 import { FINANCE_KINDS, isFinanceCategory, isFinanceParty } from "@/lib/finance/options";
@@ -17,7 +17,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // The business books as CSV (D-154), with the page's period and filters, oldest first so it reads
 // like a ledger. Admins only (anyone else gets a 404); spreadsheet formulas are neutralized.
 export async function GET(request: NextRequest) {
-  const admin = await currentAdmin();
+  const admin = await currentAdminFor("finance");
   if (!admin) return new NextResponse("Not found", { status: 404, headers: NO_STORE });
   if (!(await takeRateLimit(rateLimitKey("admin-export", admin.id), 20, 10))) return new NextResponse("Too many exports. Try again in a few minutes.", { status: 429, headers: NO_STORE });
 

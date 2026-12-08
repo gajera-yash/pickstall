@@ -1,4 +1,5 @@
 import "server-only";
+import type { AdminSection } from "@/lib/admin/permissions";
 import type { PageBlock } from "@/lib/page-blocks/rules";
 import type { PostalAddress } from "@/lib/postal-address/rules";
 import type { RichDoc } from "@/lib/products/rich-text";
@@ -857,6 +858,26 @@ export type ReviewDoc = {
  * `credentials` is a fingerprint of the env username and password it was made with: changing them
  * in the environment ends every session.
  */
+/**
+ * A staff admin user (D-155), made by the owner on /admin/team. `usernameKey` is the lowercased
+ * username (unique). `passwordHash` is scrypt (lib/admin/passwords.ts), never returned to a page.
+ * `sessionVersion` changes when the password changes or the user is turned off, which ends their
+ * sessions. `sections` are the admin sections they may open.
+ */
+export type AdminUserDoc = {
+  _id: string;
+  username: string;
+  usernameKey: string;
+  passwordHash: string;
+  sections: AdminSection[];
+  active: boolean;
+  sessionVersion: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  lastSignInAt: Date | null;
+};
+
 export type AdminSessionDoc = {
   _id: string;
   adminId: string;
@@ -903,7 +924,7 @@ export type MktEventDoc = {
   type: "imported" | "stage_changed" | "contacted" | "notes_changed" | "followed_up" | "draft_written";
   from: string | null;
   to: string | null;
-  /** "admin:<username>" or "system". */
+  /** "admin:<username>", "staff:<id>" (D-155) or "system". */
   actor: string;
   at: Date;
 };
@@ -1060,6 +1081,7 @@ export async function collections(): Promise<{
   broadcasts: Collection<BroadcastDoc>;
   reviews: Collection<ReviewDoc>;
   adminSessions: Collection<AdminSessionDoc>;
+  adminUsers: Collection<AdminUserDoc>;
   mktLeads: Collection<MktLeadDoc>;
   mktEvents: Collection<MktEventDoc>;
   mktSuppressions: Collection<MktSuppressionDoc>;
@@ -1105,6 +1127,7 @@ export async function collections(): Promise<{
     broadcasts: db.collection<BroadcastDoc>("broadcasts"),
     reviews: db.collection<ReviewDoc>("reviews"),
     adminSessions: db.collection<AdminSessionDoc>("adminSessions"),
+    adminUsers: db.collection<AdminUserDoc>("adminUsers"),
     couponRedemptions: db.collection<CouponRedemptionDoc>("couponRedemptions"),
     mktLeads: db.collection<MktLeadDoc>("mktLeads"),
     mktEvents: db.collection<MktEventDoc>("mktEvents"),

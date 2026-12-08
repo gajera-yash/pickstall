@@ -58,3 +58,6 @@ supabase/.branches
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Reel voiceovers and exported videos (large media, never committed)
+/reels-media/

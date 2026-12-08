@@ -27,7 +27,7 @@ export default function AdminHealthPage() {
 }
 
 async function HealthContent() {
-  await requireAdmin();
+  await requireAdmin("health");
   const [data, email] = await Promise.all([adminHealth(), checkEmailSetup()]);
   const hooks = (source: string) => data.webhooks24h.find((row) => row.source === source)?.count ?? 0;
   return (

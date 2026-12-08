@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/admin/guard";
+import { canAccess } from "@/lib/admin/permissions";
 import { adminListProducts, adminListStores, adminOrderList } from "@/lib/admin/queries";
 import { withQuery } from "@/lib/orders/params";
 import { formatMoney } from "@/lib/products/money";
@@ -29,7 +30,7 @@ export default function AdminSearchPage({ searchParams }: PageProps<"/admin/sear
 }
 
 async function SearchContent({ searchParams }: Pick<PageProps<"/admin/search">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [admin, raw] = await Promise.all([requireAdmin(), searchParams]);
   const q = queryText(raw.q, 200);
   if (!q) {
     return (
@@ -38,7 +39,22 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/admin/search">, 
       </EmptyState>
     );
   }
-  const [stores, orders, products] = await Promise.all([adminListStores({ q: q.slice(0, 100) }), adminOrderList({ q }), adminListProducts({ q: q.slice(0, 100) })]);
+  // Staff (D-155) search only the sections they may open.
+  const showStores = canAccess(admin, "creators");
+  const showOrders = canAccess(admin, "orders");
+  const showProducts = canAccess(admin, "products");
+  if (!showStores && !showOrders && !showProducts) {
+    return (
+      <EmptyState icon={Search} title="Search isn't part of your access">
+        Search covers Creators, Orders and Products. Ask the owner if you need one of them.
+      </EmptyState>
+    );
+  }
+  const [stores, orders, products] = await Promise.all([
+    showStores ? adminListStores({ q: q.slice(0, 100) }) : { rows: [], nextBefore: null },
+    showOrders ? adminOrderList({ q }) : { rows: [], matched: 0 },
+    showProducts ? adminListProducts({ q: q.slice(0, 100) }) : [],
+  ]);
   if (stores.rows.length + orders.rows.length + products.length === 0) {
     return (
       <EmptyState icon={Search} title={`Nothing found for "${q}"`}>
@@ -48,11 +64,14 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/admin/search">, 
   }
   return (
     <div className="grid gap-4 xl:grid-cols-3">
+      {showStores && (
       <Group title="Creators" total={stores.rows.length} more={stores.rows.length > SHOWN || Boolean(stores.nextBefore)} href={withQuery("/admin/creators", { q: q.slice(0, 100) })}>
         {stores.rows.slice(0, SHOWN).map((row) => (
           <Row key={row.id} href={`/admin/creators/${row.id}`} title={row.name} sub={`@${row.slug}${row.ownerEmail ? ` · ${row.ownerEmail}` : ""}`} end={<PlanBadge access={row.access} />} />
         ))}
       </Group>
+      )}
+      {showOrders && (
       <Group title="Orders" total={orders.matched} more={orders.matched > SHOWN} href={withQuery("/admin/orders", { q })}>
         {orders.rows.slice(0, SHOWN).map((row) => (
           <Row
@@ -64,17 +83,20 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/admin/search">, 
           />
         ))}
       </Group>
+      )}
+      {showProducts && (
       <Group title="Products" total={products.length} more={products.length > SHOWN} href={withQuery("/admin/products", { q: q.slice(0, 100) })}>
         {products.slice(0, SHOWN).map((row) => (
           <Row
             key={row.id}
-            href={`/admin/creators/${row.storeId}`}
+            href={showStores ? `/admin/creators/${row.storeId}` : withQuery("/admin/products", { q: row.title.slice(0, 100) })}
             title={row.title}
             sub={`@${row.storeSlug} · ${row.sold} orders`}
             end={row.status === "published" ? <Badge variant="live">Published</Badge> : <Badge variant="draft" className="capitalize">{row.status}</Badge>}
           />
         ))}
       </Group>
+      )}
     </div>
   );
 }

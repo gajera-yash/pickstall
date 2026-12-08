@@ -12,7 +12,7 @@ import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
 import { err, ok, type Result } from "@/lib/result";
 
-// Outreach lead actions (D-120). Each one: requireAdmin() (sign-in page for anyone else), Zod-checked
+// Outreach lead actions (D-120). Each one: requireAdmin("growth") (sign-in page for anyone else), Zod-checked
 // input, a rate limit, the change. Imports and deletes also go to the audit log (counts only).
 
 const GROWTH_PATH = "/admin/growth";
@@ -23,7 +23,7 @@ const actorOf = (admin: { username: string }) => `admin:${admin.username}`;
 
 /** One part of a CSV import (up to 1,000 rows). */
 export async function importLeadsAction(raw: unknown): Promise<Result<LeadImportSummary>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = leadImportPayload.safeParse(raw);
   if (!parsed.success) return err(parsed.error.issues[0]?.message ?? "Check the file and try again.");
   if (!(await takeRateLimit(rateLimitKey("admin-lead-import", admin.id), 60, 10))) return err(SLOW_DOWN);
@@ -45,7 +45,7 @@ export async function importLeadsAction(raw: unknown): Promise<Result<LeadImport
 
 /** Change a lead's stage or notes, or note that they were contacted now. */
 export async function updateLeadAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = leadUpdateInput.safeParse(raw);
   if (!parsed.success) return err(parsed.error.issues[0]?.message ?? "Check the form and try again.");
   if (!(await takeRateLimit(rateLimitKey("admin-lead-update", admin.id), 120, 10))) return err(SLOW_DOWN);
@@ -79,7 +79,7 @@ export async function updateLeadAction(raw: unknown): Promise<Result<{ message: 
 
 /** Delete a lead for good; the handle is blocked from future imports. */
 export async function deleteLeadAction(raw: unknown): Promise<Result<{ message: string }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("growth");
   const parsed = z.object({ leadId: z.uuid() }).safeParse(raw);
   if (!parsed.success) return err("This lead was not found.");
   if (!(await takeRateLimit(rateLimitKey("admin-lead-update", admin.id), 120, 10))) return err(SLOW_DOWN);

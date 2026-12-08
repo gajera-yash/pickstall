@@ -31,7 +31,7 @@ export default function GrowthReportsPage() {
 }
 
 async function ReportsContent() {
-  await requireAdmin();
+  await requireAdmin("growth");
   const reports = await listReports();
   const emailOn = Boolean(serverEnv.GROWTH_REPORT_EMAIL);
   return (

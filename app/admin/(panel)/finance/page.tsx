@@ -70,7 +70,7 @@ export default function AdminFinancePage({ searchParams }: PageProps<"/admin/fin
 }
 
 async function FinanceContent({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireAdmin();
+  await requireAdmin("finance");
   const search = await searchParams;
   const today = indiaToday();
   const period = resolvePeriod(queryText(search.period, 20), today);

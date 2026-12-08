@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { ordersCsv } from "@/lib/admin/csv";
-import { currentAdmin } from "@/lib/admin/guard";
+import { currentAdminFor } from "@/lib/admin/guard";
 import { adminOrdersForExport } from "@/lib/admin/queries";
 import { parseOrderFilters } from "@/lib/admin/sales-rules";
 import { logger } from "@/lib/logger";
@@ -13,7 +13,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // Admin CSV of orders with the list's filters (D-153). Admins only (anyone else gets a 404); at most
 // 5,000 rows; formulas are neutralized.
 export async function GET(request: NextRequest) {
-  const admin = await currentAdmin();
+  const admin = await currentAdminFor("orders");
   if (!admin) return new NextResponse("Not found", { status: 404, headers: NO_STORE });
   if (!(await takeRateLimit(rateLimitKey("admin-export", admin.id), 20, 10))) return new NextResponse("Too many exports. Try again in a few minutes.", { status: 429, headers: NO_STORE });
   try {

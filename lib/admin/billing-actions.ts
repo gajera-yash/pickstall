@@ -17,7 +17,7 @@ import { err, ok, type Result } from "@/lib/result";
  * run again. Admin only, rate limited, audited.
  */
 export async function importPlanInvoicesAction(): Promise<Result<{ seen: number; added: number }>> {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("billing");
   if (!billingConfigured()) return err("Stripe isn't set up on this server.");
   if (!(await takeRateLimit(rateLimitKey("admin-billing-import", admin.id), 3, 10))) return err("Wait a few minutes before importing again.");
   try {

@@ -25,6 +25,6 @@ export default function AdminLeadImportPage() {
 }
 
 async function ImportContent() {
-  await requireAdmin();
+  await requireAdmin("growth");
   return <LeadImport />;
 }

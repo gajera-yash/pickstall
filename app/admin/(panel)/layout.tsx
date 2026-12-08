@@ -28,6 +28,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
+  const access = { sections: admin.sections, owner: admin.role === "owner" };
   const signOut = (
     <form action={signOutAdmin}>
       <Button type="submit" variant="ghost" size="sm" className="w-full justify-start">
@@ -42,10 +43,11 @@ async function AdminShell({ children }: { children: ReactNode }) {
         <Link href="/admin" className="px-3 font-display text-h4">
           {APP_NAME} <span className="text-blue">Admin</span>
         </Link>
-        <AdminNav />
+        <AdminNav access={access} />
         <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
           <p className="truncate px-3 text-sm text-mute">
             Signed in as <span className="font-semibold text-ink">{admin.username}</span>
+            {admin.role === "staff" && <span className="block text-xs">Staff</span>}
           </p>
           {signOut}
         </div>
@@ -56,7 +58,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
           <Link href="/admin" className="font-display text-h4">
             {APP_NAME} <span className="text-blue">Admin</span>
           </Link>
-          <AdminMobileNav username={admin.username} signOut={signOut} />
+          <AdminMobileNav username={admin.username} access={access} signOut={signOut} />
         </header>
         <main id="main" className="flex w-full min-w-0 flex-1 flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
           {/* One search across creators, orders and products (D-153). */}

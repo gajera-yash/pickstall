@@ -25,7 +25,7 @@ export default function GrowthSettingsPage() {
 }
 
 async function SettingsContent() {
-  await requireAdmin();
+  await requireAdmin("growth");
   const [settings, writer] = await Promise.all([getGrowthSettings(), Promise.resolve(writerStatus())]);
   return (
     <div className="flex flex-col gap-6">

@@ -31,7 +31,7 @@ export default function AdminProductsPage({ searchParams }: PageProps<"/admin/pr
 }
 
 async function ProductsContent({ searchParams }: Pick<PageProps<"/admin/products">, "searchParams">) {
-  const [, raw] = await Promise.all([requireAdmin(), searchParams]);
+  const [, raw] = await Promise.all([requireAdmin("products"), searchParams]);
   const filters = parseProductFilters(raw);
   const rows = await adminListProducts(filters);
   const href = (change: Partial<ProductFilters>) => {

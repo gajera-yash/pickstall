@@ -4,6 +4,15 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-155: Staff users in the admin, with access per section
+- **Date:** 2026-12-08
+- **Decision (founder approved the plan, 2026-12-08):** the owner (the env sign-in, D-109) can add **staff users** on a new **Team** page (`/admin/team`): a username, a password and the admin sections each one may open (Overview, Growth, Billing, Finance, Creators, Orders, Products, Emails, Audit log, Health). Staff sign in at the same `/admin/login`.
+- **Access:** a section's access is full access inside it (view and change). The menu shows only a staff user's sections. Every admin page, CSV export and action checks its section on the server (`requireAdmin(section)`, `currentAdminFor(section)`); a staff user who opens another section is sent to their first one. Store actions need Creators, unpublishing a product needs Products. Search covers only Creators, Orders and Products they may open. Team is owner only; staff never see it.
+- **Passwords and sessions:** hashed with Node's built-in scrypt (no new dependency), at least 10 characters, never shown again or logged. Setting a new password, turning a user off or deleting them signs them out everywhere; changed sections apply on the next page load. Staff change their own password on Account (current password needed; their other sessions end). The owner's username can never be a staff login. Sign-in keeps the same rate limit and the same answer for a wrong username or password; an unknown username spends the same time as a real check.
+- **Audit:** adding, changing access, setting a password, turning off or on, and deleting a staff user are logged (staff id and sections, never a password). Staff actions show as "staff: <username>" in the audit log.
+- **Data:** a new `adminUsers` collection with a unique index on the lowercased username. No change to existing documents, no migration.
+- **Not now:** view-only access, two-step sign-in for staff.
+
 ## D-154: A business money tracker in the admin (Finance)
 - **Date:** 2026-12-07
 - **Decision (founder approved the plan, 2026-12-07):** the admin gets a **Finance** section (`/admin/finance`) where the two partners, Yash and Manishfuva, record every business expense and income, so the books stay clean long term. Platform admins only.

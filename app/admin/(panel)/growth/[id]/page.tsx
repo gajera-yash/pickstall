@@ -54,7 +54,7 @@ function eventText(event: LeadDetail["events"][number]): string {
 }
 
 async function LeadContent({ params }: Pick<PageProps<"/admin/growth/[id]">, "params">) {
-  const [, { id }] = await Promise.all([requireAdmin(), params]);
+  const [, { id }] = await Promise.all([requireAdmin("growth"), params]);
   if (!isUuid(id)) notFound();
   const detail = await getLead(id);
   if (!detail) notFound();
@@ -173,7 +173,7 @@ async function LeadContent({ params }: Pick<PageProps<"/admin/growth/[id]">, "pa
                   <li key={event._id} className="flex flex-col">
                     <span>{eventText(event)}</span>
                     <span className="text-xs text-mute">
-                      {formatDateTime(event.at)} · {event.actor}
+                      {formatDateTime(event.at)} · {event.actor.startsWith("staff:") ? "staff" : event.actor}
                     </span>
                   </li>
                 ))}
