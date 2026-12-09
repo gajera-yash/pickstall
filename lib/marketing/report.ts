@@ -3,12 +3,13 @@ import "server-only";
 import { countedOrders } from "@/lib/payments/mode";
 import { DIRECT_SOURCE } from "@/lib/analytics/attribution";
 import { collections } from "@/lib/db/collections";
+import { nudgeStats } from "@/lib/marketing/activation/coach";
 import { CONTENT_PLATFORMS, CONTENT_PLATFORM_LABELS } from "@/lib/marketing/content/rules";
 import { getGrowthSettings } from "@/lib/marketing/drafts";
 import { FOLLOW_UP_AFTER_DAYS } from "@/lib/marketing/growth-settings-rules";
 import { LEAD_STAGE_LABELS, type LeadStage } from "@/lib/marketing/leads-rules";
 import { DAY_MS, istDate, tomorrowPriorities, type ReportWindow } from "@/lib/marketing/report-rules";
-import type { DailyReportData, ReportContent, ReportMovement, ReportTrendDay } from "@/lib/marketing/report-types";
+import type { DailyReportData, ReportActivation, ReportContent, ReportMovement, ReportTrendDay } from "@/lib/marketing/report-types";
 
 // The daily growth report's numbers (D-122), all read from the database for one window
 // (21:00 IST to 21:00 IST). Platform-wide data: used only by the report job and admin pages.
@@ -68,6 +69,13 @@ async function contentOfDay(day: string): Promise<ReportContent> {
     notPosted: posts.filter((post) => post.status === "draft").length,
     postedOn: CONTENT_PLATFORMS.filter((platform) => posted.some((post) => post.platform === platform)).map((platform) => CONTENT_PLATFORM_LABELS[platform]),
   };
+}
+
+/** Setup nudges in the window (D-157), and drafts still waiting for the founder. */
+async function activationOfWindow(range: Range): Promise<ReportActivation> {
+  const { mktNudges } = await collections();
+  const [stats, draftsWaiting] = await Promise.all([nudgeStats(range), mktNudges.countDocuments({ status: "draft" })]);
+  return { nudgesSent: stats.sent, publishedAfterNudge: stats.publishedAfter, draftsWaiting };
 }
 
 /** Builds the report for a window. */
@@ -143,6 +151,7 @@ export async function buildDailyReport(window: ReportWindow): Promise<DailyRepor
   const attention = { followUpsDue, repliesWaiting, stuckSignups, aiFallbacks };
   return {
     content: await contentOfDay(window.day),
+    activation: await activationOfWindow(range),
     outreach,
     funnel,
     movements: movements.slice(0, MAX_MOVEMENTS),

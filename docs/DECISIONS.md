@@ -4,6 +4,29 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-158: Creator invite links
+- **Date:** 2026-12-09
+- **Decision (founder approved the plan, 2026-12-09; no reward in this version):**
+  - **The link:** every creator's `pickstall.store/invite/<username>` (`app/invite/[slug]/route.ts`) redirects to the home page with `utm_source=creator_invite`, `utm_medium=invite`, `utm_campaign=<username>`. The existing signup source tracking (D-119, this tab only, no cookie) saves it on the new store's `acquisition`. A username that is not a live store goes home untagged; nothing is stored by the redirect.
+  - **Creators:** an "Invite a creator" card on My Store with the link, a copy button and counts only: how many joined through it and how many published (`inviteStats`, by the signed-in store's own username, never client input).
+  - **Admin:** `/admin/growth/invites` lists the top inviters (joined, published); signups also show as source "creator_invite" in the funnel and the daily report.
+  - **Data:** one new index on stores (`acquisition.source` + `acquisition.campaign`, partial). No new fields, no migration.
+- **Why:** the launch plan's referral channel (MARKETING_PLAN section 3, channel 7).
+- **Consequences:** counts follow the username: after a username change (D-028) the old link stops working and earlier invites stay under the old name. A reward (for example a free month when an invited creator pays) changes billing and needs its own plan and approval.
+
+## D-157: Activation coach: setup nudges for creators who signed up but did not publish (marketing block M6)
+- **Date:** 2026-12-09
+- **Decision (founder approved the M6 plan, 2026-12-09, with the suggested answers):**
+  - **Who:** stores created in the last 14 days, not published, not deleted, not opted out. Where each is stuck comes from the funnel steps (D-119) plus live products: no product, payments not connected, or not published (`stuckStep`).
+  - **When:** the first nudge 48 hours after signup, the second 5 days after a sent first, never more (`dueNudge`); a skipped or unsent first means no second. Inngest cron `TZ=Asia/Kolkata 0 10 * * *` (`lib/marketing/activation/job.ts`) writes due drafts; "Write due drafts now" on `/admin/growth/activation` does the same without sending.
+  - **Writer:** Groq or the template, the same switch as DM drafts (D-121), with the posts' honesty checks (D-136) plus no links in the text; a failing AI email is retried once, then the template is used with a note. The email adds one button to the step's dashboard page and a "No more setup tips" link.
+  - **Sending:** auto-send is off by default (`mktSettings.coachAutoSend`): drafts wait for the founder, who edits, sends or skips them. Sent through Resend as "Yash from Pickstall", replies to the support inbox, with RFC 8058 one-click headers. A send claims the draft first (two clicks send once) and puts it back to draft if Resend refuses; a store that was published, deleted or opted out meanwhile gets its draft skipped. Production refuses to send from Resend's test sender. The owner's email and first name are read from Better Auth's `user` collection when sending, never stored.
+  - **Data:** new collection `mktNudges` (unique `storeId` + `number`, unique `stopToken`, `status` + `sentAt`), new optional store field `coachOptOutAt`, new optional setting `coachAutoSend`. No migration.
+  - **Stopping:** `/coach/stop/<token>` (opening changes nothing; the button stops) and `POST /api/coach/stop/<token>` (one-click), plus "Never nudge" per store in the admin (for test stores).
+  - **Report:** an Activation section: nudges sent, stores published after a nudge, drafts waiting.
+- **Why:** MARKETING_AGENTS_PLAN.md M6 and the launch plan's goal of 40 published stores in January; the PayPal step is the biggest drop-off.
+- **Consequences:** these are account and setup emails, not marketing, so no postal address is added; a later marketing email from Pickstall would need one. The founder should send 10 to 15 by hand before turning auto-send on.
+
 ## D-156: The social media tracker moves from Excel into the admin (Social)
 - **Date:** 2026-12-08
 - **Decision (founder approved the plan, 2026-12-08):** the team's Excel tracker (`docs/marketing/social-media-tracker.xlsx`) becomes a **Social** section in the admin (`/admin/social`), a new admin section staff can be given (D-155). Four tabs, matching the Excel sheets:

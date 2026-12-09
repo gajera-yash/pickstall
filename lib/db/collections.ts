@@ -11,6 +11,7 @@ import { getDb } from "@/lib/db/mongo";
 import type { Currency, SocialLinkKind } from "@/lib/config";
 import type { CourseCategory } from "@/lib/courses/settings";
 import type { StoreAcquisition } from "@/lib/marketing/acquisition";
+import type { NudgeStep } from "@/lib/marketing/activation/rules";
 import type { ContentPillar, ContentPlatform, PostStatus } from "@/lib/marketing/content/rules";
 import type { LeadPlatform, LeadStage, LeadTool } from "@/lib/marketing/leads-rules";
 import type { DailyReportData } from "@/lib/marketing/report-types";
@@ -195,6 +196,8 @@ export type StoreDoc = {
    * or a subscription fetched from Stripe). Never sent to buyers. `customerId` is unique per store.
    */
   billing?: StoreBilling;
+  /** Activation coach (D-157): when the owner asked for no more setup-tip emails. Admin-only. */
+  coachOptOutAt?: Date;
   /** Set when the owner deleted their account (D-074): the store is anonymised and unpublished. */
   deletedAt?: Date;
   isPublished: boolean;
@@ -1035,6 +1038,8 @@ export type MktSettingsDoc = {
   contentShareNumbers?: boolean;
   /** Content agent (D-136): the founder's note on this week (600 characters), the only source for "what shipped". */
   contentUpdate?: string;
+  /** Activation coach (D-157): send nudges on their own (true) or wait for the founder (false, default). */
+  coachAutoSend?: boolean;
   updatedAt: Date;
 };
 
@@ -1043,6 +1048,30 @@ export type MktSettingsDoc = {
  * job and the "Write today's posts" button never make two. The founder posts it by hand and marks it
  * posted (with the link) or skipped; `headline` and `slides` feed the images.
  */
+/**
+ * A setup nudge email to a creator whose store is not published yet (D-157). At most two per store
+ * (unique storeId + number). Drafts wait for the founder unless auto-send is on. stopToken is the
+ * random key of the email's "no more tips" link. The address is read when sending, never kept.
+ */
+export type MktNudgeDoc = {
+  _id: string;
+  storeId: string;
+  number: 1 | 2;
+  step: NudgeStep;
+  subject: string;
+  body: string;
+  writer: "template" | "groq";
+  model: string | null;
+  note: string | null;
+  status: "draft" | "sent" | "skipped";
+  stopToken: string;
+  sentAt?: Date;
+  /** Who sent it: "admin:<name>" or "system:auto". */
+  sentBy?: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type MktPostDoc = {
   _id: string;
   day: string;
@@ -1157,6 +1186,7 @@ export async function collections(): Promise<{
   mktSettings: Collection<MktSettingsDoc>;
   mktReports: Collection<MktReportDoc>;
   mktPosts: Collection<MktPostDoc>;
+  mktNudges: Collection<MktNudgeDoc>;
   financeEntries: Collection<FinanceEntryDoc>;
 }> {
   const db = await getDb();
@@ -1207,6 +1237,7 @@ export async function collections(): Promise<{
     mktSettings: db.collection<MktSettingsDoc>("mktSettings"),
     mktReports: db.collection<MktReportDoc>("mktReports"),
     mktPosts: db.collection<MktPostDoc>("mktPosts"),
+    mktNudges: db.collection<MktNudgeDoc>("mktNudges"),
     financeEntries: db.collection<FinanceEntryDoc>("financeEntries"),
   };
 }

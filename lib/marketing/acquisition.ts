@@ -48,6 +48,24 @@ export function badgeHref(storeSlug?: string | null): string {
   return `/?${params.toString()}`;
 }
 
+/**
+ * Creator invites (D-158): a creator shares /invite/<username>; it lands on our home page tagged with
+ * this source and their username as the campaign, so the signup counts for them.
+ */
+export const INVITE_SOURCE = "creator_invite";
+export const INVITE_MEDIUM = "invite";
+
+/** The short link a creator shares (path only; the page adds the site). */
+export function invitePath(storeSlug: string): string {
+  return `/invite/${encodeURIComponent(storeSlug)}`;
+}
+
+/** Where an invite link lands: the home page with the invite tags. */
+export function inviteLandingPath(storeSlug: string): string {
+  const params = new URLSearchParams({ utm_source: INVITE_SOURCE, utm_medium: INVITE_MEDIUM, utm_campaign: storeSlug });
+  return `/?${params.toString()}`;
+}
+
 /** Reads the hidden fields from a submitted form. */
 export function acquisitionFromForm(formData: FormData, ownHost: string): StoreAcquisition | null {
   return acquisitionFrom(

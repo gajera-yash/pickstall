@@ -11,6 +11,7 @@ import { SocialLogo } from "@/components/brand/social-logos";
 import { StoreActivityStats } from "@/components/dashboard/store-activity-card";
 import { StoreLinkCard } from "@/components/dashboard/store-link-card";
 import { HelpCard, StorePreviewCard } from "@/components/dashboard/store-preview-card";
+import { InviteCard } from "@/components/dashboard/invite-card";
 import { SetupOnboarding } from "@/components/dashboard/setup-onboarding";
 import { WelcomeHero } from "@/components/dashboard/welcome-hero";
 import { PageTour } from "@/components/tours/tour-provider";
@@ -25,7 +26,9 @@ import { incomeStats } from "@/lib/orders/creator-queries";
 import { lastSum } from "@/lib/orders/series";
 import { formatMoney } from "@/lib/products/money";
 import { ProductList } from "@/components/dashboard/product-list";
-import { APP_NAME, SOCIAL_LINK_LABELS, storeLink } from "@/lib/config";
+import { APP_NAME, ROOT_DOMAIN, SOCIAL_LINK_LABELS, storeLink } from "@/lib/config";
+import { invitePath } from "@/lib/marketing/acquisition";
+import { inviteStats } from "@/lib/referrals/queries";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { firstName } from "@/lib/dashboard/greeting";
 import { storePreviewData } from "@/lib/dashboard/store-preview";
@@ -63,11 +66,12 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
   const name = firstName(profile?.fullName) ?? store.name;
   const link = storeLink(store.slug);
 
-  const [stats, pageBlocks, sales, activity] = await Promise.all([
+  const [stats, pageBlocks, sales, activity, invites] = await Promise.all([
     incomeStats(store.id, store.currency, 90).catch(() => null),
     findPageBlocks(store.id).catch(() => []),
     salesByProduct(store.id).catch(() => new Map()),
     storeActivity(store.id, 30).catch(() => null),
+    inviteStats(store).catch(() => null),
   ]);
   const productCount = products.length;
   // Real numbers from paid orders; days without sales (or an unreachable database) are zeros.
@@ -100,6 +104,7 @@ async function MyStoreContent({ searchParams }: { searchParams: PageProps<"/dash
 
       <aside aria-label="Store preview and help" className="flex flex-col gap-6 xl:sticky xl:top-22 xl:self-start">
         <StorePreviewCard store={previewStore} products={previewProducts} isPublished={store.isPublished} />
+        <InviteCard link={`${ROOT_DOMAIN}${invitePath(store.slug)}`} joined={invites?.joined ?? null} published={invites?.published ?? null} />
         <HelpCard />
       </aside>
     </div>

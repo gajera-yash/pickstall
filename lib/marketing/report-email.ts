@@ -16,7 +16,7 @@ const n = (value: number, one: string, many: string) => `${value} ${value === 1 
 
 /** The report's sections as label/value rows, shared by text and HTML. */
 export function reportRows(data: DailyReportData): { title: string; rows: [string, string][] }[] {
-  const { outreach, funnel, attention, content } = data;
+  const { outreach, funnel, attention, content, activation } = data;
   const contentSection: { title: string; rows: [string, string][] }[] = content
     ? [
         {
@@ -52,6 +52,18 @@ export function reportRows(data: DailyReportData): { title: string; rows: [strin
       ],
     },
     ...contentSection,
+    ...(activation
+      ? [
+          {
+            title: "Activation",
+            rows: [
+              ["Setup nudges sent", String(activation.nudgesSent)],
+              ["Published after a nudge", String(activation.publishedAfterNudge)],
+              ["Nudge drafts waiting for you", String(activation.draftsWaiting)],
+            ] as [string, string][],
+          },
+        ]
+      : []),
     {
       title: "Needs attention",
       rows: [

@@ -153,6 +153,13 @@ async function ensureIndexes(db: Db): Promise<void> {
     // make two), and posts by when they went out (the daily report).
     db.collection("mktPosts").createIndex({ day: 1, platform: 1 }, { unique: true, name: "mkt_posts_day_platform_unique" }),
     db.collection("mktPosts").createIndex({ postedAt: -1 }, { partialFilterExpression: { postedAt: { $type: "date" } }, name: "mkt_posts_posted" }),
+    // Setup nudges (D-157): at most two per store, the "no more tips" link by its token, and nudges
+    // by status and when they went out (the Activation screen and the report).
+    db.collection("mktNudges").createIndex({ storeId: 1, number: 1 }, { unique: true, name: "mkt_nudges_store_number_unique" }),
+    db.collection("mktNudges").createIndex({ stopToken: 1 }, { unique: true, name: "mkt_nudges_stop_token_unique" }),
+    db.collection("mktNudges").createIndex({ status: 1, sentAt: -1 }, { name: "mkt_nudges_status_sent" }),
+    // Creator invites (D-158): signups counted per inviter's username.
+    db.collection("stores").createIndex({ "acquisition.source": 1, "acquisition.campaign": 1 }, { partialFilterExpression: { "acquisition.source": { $type: "string" } }, name: "stores_acquisition_source_campaign" }),
     db.collection("stores").createIndex({ "acquisition.ref": 1 },{ partialFilterExpression: { "acquisition.ref": { $type: "string" } }, name: "stores_acquisition_ref" }),
     // Browser push (D-132): a store's browsers, and a user's (removed with the account).
     db.collection("pushSubscriptions").createIndex({ storeId: 1 }, { name: "push_subscriptions_store" }),
