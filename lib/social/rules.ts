@@ -207,6 +207,20 @@ export const socialPostInput = z.object({
 export type SocialPostValues = z.output<typeof socialPostInput>;
 export type SocialPostForm = z.input<typeof socialPostInput>;
 
+/** One platform's status (and optionally its posted link) from the post's detail view. */
+export const socialPlatformInput = z
+  .object({
+    id: z.uuid(),
+    platform: z.enum(SOCIAL_PLATFORMS),
+    status: z.enum(PLATFORM_STATUSES),
+    link: z.string().trim().max(SOCIAL_LIMITS.link).optional(),
+  })
+  .refine((value) => value.link === undefined || value.link === "" || isPlatformLink(value.platform, value.link), {
+    path: ["link"],
+    error: "Paste the https link from that platform.",
+  })
+  .transform((value) => ({ ...value, link: value.link === undefined ? undefined : value.link || null }));
+
 export const socialStatInput = z.object({
   postId: z.uuid({ error: "Pick a post." }),
   platform: z.enum(SOCIAL_PLATFORMS),

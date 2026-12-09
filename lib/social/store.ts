@@ -6,7 +6,7 @@ import { MongoServerError } from "mongodb";
 
 import { listStaff } from "@/lib/admin/staff";
 import { collections, type SocialPostDoc, type SocialStatDoc, type SocialTaskDoc } from "@/lib/db/collections";
-import { OWNER_ASSIGNEE, type SocialPostValues, type SocialStatValues, type SocialTaskValues } from "@/lib/social/rules";
+import { OWNER_ASSIGNEE, type PlatformStatus, type SocialPlatform, type SocialPostValues, type SocialStatValues, type SocialTaskValues } from "@/lib/social/rules";
 
 // Social media tracker data (D-156). Platform-wide admin data: every caller checks
 // requireAdmin("social") first (lib/social/actions.ts and /admin/social). Nothing here is shown to
@@ -60,6 +60,18 @@ export async function updateSocialPost(id: string, values: SocialPostValues, now
     if (isDuplicate(error)) return "taken";
     throw error;
   }
+}
+
+/**
+ * Changes one platform of a post from the post's detail view: its status, and its posted link when
+ * `link` is given (null clears it). False when the post no longer exists.
+ */
+export async function setSocialPlatform(id: string, platform: SocialPlatform, status: PlatformStatus, link: string | null | undefined, now: Date = new Date()): Promise<boolean> {
+  const { socialPosts } = await collections();
+  const set: Record<string, unknown> = { [`platforms.${platform}`]: status, updatedAt: now };
+  if (link !== undefined) set[`links.${platform}`] = link;
+  const result = await socialPosts.updateOne({ _id: id }, { $set: set });
+  return result.matchedCount === 1;
 }
 
 /** Deletes a post and its numbers; its tasks stay, without the link to it. */

@@ -4,7 +4,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { AdminPageTitle, FilterLinks, Stat } from "@/components/admin/admin-ui";
 import { blankPost, blankStat, type PostFormState, type StatFormState, type TaskFormState } from "@/components/admin/social/form-state";
-import { AddPostButton, PostMenu } from "@/components/admin/social/post-controls";
+import { AddPostButton, PostDetails, PostMenu } from "@/components/admin/social/post-controls";
 import { AddStatButton, AddTaskButton, ImportTrackerButton, StatMenu, TaskMenu } from "@/components/admin/social/stat-task-controls";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -185,7 +185,9 @@ function CalendarTab({ posts, view, today, me, owner, people, nameOf }: { posts:
             <TableBody>
               {shown.map(({ post, status }) => (
                 <TableRow key={post._id}>
-                  <TableCell className="font-mono text-sm font-semibold">{post.code}</TableCell>
+                  <TableCell>
+                    <PostDetails id={post._id} form={postForm(post)} people={people} today={today} />
+                  </TableCell>
                   <TableCell className="text-sm whitespace-nowrap">
                     {weekdayOf(post.postDate)} {post.postDate.slice(5)}
                     <span className="block text-xs text-mute">{post.postTime ? `${post.postTime} IST` : "No time"}</span>

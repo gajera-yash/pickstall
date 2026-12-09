@@ -1,18 +1,20 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { type PostFormState } from "@/components/admin/social/form-state";
 import { FormDialog, FormProblem, RowMenu, withoutFieldError, type PersonOption } from "@/components/admin/social/social-shared";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChoiceSelect } from "@/components/ui/choice-select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { deleteSocialPostAction, saveSocialPostAction } from "@/lib/social/actions";
+import { deleteSocialPostAction, saveSocialPostAction, setSocialPlatformAction } from "@/lib/social/actions";
 import {
   CONTENT_TYPE_LABELS,
   CONTENT_TYPES,
@@ -22,8 +24,13 @@ import {
   SOCIAL_PLATFORM_LABELS,
   SOCIAL_PLATFORMS,
   SOCIAL_THEMES,
+  OVERALL_STATUS_LABELS,
+  overallStatus,
+  weekdayOf,
   type ContentType,
+  type OverallStatus,
   type PlatformStatus,
+  type SocialPlatform,
   type SocialTheme,
 } from "@/lib/social/rules";
 import { errorFor, type Result } from "@/lib/result";
@@ -173,6 +180,227 @@ export function PostMenu({ id, form, people }: { id: string; form: PostFormState
     <>
       <RowMenu label={`${form.code}: ${form.title}`} what="Its numbers on the Performance tab are deleted too. Tasks linked to it stay, without the link." onEdit={() => setEditing(true)} onDelete={() => deleteSocialPostAction({ id })} />
       <PostDialog open={editing} onOpenChange={setEditing} initial={form} postId={id} people={people} />
+    </>
+  );
+}
+
+const OVERALL_TONE: Record<OverallStatus, "live" | "danger" | "testMode" | "soon" | "draft"> = { done: "live", late: "danger", scheduled: "testMode", in_progress: "soon", todo: "draft" };
+
+/** One platform in the detail view: its status saves as soon as it changes; the link has its own Save. */
+function PlatformRow({ postId, platform, status, link, onStatus, onSaved }: { postId: string; platform: SocialPlatform; status: PlatformStatus; link: string; onStatus: (status: PlatformStatus) => void; onSaved: () => void }) {
+  const [draft, setDraft] = useState(link);
+  const [saved, setSaved] = useState(link);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const label = SOCIAL_PLATFORM_LABELS[platform];
+
+  const save = (next: { status: PlatformStatus; link?: string }, done: string) =>
+    start(async () => {
+      setProblem(null);
+      setNote(null);
+      const result = await setSocialPlatformAction({ id: postId, platform, ...next });
+      if (!result.ok) {
+        setProblem(result.error);
+        return;
+      }
+      if (next.link !== undefined) setSaved(next.link.trim());
+      setNote(done);
+      onSaved();
+    });
+
+  const changeStatus = (value: string) => {
+    const previous = status;
+    onStatus(value as PlatformStatus);
+    start(async () => {
+      setProblem(null);
+      setNote(null);
+      const result = await setSocialPlatformAction({ id: postId, platform, status: value });
+      if (!result.ok) {
+        onStatus(previous);
+        setProblem(result.error);
+        return;
+      }
+      setNote("Status saved.");
+      onSaved();
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
+      <div className="grid items-center gap-2 sm:grid-cols-[7rem_11rem_1fr]">
+        <span className="text-sm font-semibold">{label}</span>
+        <ChoiceSelect id={`detail-status-${platform}`} aria-label={`${label} status`} value={status} onValueChange={changeStatus} options={statusOptions} disabled={pending} />
+        <div className="flex gap-2">
+          <Input
+            id={`detail-link-${platform}`}
+            aria-label={`${label} link`}
+            placeholder="Posted link (optional)"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={SOCIAL_LIMITS.link}
+            inputMode="url"
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? `detail-problem-${platform}` : undefined}
+          />
+          {draft.trim() !== saved ? (
+            <Button type="button" variant="secondary" onClick={() => save({ status, link: draft }, "Link saved.")} loading={pending}>
+              Save link
+            </Button>
+          ) : (
+            saved && (
+              <Button asChild variant="ghost" size="icon">
+                <a href={saved} target="_blank" rel="noopener noreferrer" aria-label={`Open the ${label} post`}>
+                  <ExternalLink aria-hidden="true" className="size-5" />
+                </a>
+              </Button>
+            )
+          )}
+        </div>
+      </div>
+      {problem && (
+        <p id={`detail-problem-${platform}`} role="alert" className="text-sm text-danger">
+          {problem}
+        </p>
+      )}
+      {note && !problem && (
+        <p role="status" className="text-sm text-mute">
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CopyBlock({ label, text }: { label: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <section className="flex flex-col gap-2" aria-label={label}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">{label}</h3>
+        {text && (
+          <Button type="button" variant="ghost" size="sm" onClick={copy}>
+            {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        )}
+      </div>
+      <p className="rounded-md border border-line bg-bg-subtle p-3 text-sm whitespace-pre-wrap">{text || <span className="text-mute">Not written yet.</span>}</p>
+    </section>
+  );
+}
+
+/**
+ * The post's ID in the calendar opens everything about it (D-156): details, captions to copy, and
+ * each platform's status and link, saved right there. "Edit post" opens the full form.
+ */
+export function PostDetails({ id, form, people, today }: { id: string; form: PostFormState; people: PersonOption[]; today: string }) {
+  const router = useRouter();
+  const [open, setOpenState] = useState(false);
+  const [changed, setChanged] = useState(false);
+  // The calendar refreshes once the dialog closes, so a post that just became Done can leave the
+  // filtered list without closing the dialog under the user.
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (!next && changed) {
+      setChanged(false);
+      router.refresh();
+    }
+  };
+  const [editing, setEditing] = useState(false);
+  const [statuses, setStatuses] = useState(form.platforms);
+  const [lastForm, setLastForm] = useState(form);
+  if (lastForm !== form) {
+    setLastForm(form);
+    setStatuses(form.platforms);
+  }
+  const overall = overallStatus({ postDate: form.postDate, platforms: statuses }, today);
+  const assignee = form.assignee ? (people.find((person) => person.id === form.assignee)?.name ?? "Removed user") : "Nobody yet";
+  const facts: [string, string][] = [
+    ["Post date", `${weekdayOf(form.postDate)} ${form.postDate}${form.postTime ? `, ${form.postTime} IST` : ""}`],
+    ["Prepare by", form.prepareBy || "Not set"],
+    ["Type", CONTENT_TYPE_LABELS[form.type]],
+    ["Theme", form.theme],
+    ["Video file", form.videoFile || "Not set"],
+    ["Assigned to", assignee],
+    ["Founder approval", form.approved ? "Approved" : "Not yet"],
+  ];
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-sm font-mono text-sm font-semibold text-blue underline underline-offset-4 hover:text-blue-hover focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none"
+        aria-label={`Open ${form.code}: ${form.title}`}
+      >
+        {form.code}
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[720px]">
+          <DialogHeader>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm font-semibold text-mute">{form.code}</span>
+              <Badge variant={OVERALL_TONE[overall]}>{OVERALL_STATUS_LABELS[overall]}</Badge>
+            </div>
+            <DialogTitle>{form.title}</DialogTitle>
+            <DialogDescription>Change a platform&apos;s status here; it saves right away.</DialogDescription>
+          </DialogHeader>
+
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {facts.map(([term, value]) => (
+              <div key={term} className="flex justify-between gap-3 border-b border-line pb-2 sm:block sm:border-0 sm:pb-0">
+                <dt className="text-mute">{term}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section aria-label="Platforms" className="flex flex-col">
+            <h3 className="text-sm font-semibold">Platforms</h3>
+            {SOCIAL_PLATFORMS.map((platform) => (
+              <PlatformRow key={platform} postId={id} platform={platform} status={statuses[platform]} link={form.links[platform]} onStatus={(status) => setStatuses((current) => ({ ...current, [platform]: status }))} onSaved={() => setChanged(true)} />
+            ))}
+          </section>
+
+          <CopyBlock label="Caption (Instagram / Facebook)" text={form.caption} />
+          <CopyBlock label="Caption (X)" text={form.captionX} />
+          {form.notes && <CopyBlock label="Notes" text={form.notes} />}
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Close
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setOpenState(false);
+                setEditing(true);
+              }}
+            >
+              <Pencil aria-hidden="true" className="size-4" />
+              Edit post
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <PostDialog open={editing} onOpenChange={(next) => {
+          setEditing(next);
+          if (!next && changed) {
+            setChanged(false);
+            router.refresh();
+          }
+        }} initial={form} postId={id} people={people} />
     </>
   );
 }

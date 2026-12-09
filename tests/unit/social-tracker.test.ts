@@ -14,6 +14,7 @@ const store = vi.hoisted(() => ({
   deleteSocialTask: vi.fn(async () => true),
   importTracker: vi.fn(async () => ({ posts: 11, tasks: 4 })),
   isKnownAssignee: vi.fn(async () => true),
+  setSocialPlatform: vi.fn(async () => true),
 }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn(async () => undefined) }));
 vi.mock("server-only", () => ({}));
@@ -24,7 +25,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimitKey: (...parts: string[]) => parts.join(":"), takeRateLimit: vi.fn(async () => true) }));
 vi.mock("@/lib/request-ip", () => ({ getClientIpHash: vi.fn(async () => "iphash") }));
 
-import { deleteSocialPostAction, importTrackerAction, saveSocialPostAction, saveSocialTaskAction } from "@/lib/social/actions";
+import { deleteSocialPostAction, importTrackerAction, saveSocialPostAction, saveSocialTaskAction, setSocialPlatformAction } from "@/lib/social/actions";
 import { engagementRate, isPlatformLink, overallStatus, socialDashboard, socialPostInput, socialTaskInput, taskDaysLate, weekdayOf, type PlatformStatuses } from "@/lib/social/rules";
 import seed from "@/lib/social/tracker-seed.json";
 
@@ -167,5 +168,18 @@ describe("tracker actions (D-156)", () => {
     guard.requireOwner.mockResolvedValue({ id: "admin:founder", username: "founder", role: "owner", sections: [] });
     expect(await importTrackerAction()).toEqual({ ok: true, data: { posts: 11, tasks: 4 } });
     expect(store.importTracker).toHaveBeenCalledWith(expect.objectContaining({ posts: expect.any(Array), tasks: expect.any(Array) }), "admin:founder", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+  });
+
+  it("change one platform's status from the detail view, with or without a link", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(await setSocialPlatformAction({ id, platform: "instagram", status: "posted" })).toEqual({ ok: true, data: null });
+    expect(store.setSocialPlatform).toHaveBeenLastCalledWith(id, "instagram", "posted", undefined);
+    expect(await setSocialPlatformAction({ id, platform: "x", status: "posted", link: "https://x.com/pickstallstore/status/1" })).toMatchObject({ ok: true });
+    expect(store.setSocialPlatform).toHaveBeenLastCalledWith(id, "x", "posted", "https://x.com/pickstallstore/status/1");
+    expect(await setSocialPlatformAction({ id, platform: "x", status: "posted", link: "" })).toMatchObject({ ok: true });
+    expect(store.setSocialPlatform).toHaveBeenLastCalledWith(id, "x", "posted", null);
+    expect(await setSocialPlatformAction({ id, platform: "x", status: "posted", link: "https://instagram.com/p/1" })).toMatchObject({ ok: false, field: "link" });
+    expect(await setSocialPlatformAction({ id, platform: "tiktok", status: "posted" })).toMatchObject({ ok: false });
+    expect(store.setSocialPlatform).toHaveBeenCalledTimes(3);
   });
 });

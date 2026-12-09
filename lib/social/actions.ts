@@ -10,7 +10,7 @@ import { logger } from "@/lib/logger";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { getClientIpHash } from "@/lib/request-ip";
 import { err, fieldErrors, firstIssuePerField, ok, type Result } from "@/lib/result";
-import { socialPostInput, socialStatInput, socialTaskInput } from "@/lib/social/rules";
+import { socialPlatformInput, socialPostInput, socialStatInput, socialTaskInput } from "@/lib/social/rules";
 import {
   createSocialPost,
   deleteSocialPost,
@@ -20,6 +20,7 @@ import {
   isKnownAssignee,
   saveSocialStat,
   saveSocialTask,
+  setSocialPlatform,
   updateSocialPost,
   type TrackerSeed,
 } from "@/lib/social/store";
@@ -86,6 +87,25 @@ export async function deleteSocialPostAction(raw: unknown): Promise<Result<null>
     return ok(null);
   } catch (error) {
     return failed("post_delete", error);
+  }
+}
+
+/** Changes one platform's status (and its posted link, when sent) from the post's detail view. */
+export async function setSocialPlatformAction(raw: unknown): Promise<Result<null>> {
+  const admin = await requireAdmin("social");
+  const parsed = socialPlatformInput.safeParse(raw);
+  if (!parsed.success) return fieldErrors(firstIssuePerField(parsed.error.issues));
+  if (!(await allowed(admin.id))) return err(SLOW);
+  try {
+    const { id: postId, platform, status, link } = parsed.data;
+    if (!(await setSocialPlatform(postId, platform, status, link))) return err("That post no longer exists.");
+    await audit(admin.id, "admin.social_post_updated", { postId, platform, status });
+    // No revalidatePath: it would re-render the calendar while the detail dialog is open, and a post
+    // that just became Done would leave the "Not done" list and close the dialog. The dialog
+    // refreshes the page itself when it closes.
+    return ok(null);
+  } catch (error) {
+    return failed("platform_save", error);
   }
 }
 
