@@ -37,10 +37,13 @@ export function SignupFlow({
   googleNext,
   initialUsername = "",
   founding,
+  launchNote = null,
 }: {
   googleNext: string | null;
   initialUsername?: string;
   founding?: FoundingStatus;
+  /** The launch line (D-159), or null after launch day. */
+  launchNote?: string | null;
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(startSignup, null);
   const cooldown = useResendCooldown();
@@ -85,6 +88,8 @@ export function SignupFlow({
           <p className="-mt-3 text-center text-mute">
             Claim your link and start selling. We&apos;ll email you a {OTP_LENGTH}-digit code, no password.
           </p>
+
+          {launchNote && <p className="rounded-md border border-line bg-blue-soft px-3 py-2 text-center text-sm font-semibold text-ink">{launchNote}</p>}
 
           {founding && <FoundingSignupNotice founding={founding} />}
 

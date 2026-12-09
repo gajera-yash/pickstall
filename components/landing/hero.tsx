@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, CreditCard, Lock, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, CreditCard, Lock, Rocket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -8,6 +8,7 @@ import { Container } from "@/components/landing/ui";
 import { Button } from "@/components/ui/button";
 import { FOUNDING_MONTHS, PLANNED_PRICE_CENTS, TRIAL_DAYS } from "@/lib/config";
 import { formatWholeDollars, yearlySavingsCents } from "@/lib/landing/demo";
+import { countdownText, launchDateLabel, launchPhase, type LaunchPhase } from "@/lib/landing/launch";
 import { CLOSED_FOUNDING_STATUS, type FoundingStatus } from "@/lib/plans/access";
 import { getFoundingStatus } from "@/lib/plans/founding";
 import { cn } from "@/lib/utils";
@@ -16,11 +17,44 @@ import { cn } from "@/lib/utils";
 // staggered delays), so it plays without waiting for JavaScript and is off under reduced motion.
 // Founding spot counts stream via Suspense so the static shell renders immediately.
 
-function AnnouncementBarView({ founding }: { founding: FoundingStatus }) {
+/** The launch line of the bar (D-159): the date and countdown, the founding offer when spots are open. */
+function LaunchBarLine({ launch, founding }: { launch: Exclude<LaunchPhase, { phase: "after" }>; founding: FoundingStatus }) {
+  return (
+    <>
+      <span className="inline-flex items-center gap-2">
+        <Rocket aria-hidden="true" className="size-4 shrink-0" />
+        <span>
+          {launch.phase === "before" ? (
+            <>
+              Launching {launchDateLabel("long")} <span aria-hidden="true">·</span>{" "}
+              <span className="underline decoration-2 underline-offset-4">{countdownText(launch.daysLeft)}</span>
+            </>
+          ) : (
+            <>We&apos;re live! Pickstall launched today</>
+          )}
+          {founding.isOpen && (
+            <span className="hidden sm:inline">
+              {" "}
+              <span aria-hidden="true">·</span> Founding offer: {FOUNDING_MONTHS} months free, {founding.remaining === 1 ? "final spot left" : `${founding.remaining} spots left`}
+            </span>
+          )}
+        </span>
+      </span>
+      <Link href="/signup" className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-0.5 text-xs text-surface hover:opacity-90">
+        {launch.phase === "before" ? "Set up free now" : "Claim your stall"}
+        <ArrowRight aria-hidden="true" className="size-3.5" />
+      </Link>
+    </>
+  );
+}
+
+function AnnouncementBarView({ founding, launch = { phase: "after" } }: { founding: FoundingStatus; launch?: LaunchPhase }) {
   return (
     <div className="border-b-2 border-border-strong bg-yellow text-on-yellow">
       <Container className="flex min-h-10 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-sm font-semibold">
-        {founding.isOpen ? (
+        {launch.phase !== "after" ? (
+          <LaunchBarLine launch={launch} founding={founding} />
+        ) : founding.isOpen ? (
           <>
             <span className="inline-flex items-center gap-2">
               <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-ink" />
@@ -55,8 +89,9 @@ function AnnouncementBarView({ founding }: { founding: FoundingStatus }) {
 }
 
 async function AnnouncementBarLive() {
+  // getFoundingStatus waits for the request, so the date below is today, not the build day.
   const founding = await getFoundingStatus();
-  return <AnnouncementBarView founding={founding} />;
+  return <AnnouncementBarView founding={founding} launch={launchPhase(new Date())} />;
 }
 
 export function AnnouncementBar() {
@@ -67,7 +102,23 @@ export function AnnouncementBar() {
   );
 }
 
-function HeroPillView({ founding }: { founding: FoundingStatus }) {
+function HeroPillView({ founding, launch = { phase: "after" } }: { founding: FoundingStatus; launch?: LaunchPhase }) {
+  if (launch.phase !== "after") {
+    return (
+      <Link
+        href="/signup"
+        className="group inline-flex animate-rise items-center gap-2 rounded-full border-2 border-border-strong bg-surface py-1 pr-3 pl-1 text-sm font-semibold shadow-hard-sm transition-colors duration-(--dur-fast) hover:bg-yellow-soft"
+      >
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue px-2.5 py-0.5 text-xs whitespace-nowrap text-on-blue">
+          <Rocket aria-hidden="true" className="size-3.5" />
+          {launch.phase === "before" ? `Launching ${launchDateLabel("short")}` : "We're live"}
+        </span>
+        <span className="sm:hidden">{launch.phase === "before" ? "Set up free now" : "Open your stall today"}</span>
+        <span className="hidden sm:inline">{launch.phase === "before" ? "Set up your store free now, start selling on launch day" : "Pickstall is live: open your stall today"}</span>
+        <ArrowRight aria-hidden="true" className="size-4 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />
+      </Link>
+    );
+  }
   if (!founding.isOpen) {
     return (
       <a
@@ -100,7 +151,7 @@ function HeroPillView({ founding }: { founding: FoundingStatus }) {
 
 async function HeroPillLive() {
   const founding = await getFoundingStatus();
-  return <HeroPillView founding={founding} />;
+  return <HeroPillView founding={founding} launch={launchPhase(new Date())} />;
 }
 
 function HeroOfferNoteView({ founding, proSavings }: { founding: FoundingStatus; proSavings: string }) {

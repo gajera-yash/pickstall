@@ -234,6 +234,12 @@ export const STORE_STATS_SINCE = "2026-11-30";
 
 /** Free trial every new store gets (D-072). When it ends without a paid plan, the store pauses. */
 export const TRIAL_DAYS = 30;
+/**
+ * Public launch day (D-159), an India date. Until then the site says "Launching 1 January 2027"
+ * with a countdown; on the day it says "We're live"; from the next day the launch lines disappear.
+ */
+export const LAUNCH_DATE = "2027-01-01";
+
 /** Founding creators (D-072): free for this many months, granted by the founder, at most this many stores. */
 export const FOUNDING_MONTHS = 6;
 export const FOUNDING_SPOTS = 10;

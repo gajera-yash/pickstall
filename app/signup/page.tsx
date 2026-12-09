@@ -6,6 +6,7 @@ import { SignupSource } from "@/components/marketing/signup-source";
 import { DASHBOARD_PATH } from "@/lib/auth/post-login";
 import { APP_NAME } from "@/lib/config";
 import { publicEnv } from "@/lib/env";
+import { signupLaunchNote } from "@/lib/landing/launch";
 import { getFoundingStatus } from "@/lib/plans/founding";
 import { normalizeSlugInput } from "@/lib/slug";
 
@@ -27,5 +28,6 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
 async function PrefilledSignup({ searchParams, googleNext }: Pick<PageProps<"/signup">, "searchParams"> & { googleNext: string | null }) {
   const [{ username }, founding] = await Promise.all([searchParams, getFoundingStatus()]);
   const initialUsername = typeof username === "string" ? normalizeSlugInput(username) : "";
-  return <SignupFlow googleNext={googleNext} initialUsername={initialUsername} founding={founding} />;
+  // getFoundingStatus waits for the request, so the date is today's (D-159).
+  return <SignupFlow googleNext={googleNext} initialUsername={initialUsername} founding={founding} launchNote={signupLaunchNote(new Date())} />;
 }

@@ -4,6 +4,16 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-159: "Launching 1 January 2027" on the site, with a countdown
+- **Date:** 2026-12-09
+- **Decision (founder approved, 2026-12-09):** `LAUNCH_DATE = "2027-01-01"` (an India date) in `lib/config.ts`; `lib/landing/launch.ts` works out the phase in India dates (`before` with whole days left, `today`, `after`).
+  - **Before launch:** the yellow bar says "Launching 1 January 2027 · N days to go" ("Launching tomorrow" on the last day), with the founding offer and spots left from 640px up, and "Set up free now"; the hero pill says "Launching 1 Jan 2027 · Set up your store free now, start selling on launch day"; the signup page shows "Pickstall launches on 1 January 2027. Set up your store now, and start selling on launch day."
+  - **Launch day:** "We're live" in the bar, pill and signup note.
+  - **From 2 January:** the launch lines disappear by themselves and the founding offer and trial lines come back; no deploy is needed.
+  - The phase is computed at request time, inside the parts that already wait for the request (the founding spots), so a cached page never shows a stale countdown; the static fallback shows the normal lines.
+- **Why:** the launch plan (pre-launch week 1: "Launching 1 January 2027" on the landing page).
+- **Consequences:** moving the launch means changing `LAUNCH_DATE` only. The promise "start selling on launch day" depends on PayPal live before 28 Dec (founder confirmed).
+
 ## D-158: Creator invite links
 - **Date:** 2026-12-09
 - **Decision (founder approved the plan, 2026-12-09; no reward in this version):**
