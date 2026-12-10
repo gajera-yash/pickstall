@@ -11,6 +11,7 @@ import { logger } from "@/lib/logger";
 import { checkPayPalApp, deletePayPalWebhook, ensurePayPalWebhook } from "@/lib/payments/paypal";
 import { PayPalApiError, type PayPalCredentials } from "@/lib/payments/paypal-api";
 import { paypalConnectAvailable, paypalMode } from "@/lib/payments/paypal-config";
+import { PAYMENTS_CLOSED_MESSAGE, paymentsOpenForCreators } from "@/lib/payments/open";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
 import { err, fieldErrors, ok, type Result } from "@/lib/result";
 import { paypalConnectionOfOwner, removePayPalConnection, savePayPalConnection } from "@/lib/stores/paypal";
@@ -45,6 +46,8 @@ function webhookUrl(storeId: string): string | null {
 export async function connectPayPalAction(_prev: PayPalConnectState, formData: FormData): Promise<PayPalConnectState> {
   const { user, store } = await requireCreator(SETTINGS_PATH);
   if (!paypalConnectAvailable()) return err(NOT_AVAILABLE);
+  // Early access (D-160): a sandbox app saved now would stop working when payments go live.
+  if (!paymentsOpenForCreators()) return err(PAYMENTS_CLOSED_MESSAGE);
 
   const parsed = credentialsInput.safeParse({ clientId: formData.get("clientId") ?? "", secret: formData.get("secret") ?? "" });
   if (!parsed.success) {

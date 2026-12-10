@@ -14,14 +14,15 @@ import { logger } from "@/lib/logger";
 import { renderNudgeEmail } from "@/lib/marketing/activation/email";
 import {
   COACH_SENDER_NAME,
-  COACH_WINDOW_DAYS,
+  coachSince,
   NUDGE_STEP_BUTTONS,
   NUDGE_STEP_PATHS,
-  dueNudge,
+  dueNudgeAround,
   stuckStep,
   type NudgeStep,
 } from "@/lib/marketing/activation/rules";
 import { configuredNudgeWriter, writeNudge, type NudgeWriter } from "@/lib/marketing/activation/writer";
+import { launchStart } from "@/lib/landing/launch";
 import { getGrowthSettings } from "@/lib/marketing/drafts";
 import { STEP_FIELDS, storeSteps } from "@/lib/marketing/funnel";
 import { firstNameOf } from "@/lib/marketing/growth-settings-rules";
@@ -30,7 +31,6 @@ import { unsubscribeHeaders } from "@/lib/broadcasts/rules";
 // The activation coach (D-157). Platform-wide data: used only behind requireAdmin("growth") (the
 // Activation screen and its actions), by the daily job, and by the "no more tips" link (by token).
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const STOP_TOKEN = /^[A-Za-z0-9_-]{32}$/;
 
 export function isStopToken(value: unknown): value is string {
@@ -86,7 +86,8 @@ async function productCounts(storeIds: string[]): Promise<Map<string, number>> {
  */
 export async function coachRows(now: Date = new Date()): Promise<CoachRow[]> {
   const { stores, mktNudges } = await collections();
-  const since = new Date(now.getTime() - COACH_WINDOW_DAYS * DAY_MS);
+  // Early signups stay in view until 14 days after launch (D-160).
+  const since = coachSince(now, launchStart());
   const list = (await stores
     .find(
       { createdAt: { $gte: since, $lte: now }, isPublished: false, publishedAt: { $exists: false }, deletedAt: { $exists: false } },
@@ -115,7 +116,7 @@ export async function coachRows(now: Date = new Date()): Promise<CoachRow[]> {
       productCount,
       optedOut,
       nudges: own,
-      due: optedOut ? null : dueNudge(store.createdAt, own.map((nudge) => ({ number: nudge.number, status: nudge.status, sentAt: nudge.sentAt ?? null })), now),
+      due: optedOut ? null : dueNudgeAround({ createdAt: store.createdAt, step, history: own.map((nudge) => ({ number: nudge.number, status: nudge.status, sentAt: nudge.sentAt ?? null })), now, launchStart: launchStart() }),
     });
   }
   return rows;

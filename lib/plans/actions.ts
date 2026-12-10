@@ -1,16 +1,17 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { after } from "next/server";
 
 import { appOrigin } from "@/lib/app-origin";
 import { requireCreator } from "@/lib/auth/guards";
-import { BILLING_RATE_LIMIT, PAID_PLANS, type PaidPlan } from "@/lib/config";
+import { BILLING_RATE_LIMIT, PAID_PLANS, PLANNED_PRICE_CENTS, type PaidPlan } from "@/lib/config";
 import { recordAudit } from "@/lib/audit/log";
 import { logger } from "@/lib/logger";
 import { billingConfigured, createPortalSession, createSubscriptionCheckout, switchSubscriptionPlan } from "@/lib/payments/billing";
-import { cancelPayPalSubscription, createPayPalSubscription, payPalAutopayUrl, paypalBillingConfigured, revisePayPalSubscription } from "@/lib/payments/paypal-billing";
-import { activeProvider } from "@/lib/payments/paypal-config";
+import { cancelPayPalSubscription, createPayPalSubscription, payPalAutopayUrl, paypalBillingConfigured, planIdFor, revisePayPalSubscription } from "@/lib/payments/paypal-billing";
+import { activeProvider, paypalMode } from "@/lib/payments/paypal-config";
 import { applySubscriptionState, billingOfOwner } from "@/lib/plans/billing-queries";
 import { syncPayPalSubscription } from "@/lib/plans/paypal-billing";
 import { rateLimitKey, takeRateLimit } from "@/lib/rate-limit";
@@ -32,18 +33,51 @@ async function allowed(ownerId: string): Promise<boolean> {
 
 const isPayPalSubscription = (id: string | null): id is string => Boolean(id && /^I-[A-Z0-9]{6,40}$/.test(id));
 
+function runAfter(task: () => Promise<unknown>): void {
+  try {
+    after(() => task());
+  } catch {
+    void task().catch(() => undefined);
+  }
+}
+
+async function cachedPayPalPlanId(plan: PaidPlan, mode: string, priceCents: number): Promise<string> {
+  "use cache";
+  try {
+    cacheTag(`paypal-plan:${mode}:${plan}:${priceCents}`);
+    cacheLife("days");
+  } catch {
+    // No-op outside Next.js cache scope (e.g., unit tests).
+  }
+  return planIdFor(plan);
+}
+
+async function resolvePayPalPlanId(plan: PaidPlan): Promise<string | undefined> {
+  if (typeof planIdFor !== "function") return undefined;
+  try {
+    return await cachedPayPalPlanId(plan, paypalMode(), PLANNED_PRICE_CENTS[plan]);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * PayPal plans (D-118): a new subscription opens PayPal's approval page; with a running PayPal
  * subscription it asks PayPal to move it to the other plan (the subscriber approves the change).
  */
 async function startPayPalSubscription(user: { id: string; email: string | null }, access: { plan: PaidPlan | null }, plan: PaidPlan): Promise<never> {
   if (!paypalBillingConfigured()) back("unavailable");
-  if (!(await allowed(user.id))) back("slow");
   let url: string | null = null;
+  let shouldSwitchLocally = false;
   try {
-    const billing = await billingOfOwner(user.id);
+    const [rateAllowed, billing, origin, planId] = await Promise.all([
+      allowed(user.id),
+      billingOfOwner(user.id),
+      appOrigin(),
+      resolvePayPalPlanId(plan),
+    ]);
+    if (!rateAllowed) back("slow");
     if (!billing) back("error");
-    const origin = await appOrigin();
     const cancelUrl = `${origin}${PLAN_PATH}?billing=cancelled`;
     if (access.plan && billing!.subscriptionId) {
       if (access.plan === plan) back("same_plan");
@@ -54,23 +88,36 @@ async function startPayPalSubscription(user: { id: string; email: string | null 
         plan,
         returnUrl: `${origin}/api/billing/paypal-return?subscription_id=${billing!.subscriptionId}`,
         cancelUrl,
+        ...(planId ? { planId } : {}),
       });
-      await recordAudit({ actorId: user.id, storeId: billing!.storeId, action: "plan.changed", meta: { plan } });
       if (!url) {
-        await syncPayPalSubscription(billing!.subscriptionId!);
+        shouldSwitchLocally = true;
+        await Promise.all([
+          syncPayPalSubscription(billing!.subscriptionId!),
+          recordAudit({ actorId: user.id, storeId: billing!.storeId, action: "plan.changed", meta: { plan } }),
+        ]);
         revalidatePath("/dashboard", "layout");
-        back("switched");
+      } else {
+        runAfter(() => recordAudit({ actorId: user.id, storeId: billing!.storeId, action: "plan.changed", meta: { plan } }));
       }
     } else {
       // PayPal adds ?subscription_id=... to the return link; the return route checks it is this store's.
-      url = await createPayPalSubscription({ storeId: billing!.storeId, plan, email: user.email ?? "", returnUrl: `${origin}/api/billing/paypal-return`, cancelUrl });
-      await recordAudit({ actorId: user.id, storeId: billing!.storeId, action: "plan.checkout_started", meta: { plan } });
+      url = await createPayPalSubscription({
+        storeId: billing!.storeId,
+        plan,
+        email: user.email ?? "",
+        returnUrl: `${origin}/api/billing/paypal-return`,
+        cancelUrl,
+        ...(planId ? { planId } : {}),
+      });
+      runAfter(() => recordAudit({ actorId: user.id, storeId: billing!.storeId, action: "plan.checkout_started", meta: { plan } }));
     }
   } catch (error) {
     unstable_rethrow(error);
     logger.error("billing.paypal_subscribe_failed", { name: error instanceof Error ? error.name : undefined });
     back("error");
   }
+  if (shouldSwitchLocally) back("switched");
   redirect(url!);
 }
 

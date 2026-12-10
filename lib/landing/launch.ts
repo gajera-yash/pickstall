@@ -41,3 +41,22 @@ export function signupLaunchNote(now: Date, launchDate: string = LAUNCH_DATE): s
   if (phase.phase === "today") return "Pickstall is live today. Set up your store and start selling.";
   return null;
 }
+
+/** The first moment of launch day: midnight India time (D-160). */
+export function launchStart(launchDate: string = LAUNCH_DATE): Date {
+  return new Date(Date.parse(`${launchDate}T00:00:00Z`) - IST_OFFSET_MS);
+}
+
+/** True before launch day starts in India (D-160). */
+export function isPrelaunch(now: Date, launchDate: string = LAUNCH_DATE): boolean {
+  return now.getTime() < launchStart(launchDate).getTime();
+}
+
+/**
+ * When a new store's free time starts counting (D-160): now, or launch day for stores made before it,
+ * so early creators get their whole trial or founding months to sell.
+ */
+export function freeTimeStart(now: Date, launchDate: string = LAUNCH_DATE): Date {
+  const start = launchStart(launchDate);
+  return now.getTime() < start.getTime() ? start : now;
+}

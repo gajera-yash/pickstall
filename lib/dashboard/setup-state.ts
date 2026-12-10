@@ -1,7 +1,9 @@
 import "server-only";
 
 import { buildChecklist, type Checklist } from "@/lib/dashboard/checklist";
+import { PAYMENTS_OPEN_LABEL } from "@/lib/config";
 import { connectAvailable } from "@/lib/payments/connect";
+import { paymentsOpenForCreators } from "@/lib/payments/open";
 import { paypalConnectAvailable } from "@/lib/payments/paypal-config";
 import { testSellerAccountId } from "@/lib/payments/test-account";
 import { isUnnamedDraft, listProducts, type CreatorProduct } from "@/lib/products/queries";
@@ -37,6 +39,8 @@ export async function loadSetupState(store: Pick<CreatorStore, "id" | "bio" | "a
     // stays open until one is named. A store already live keeps counting it, so it is not locked again.
     productCount: store.isPublished ? products.length : products.filter((product) => !isUnnamedDraft(product)).length,
     paymentsAvailable: paymentsConnectable(),
+    paymentsOpen: paymentsOpenForCreators(),
+    paymentsOpenLabel: PAYMENTS_OPEN_LABEL,
   });
   return { checklist, products };
 }

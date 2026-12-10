@@ -22,7 +22,8 @@ async function seedStore(slug: string, hoursAgo: number, now: Date, extra: Recor
 
 describe("activation coach", () => {
   it("drafts due nudges once, sends once, skips stores that moved on, and stops by link", async () => {
-    const now = new Date();
+    // A date after launch, so early-access rules (D-160) do not apply here.
+    const now = new Date("2027-03-01T05:00:00.000Z");
     await seedStore("early", 10, now);
     await seedStore("stuck", 60, now);
     await seedStore("ready", 60, now);
@@ -69,5 +70,21 @@ describe("activation coach", () => {
     expect(await stopByToken(stuck.stopToken)).toBe(true);
     expect(await findStopLink(stuck.stopToken)).toEqual({ storeName: "stuck store", stopped: true });
     expect((await coachRows(later)).find((row) => row.slug === "stuck")).toMatchObject({ optedOut: true, due: null });
+  });
+});
+
+describe("activation coach before launch (D-160)", () => {
+  it("drafts only the add-a-product nudge", async () => {
+    const now = new Date("2026-12-12T05:00:00.000Z");
+    await seedStore("empty", 60, now);
+    await seedStore("hasproduct", 60, now);
+    const { products, mktNudges } = await collections();
+    await products.insertOne({ _id: "product-hasproduct", storeId: "store-hasproduct", status: "published" } as never);
+
+    const rows = await coachRows(now);
+    expect(rows.find((row) => row.slug === "empty")).toMatchObject({ step: "no_product", due: 1 });
+    expect(rows.find((row) => row.slug === "hasproduct")).toMatchObject({ step: "no_payments", due: null });
+    expect((await writeDueNudges(now, templateNudgeWriter)).drafted).toBe(1);
+    expect(await mktNudges.countDocuments({ storeId: "store-hasproduct" })).toBe(0);
   });
 });

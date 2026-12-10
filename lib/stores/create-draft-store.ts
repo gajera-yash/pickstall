@@ -9,6 +9,7 @@ import { collections } from "@/lib/db/collections";
 import { isDuplicateKeyError } from "@/lib/db/mongo";
 import { logger } from "@/lib/logger";
 import type { StoreAcquisition } from "@/lib/marketing/acquisition";
+import { freeTimeStart } from "@/lib/landing/launch";
 import { foundingEndFrom, trialEndFrom } from "@/lib/plans/access";
 import { invalidateFoundingSpots, withFoundingSpot } from "@/lib/plans/founding";
 import { storeNameFromUsername } from "@/lib/stores/store-name";
@@ -37,8 +38,9 @@ export async function createDraftStore(ownerId: string, username: string, ownerE
         ownerId,
         ...(ownerEmailKey ? { ownerEmailKey } : {}),
         // The normal trial date is kept next to the founding one, so a shortened grant stays short.
-        ...(foundingSpot === null ? { planTier: "trial" as const } : { planTier: "founding" as const, foundingSpot, foundingEndsAt: foundingEndFrom(now) }),
-        trialEndsAt: returning ? now : trialEndFrom(now),
+        // Free time counts from launch day for stores made before it (early access, D-160).
+        ...(foundingSpot === null ? { planTier: "trial" as const } : { planTier: "founding" as const, foundingSpot, foundingEndsAt: foundingEndFrom(freeTimeStart(now)) }),
+        trialEndsAt: returning ? now : trialEndFrom(freeTimeStart(now)),
         slug: username,
         name: storeNameFromUsername(username),
         bio: null,

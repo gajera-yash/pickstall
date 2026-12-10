@@ -240,6 +240,9 @@ export const TRIAL_DAYS = 30;
  */
 export const LAUNCH_DATE = "2027-01-01";
 
+/** When live payments start (D-160), shown to early creators. Connections open when PAYPAL_MODE=live, not on this date. */
+export const PAYMENTS_OPEN_LABEL = "28 December";
+
 /** Founding creators (D-072): free for this many months, granted by the founder, at most this many stores. */
 export const FOUNDING_MONTHS = 6;
 export const FOUNDING_SPOTS = 10;

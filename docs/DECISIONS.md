@@ -4,6 +4,17 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-160: Early access until the 1 January 2027 launch
+- **Date:** 2026-12-09
+- **Decision (founder approved all four parts, 2026-12-09, including the billing change):**
+  - **Banner:** every dashboard page shows "You're early! Pickstall launches on 1 January 2027" with what to do now (products and design), from 28 December (connect PayPal or Stripe) and on 1 January (publish and share), until launch day starts in India (`isPrelaunch`).
+  - **Payments and publishing wait for live payments:** on the live site, connecting PayPal or Stripe (including the Stripe test account) and publishing a store that is not yet published are refused on the server until payments are live (`paymentsOpenForCreators` = not production, or `paymentsLive()`: `PAYPAL_MODE=live` or a live Stripe key). They open by themselves when the founder switches PayPal to live; `PAYMENTS_OPEN_LABEL` ("28 December") is only for the wording. Settings > Payments shows a note instead of the connect buttons (a store already connected still sees its connection). Development and the sandbox stay open. Stores already published stay published; unpublishing always works.
+  - **Setup checklist:** while closed, "Connect payments" and "Publish" are shown as opening later ("Opens on 28 December, when live payments start") and do not count, so the profile and a first product unlock the dashboard. When payments open they count again and return to "Get started".
+  - **Nudges (D-157):** before launch only a first "add a product" nudge; from launch day a store made before it is timed from launch day (48 hours, then 5 days, within 14 days), so early creators still get payment and publish nudges (`dueNudgeAround`, `coachSince`).
+  - **Free time from launch day:** a store made before launch gets its trial (30 days) and founding period (6 calendar months) counted from midnight India time on 1 January 2027 (`freeTimeStart` in `createDraftStore`). Stores made before this change are moved by `scripts/migrations/2026-12-early-access-free-time.mjs` (check first, `--apply` to write): only standard dates (still 30 days or 6 months after signup), only later, never twice; returning accounts, paid plans, deleted stores and any store with a date changed by hand are left alone and listed. The founding end lands on 1 July 2027 (six months from 31 December 18:30 UTC, the same rule as before).
+- **Why:** before PayPal is live, a sandbox app saved by a creator would stop working at go-live, a published store could not take real money, and early creators would lose most of their free time before they could sell.
+- **Consequences:** the founder cannot make a sandbox test sale on the live site before going live (local sandbox still works). Run the migration (check, then `--apply`) after this is deployed. Moving the launch means changing `LAUNCH_DATE` (and the script's copy of it).
+
 ## D-159: "Launching 1 January 2027" on the site, with a countdown
 - **Date:** 2026-12-09
 - **Decision (founder approved, 2026-12-09):** `LAUNCH_DATE = "2027-01-01"` (an India date) in `lib/config.ts`; `lib/landing/launch.ts` works out the phase in India dates (`before` with whole days left, `today`, `after`).

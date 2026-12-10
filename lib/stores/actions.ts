@@ -21,6 +21,7 @@ import { CONNECT_RETURN_PATHS, connectRedirectUri, createConnectState, releaseAc
 import { pageDesignInput, storeNameSchema, storeProfileInput } from "@/lib/stores/schemas";
 import { isCurrencyLocked } from "@/lib/stores/currency-lock";
 import { socialLinksFromForm } from "@/lib/stores/social-handles";
+import { PAYMENTS_CLOSED_MESSAGE, PUBLISH_CLOSED_MESSAGE, paymentsOpenForCreators } from "@/lib/payments/open";
 
 export type StoreSetupState = Result<{ savedAt: number }> | null;
 export type PageDesignState = Result<{ savedAt: number }> | null;
@@ -178,6 +179,7 @@ export async function startStripeConnect(returnTo: "settings" | "setup"): Promis
   const target = connectReturnInput.safeParse(returnTo);
   if (!target.success) return err(SAVE_FAILED);
   if (!connectAvailable()) return err("Connecting Stripe isn't switched on for this server yet.");
+  if (!paymentsOpenForCreators()) return err(PAYMENTS_CLOSED_MESSAGE);
   try {
     const { max, windowMinutes } = STRIPE_CONNECT_RATE_LIMIT;
     if (!(await takeRateLimit(rateLimitKey("stripe-connect", user.id), max, windowMinutes))) return err("Too many attempts. Wait a few minutes, then try again.");
@@ -197,6 +199,7 @@ export async function connectStripeTestAccount(): Promise<Result<{ connected: tr
   const { user } = await requireCreator(CONNECT_RETURN_PATHS.settings);
   const accountId = testSellerAccountId();
   if (!accountId) return err("Test Stripe isn't set up on this server.");
+  if (!paymentsOpenForCreators()) return err(PAYMENTS_CLOSED_MESSAGE);
   try {
     const saved = await setStoreStripeConnection(user.id, {
       accountId,
@@ -241,6 +244,8 @@ export async function setStorePublishedAction(isPublished: boolean, from?: "setu
   if (typeof isPublished !== "boolean") return err(SAVE_FAILED);
   // Unpublishing always works; publishing needs an open store (D-072).
   if (isPublished && !can(store.access, "publish")) return err(cannotPublishMessage(store.access));
+  // Early access (D-160): a store goes public only once it can take real money.
+  if (isPublished && !store.isPublished && !paymentsOpenForCreators()) return err(PUBLISH_CLOSED_MESSAGE);
 
   try {
     if (!(await setStorePublished(user.id, isPublished))) return err(NO_STORE);

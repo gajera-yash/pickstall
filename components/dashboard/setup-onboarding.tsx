@@ -34,7 +34,7 @@ export function SetupOnboarding({ checklist }: { checklist: Checklist }) {
           const step = SETUP_STEP_META[item.id];
           const current = checklist.next?.id === item.id;
           const last = index === checklist.items.length - 1;
-          const status = item.done ? "done" : !item.available ? "not needed yet" : current ? "next step" : "to do";
+          const status = item.done ? "done" : !item.available ? (item.waitNote ? "opens later" : "not needed yet") : current ? "next step" : "to do";
           return (
             <li
               key={item.id}
@@ -50,7 +50,7 @@ export function SetupOnboarding({ checklist }: { checklist: Checklist }) {
                   {step.title}
                   <span className="sr-only">, step {index + 1}, {status}</span>
                 </span>
-                <span className="text-sm text-mute">{item.available ? step.text : "Not needed on this server yet. You can skip it."}</span>
+                <span className="text-sm text-mute">{item.available ? step.text : (item.waitNote ?? "Not needed on this server yet. You can skip it.")}</span>
                 {item.done && <span className="text-xs font-semibold text-mint">Done</span>}
               </span>
               {!last && (

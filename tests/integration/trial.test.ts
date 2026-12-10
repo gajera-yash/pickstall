@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 // closed to buyers on every public path while its data stays as it is.
 
 import { FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
+import { freeTimeStart } from "@/lib/landing/launch";
 import { collections } from "@/lib/db/collections";
 import { canBuy, loadCheckoutContext } from "@/lib/orders/queries";
 import { createDraftStore } from "@/lib/stores/create-draft-store";
@@ -32,10 +33,11 @@ describe("free trial", () => {
     expect(await createDraftStore(owner, `t${randomUUID().slice(0, 8)}`, `${randomUUID()}@example.com`)).toBe("created");
     const store = await findStoreByOwner(owner);
     expect(store?.access.state).toBe("trial");
-    expect(store?.access.daysLeft).toBe(TRIAL_DAYS);
+    // Before launch the trial counts from launch day (D-160), so it can be longer than TRIAL_DAYS now.
+    expect(store?.access.daysLeft).toBeGreaterThanOrEqual(TRIAL_DAYS);
     const doc = await stores.findOne({ ownerId: owner });
     expect(doc?.planTier).toBe("trial");
-    expect((doc?.trialEndsAt?.getTime() ?? 0) - before).toBeGreaterThanOrEqual(TRIAL_DAYS * 24 * 60 * 60 * 1000 - 5_000);
+    expect((doc?.trialEndsAt?.getTime() ?? 0) - freeTimeStart(new Date(before)).getTime()).toBeGreaterThanOrEqual(TRIAL_DAYS * 24 * 60 * 60 * 1000 - 5_000);
   });
 
   it("closes a store whose trial has ended to buyers, free products included", async () => {

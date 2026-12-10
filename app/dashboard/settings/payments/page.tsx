@@ -8,6 +8,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUnlockedCreator } from "@/lib/dashboard/setup-gate";
 import { liveKey } from "@/lib/payments/test-account";
+import { PAYMENTS_CLOSED_MESSAGE, paymentsOpenForCreators } from "@/lib/payments/open";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Payment settings" };
 
@@ -23,6 +25,8 @@ export default function PaymentsSettingsPage({ searchParams }: PageProps<"/dashb
 async function PaymentsContent({ searchParams }: { searchParams: PageProps<"/dashboard/settings/payments">["searchParams"] }) {
   const [{ store }, params] = await Promise.all([requireUnlockedCreator("/dashboard/settings/payments"), searchParams]);
   const testMode = !liveKey() || paypalSandbox();
+  // Early access (D-160): connections open when payments go live.
+  const open = paymentsOpenForCreators();
 
   return (
     <Card>
@@ -37,7 +41,12 @@ async function PaymentsContent({ searchParams }: { searchParams: PageProps<"/das
         </p>
       </CardHeader>
 
-      <PaymentsConnection store={store} returnTo="settings" stripeOutcome={stripeOutcomeOf(params.stripe)} />
+      {!open && (
+        <Alert variant="info" role="status">
+          <AlertDescription>{PAYMENTS_CLOSED_MESSAGE}</AlertDescription>
+        </Alert>
+      )}
+      {(open || store.chargesEnabled) && <PaymentsConnection store={store} returnTo="settings" stripeOutcome={stripeOutcomeOf(params.stripe)} />}
 
       <p className="text-sm text-mute">
         Pickstall takes 0% of your sales. The payment processing fees of your connected provider still apply.

@@ -66,6 +66,28 @@ export function dueNudge(createdAt: Date, history: NudgeHistory, now: Date): 1 |
   return now.getTime() - first.sentAt.getTime() >= SECOND_NUDGE_AFTER_DAYS * DAY_MS ? 2 : null;
 }
 
+/**
+ * The due nudge with early access in mind (D-160). Before launch only a first "add a product" nudge
+ * goes out (payments and publishing are not open yet). From launch day, a store made before it is
+ * timed from launch day, so early creators get their payment and publish nudges after all.
+ */
+export function dueNudgeAround(input: { createdAt: Date; step: NudgeStep; history: NudgeHistory; now: Date; launchStart: Date }): 1 | 2 | null {
+  const { createdAt, step, history, now, launchStart } = input;
+  if (now.getTime() < launchStart.getTime()) {
+    const due = dueNudge(createdAt, history, now);
+    return due === 1 && step === "no_product" ? 1 : null;
+  }
+  const base = createdAt.getTime() < launchStart.getTime() ? launchStart : createdAt;
+  return dueNudge(base, history, now);
+}
+
+/** The oldest signup the coach still looks at: 14 days back, or every early signup until 14 days after launch. */
+export function coachSince(now: Date, launchStart: Date): Date {
+  const window = new Date(now.getTime() - COACH_WINDOW_DAYS * DAY_MS);
+  const earlyUntil = launchStart.getTime() + COACH_WINDOW_DAYS * DAY_MS;
+  return now.getTime() < earlyUntil ? new Date(Math.min(window.getTime(), launchStart.getTime() - 120 * DAY_MS)) : window;
+}
+
 // ---------------------------------------------------------------------------------------------
 // What the writer gets and returns, and the checks.
 

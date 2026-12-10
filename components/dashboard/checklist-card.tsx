@@ -61,9 +61,9 @@ export function ChecklistCard({ items, next, doneCount, requiredCount }: Checkli
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={cn("flex flex-wrap items-center gap-2 text-sm font-semibold", item.done ? "text-mute line-through decoration-1" : "text-ink")}>
                       {item.label}
-                      {!item.done && !item.available && <Badge variant="soon">Coming soon</Badge>}
+                      {!item.done && !item.available && <Badge variant="soon">{item.waitNote ? "Opens soon" : "Coming soon"}</Badge>}
                     </span>
-                    <span className="text-xs text-mute">{item.description}</span>
+                    <span className="text-xs text-mute">{!item.done && item.waitNote ? item.waitNote : item.description}</span>
                     <span className="sr-only">{item.done ? "(done)" : isNext ? "(next step)" : "(not done)"}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-mute transition-transform duration-(--dur-fast) group-hover:translate-x-0.5" />

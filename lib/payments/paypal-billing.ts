@@ -82,8 +82,19 @@ function approveLink(links: z.infer<typeof link>[]): string | null {
   }
 }
 
-/** Plan ids by name, cached for this server instance. */
+/** Plan ids by `${mode}:${clientPrefix}:${planName}` and names by `${mode}:${planId}`, cached in-memory. */
 const planIds = new Map<string, string>();
+const planNamesById = new Map<string, string>();
+const planLookups = new Map<string, Promise<string>>();
+
+function planCacheKey(credentials: PayPalCredentials, name: string): string {
+  return `${credentials.mode}:${credentials.clientId.slice(0, 12)}:${name}`;
+}
+
+function cachePlan(credentials: PayPalCredentials, name: string, id: string): void {
+  planIds.set(planCacheKey(credentials, name), id);
+  planNamesById.set(`${credentials.mode}:${id}`, name);
+}
 
 async function ensureProduct(credentials: PayPalCredentials): Promise<void> {
   try {
@@ -99,22 +110,26 @@ async function ensureProduct(credentials: PayPalCredentials): Promise<void> {
   }
 }
 
-/** The active PayPal plan for our plan at today's price, created on first use. */
-export async function planIdFor(plan: PaidPlan): Promise<string> {
-  const name = planName(plan);
-  const cached = planIds.get(name);
-  if (cached) return cached;
-  const credentials = app();
-  await ensureProduct(credentials);
-  for (let page = 1; page <= 10; page++) {
-    const list = await paypalCall(credentials, `/v1/billing/plans?product_id=${PRODUCT_ID}&page_size=20&page=${page}&total_required=true`, { method: "GET" }, planList);
-    const found = list.plans.find((item) => item.name === name && (item.status ?? "ACTIVE") === "ACTIVE");
-    if (found) {
-      planIds.set(name, found.id);
-      return found.id;
+async function fetchOrCreatePlanId(credentials: PayPalCredentials, plan: PaidPlan, name: string): Promise<string> {
+  const key = planCacheKey(credentials, name);
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const list = await paypalCall(credentials, `/v1/billing/plans?product_id=${PRODUCT_ID}&page_size=20&page=${page}&total_required=true`, { method: "GET" }, planList);
+      for (const item of list.plans) {
+        if ((item.status ?? "ACTIVE") === "ACTIVE" && planOfName(item.name)) {
+          cachePlan(credentials, item.name, item.id);
+        }
+      }
+      const matched = planIds.get(key);
+      if (matched) return matched;
+      if (!list.total_pages || page >= list.total_pages) break;
     }
-    if (!list.total_pages || page >= list.total_pages) break;
+  } catch (error) {
+    // Only skip ensureProduct when the product already exists; create it on 404 below.
+    if (!(error instanceof PayPalApiError && error.status === 404)) throw error;
   }
+
+  await ensureProduct(credentials);
   const created = await paypalCall(
     credentials,
     "/v1/billing/plans",
@@ -140,16 +155,45 @@ export async function planIdFor(plan: PaidPlan): Promise<string> {
     },
     planSummary,
   );
-  planIds.set(name, created.id);
+  cachePlan(credentials, name, created.id);
   return created.id;
+}
+
+/** The active PayPal plan for our plan at today's price, created on first use. */
+export async function planIdFor(plan: PaidPlan): Promise<string> {
+  const credentials = app();
+  const name = planName(plan);
+  const key = planCacheKey(credentials, name);
+  const cached = planIds.get(key);
+  if (cached) return cached;
+
+  const pending = planLookups.get(key);
+  if (pending) return pending;
+
+  const lookup = fetchOrCreatePlanId(credentials, plan, name).finally(() => {
+    planLookups.delete(key);
+  });
+  planLookups.set(key, lookup);
+  return lookup;
+}
+
+/** Pre-warms OAuth access token and PayPal plan ids while the creator browses the Plan page. */
+export async function warmPayPalBilling(): Promise<void> {
+  if (!platformPayPal()) return;
+  try {
+    await planIdFor("starter");
+  } catch {
+    // Best-effort warmup only; clicking Choose resolves or reports errors normally.
+  }
 }
 
 /** Our plan for a PayPal plan id (from its name), or null for a plan we did not make. */
 async function planOfPlanId(credentials: PayPalCredentials, planId: string): Promise<{ plan: PaidPlan; cents: number } | null> {
   if (!PLAN_ID.test(planId)) return null;
-  for (const [name, id] of planIds) if (id === planId) return planOfName(name);
+  const cachedName = planNamesById.get(`${credentials.mode}:${planId}`);
+  if (cachedName) return planOfName(cachedName);
   const found = await paypalCall(credentials, `/v1/billing/plans/${planId}`, { method: "GET" }, planSummary);
-  planIds.set(found.name, found.id);
+  cachePlan(credentials, found.name, found.id);
   return planOfName(found.name);
 }
 
@@ -215,15 +259,16 @@ export async function fetchPayPalSubscriptionState(subscriptionId: string): Prom
 }
 
 /** Starts a subscription for a store and returns PayPal's approval page. `custom_id` is our store id. */
-export async function createPayPalSubscription(input: { storeId: string; plan: PaidPlan; email: string; returnUrl: string; cancelUrl: string }): Promise<string> {
+export async function createPayPalSubscription(input: { storeId: string; plan: PaidPlan; email: string; returnUrl: string; cancelUrl: string; planId?: string }): Promise<string> {
   const credentials = app();
+  const planId = input.planId ?? (await planIdFor(input.plan));
   const sub = await paypalCall(
     credentials,
     "/v1/billing/subscriptions",
     {
       method: "POST",
       body: {
-        plan_id: await planIdFor(input.plan),
+        plan_id: planId,
         custom_id: input.storeId,
         ...(input.email ? { subscriber: { email_address: input.email } } : {}),
         application_context: { brand_name: "Pickstall", shipping_preference: "NO_SHIPPING", user_action: "SUBSCRIBE_NOW", return_url: input.returnUrl, cancel_url: input.cancelUrl },
@@ -240,12 +285,13 @@ export async function createPayPalSubscription(input: { storeId: string; plan: P
  * Moves a subscription to another plan. PayPal asks the subscriber to approve the change, so this
  * returns its approval page (or null when no approval is needed and the change is already made).
  */
-export async function revisePayPalSubscription(input: { subscriptionId: string; plan: PaidPlan; returnUrl: string; cancelUrl: string }): Promise<string | null> {
+export async function revisePayPalSubscription(input: { subscriptionId: string; plan: PaidPlan; returnUrl: string; cancelUrl: string; planId?: string }): Promise<string | null> {
   if (!SUBSCRIPTION_ID.test(input.subscriptionId)) throw new Error("Not a PayPal subscription id.");
+  const planId = input.planId ?? (await planIdFor(input.plan));
   const revised = await paypalCall(
     app(),
     `/v1/billing/subscriptions/${input.subscriptionId}/revise`,
-    { method: "POST", body: { plan_id: await planIdFor(input.plan), application_context: { brand_name: "Pickstall", shipping_preference: "NO_SHIPPING", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
+    { method: "POST", body: { plan_id: planId, application_context: { brand_name: "Pickstall", shipping_preference: "NO_SHIPPING", return_url: input.returnUrl, cancel_url: input.cancelUrl } } },
     z.object({ links: z.array(link).default([]) }).loose(),
   );
   return approveLink(revised.links);

@@ -70,15 +70,27 @@ describe("subscribing", () => {
 
   it("subscribes on our own app with the store id as custom_id and returns PayPal's approval page", async () => {
     replies.push(
-      json({ id: "PICKSTALL-PLANS" }),
-      json({ plans: [{ id: "P-STARTER12345", name: "Pickstall Starter monthly 1900 USD", status: "ACTIVE" }], total_pages: 1 }),
+      json({
+        plans: [
+          { id: "P-STARTER12345", name: "Pickstall Starter monthly 1900 USD", status: "ACTIVE" },
+          { id: "P-PRO12345", name: "Pickstall Pro monthly 3900 USD", status: "ACTIVE" },
+        ],
+        total_pages: 1,
+      }),
       json({ ...base, status: "APPROVAL_PENDING", links: [{ rel: "approve", href: "https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-1" }] }, 201),
+      json({ ...base, id: "I-PRO1234567", status: "APPROVAL_PENDING", links: [{ rel: "approve", href: "https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-PRO" }] }, 201),
     );
     const url = await createPayPalSubscription({ storeId: STORE, plan: "starter", email: "c@example.com", returnUrl: "https://pickstall.test/api/billing/paypal-return", cancelUrl: "https://pickstall.test/x" });
     expect(url).toBe("https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-1");
     const create = fetchMock.mock.calls.find(([u]) => String(u).endsWith("/v1/billing/subscriptions")) as unknown as [string, RequestInit];
     expect(JSON.parse(String(create[1].body))).toMatchObject({ plan_id: "P-STARTER12345", custom_id: STORE, application_context: { return_url: "https://pickstall.test/api/billing/paypal-return" } });
     expect(calls().every((u) => u.startsWith("https://api-m.sandbox.paypal.com/"))).toBe(true);
+
+    // Pro was already cached from the same list call, so subscribing to Pro goes straight to /v1/billing/subscriptions.
+    const callsBeforePro = calls().length;
+    const proUrl = await createPayPalSubscription({ storeId: STORE, plan: "pro", email: "c@example.com", returnUrl: "https://pickstall.test/api/billing/paypal-return", cancelUrl: "https://pickstall.test/x" });
+    expect(proUrl).toBe("https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-PRO");
+    expect(calls().slice(callsBeforePro)).toEqual(["https://api-m.sandbox.paypal.com/v1/billing/subscriptions"]);
   });
 });
 

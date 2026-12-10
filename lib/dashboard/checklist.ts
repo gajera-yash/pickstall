@@ -16,6 +16,8 @@ export type ChecklistItem = {
    * step is shown, but it does not block setup; once the server can do it, it counts again.
    */
   available: boolean;
+  /** Why a step is not available yet, shown instead of the default (early access, D-160). */
+  waitNote?: string;
   href: string;
 };
 
@@ -29,6 +31,10 @@ export type ChecklistInput = {
   productCount: number;
   /** True when this server can connect a Stripe account (test account now, Connect OAuth later). */
   paymentsAvailable: boolean;
+  /** False before live payments open (early access, D-160): payments and publishing wait. */
+  paymentsOpen?: boolean;
+  /** When live payments open, for the waiting steps' note ("28 December"). */
+  paymentsOpenLabel?: string;
 };
 
 export type Checklist = {
@@ -45,6 +51,8 @@ export type Checklist = {
 export const stepHref = (id: ChecklistItemId) => `${SETUP_PATH}?step=${id}`;
 
 export function buildChecklist(input: ChecklistInput): Checklist {
+  const open = input.paymentsOpen !== false;
+  const waitNote = `Opens on ${input.paymentsOpenLabel ?? "launch"}, when live payments start`;
   const items: ChecklistItem[] = [
     {
       id: "store-setup",
@@ -69,7 +77,8 @@ export function buildChecklist(input: ChecklistInput): Checklist {
       label: "Connect payments",
       description: "Connect Stripe or PayPal so buyers pay you directly.",
       done: input.chargesEnabled,
-      available: input.paymentsAvailable || input.chargesEnabled,
+      available: (input.paymentsAvailable && open) || input.chargesEnabled,
+      ...(open ? {} : { waitNote }),
       href: stepHref("connect-payments"),
     },
     {
@@ -77,7 +86,8 @@ export function buildChecklist(input: ChecklistInput): Checklist {
       label: "Publish your store",
       description: "Make your store page public and share your link.",
       done: input.isPublished,
-      available: true,
+      available: open || input.isPublished,
+      ...(open ? {} : { waitNote }),
       href: stepHref("publish"),
     },
   ];

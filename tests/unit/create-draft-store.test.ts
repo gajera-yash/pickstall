@@ -28,6 +28,7 @@ vi.mock("@/lib/db/mongo", () => ({
 }));
 
 import { FOUNDING_SPOTS, TRIAL_DAYS } from "@/lib/config";
+import { freeTimeStart, launchStart } from "@/lib/landing/launch";
 import { createDraftStore } from "@/lib/stores/create-draft-store";
 
 const spots = (count: number) => Array.from({ length: count }, (_, index) => ({ foundingSpot: index + 1 }));
@@ -65,7 +66,7 @@ describe("createDraftStore", () => {
     const doc = hoisted.insertOne.mock.calls[0]?.[0] as { _id: string; foundingEndsAt: Date; trialEndsAt: Date; createdAt: Date };
     expect(doc._id).toMatch(/^[0-9a-f-]{36}$/);
     // The normal trial date, not the founding one: a shortened grant must really end (D-143).
-    expect(doc.trialEndsAt.getTime() - doc.createdAt.getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    expect(doc.trialEndsAt.getTime() - freeTimeStart(doc.createdAt).getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
     expect(doc.foundingEndsAt.getTime() - Date.now()).toBeGreaterThan(150 * 24 * 60 * 60 * 1000);
   });
 
@@ -89,7 +90,26 @@ describe("createDraftStore", () => {
     const doc = hoisted.insertOne.mock.calls[0]?.[0] as { planTier: string; foundingEndsAt?: Date; trialEndsAt: Date; createdAt: Date };
     expect(doc.planTier).toBe("trial");
     expect(doc.foundingEndsAt).toBeUndefined();
-    expect(doc.trialEndsAt.getTime() - doc.createdAt.getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    expect(doc.trialEndsAt.getTime() - freeTimeStart(doc.createdAt).getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
+  });
+
+  it("counts an early signup's free time from launch day, a later one's from signup (D-160)", async () => {
+    vi.useFakeTimers();
+    try {
+      hoisted.used = spots(FOUNDING_SPOTS);
+      hoisted.insertOne.mockResolvedValue({ acknowledged: true });
+      vi.setSystemTime(new Date("2026-12-10T06:00:00.000Z"));
+      await createDraftStore(ownerId, "early-one", "early@gmail.com");
+      const early = hoisted.insertOne.mock.calls.at(-1)?.[0] as { trialEndsAt: Date };
+      expect(early.trialEndsAt.getTime()).toBe(launchStart().getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+
+      vi.setSystemTime(new Date("2027-02-10T06:00:00.000Z"));
+      await createDraftStore(ownerId, "later-one", "later@gmail.com");
+      const later = hoisted.insertOne.mock.calls.at(-1)?.[0] as { trialEndsAt: Date; createdAt: Date };
+      expect(later.trialEndsAt.getTime() - later.createdAt.getTime()).toBe(TRIAL_DAYS * 24 * 60 * 60 * 1000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not grant a founding spot or second trial to a returning deleted account", async () => {

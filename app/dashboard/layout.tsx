@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TourProvider, TourSeed } from "@/components/tours/tour-provider";
 import { seenTours } from "@/lib/tours/queries";
 import { requireCreator } from "@/lib/auth/guards";
+import { EarlyAccessBanner } from "@/components/dashboard/early-access-banner";
+import { isPrelaunch } from "@/lib/landing/launch";
 import { DASHBOARD_PATH } from "@/lib/auth/post-login";
 import { getProfile } from "@/lib/auth/profiles";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
@@ -44,6 +46,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         </Suspense>
         <main id="main" className="flex w-full flex-1 flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
           <Suspense fallback={null}>
+            <EarlyAccessWithData />
+          </Suspense>
+          <Suspense fallback={null}>
             <TrialBannerWithData />
           </Suspense>
           <Suspense fallback={null}>
@@ -62,6 +67,13 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     </div>
     </TourProvider>
   );
+}
+
+// Early access (D-160): until launch day, what an early creator can do now. The session check comes
+// first, so the date is the request's, not the build's.
+async function EarlyAccessWithData() {
+  await requireCreator(DASHBOARD_PATH);
+  return isPrelaunch(new Date()) ? <EarlyAccessBanner /> : null;
 }
 
 // Tours and "New" dots (D-128): what this creator has seen, and whether setup is done (no tours before).

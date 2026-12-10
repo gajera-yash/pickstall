@@ -7,6 +7,7 @@ import { mockSession, OPEN_ACCESS, rateLimit, redirectOf, storeQueries, userId }
 
 const paypal = vi.hoisted(() => ({
   paypalBillingConfigured: vi.fn(() => true),
+  planIdFor: vi.fn(async (plan: string) => (plan === "pro" ? "P-PRO12345" : "P-STARTER12345")),
   createPayPalSubscription: vi.fn(async () => "https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-1"),
   revisePayPalSubscription: vi.fn(async (): Promise<string | null> => "https://www.sandbox.paypal.com/webapps/billing/subscriptions/update?ba_token=BA-2"),
   cancelPayPalSubscription: vi.fn(async () => undefined),
@@ -43,6 +44,7 @@ describe("PayPal plans", () => {
       email: "maya@example.com",
       returnUrl: "https://pickstall.store/api/billing/paypal-return",
       cancelUrl: "https://pickstall.store/dashboard/settings/plan?billing=cancelled",
+      planId: "P-STARTER12345",
     });
   });
 

@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
+import { after } from "next/server";
 import { Suspense } from "react";
+import { preconnect } from "react-dom";
 
+import { PlanSubmitButton } from "@/components/dashboard/plan-submit-button";
 import { formatPlanDate } from "@/components/dashboard/trial-banner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireCreator } from "@/lib/auth/guards";
 import { PAID_PLANS, PLANNED_PRICE_CENTS, SUPPORT_EMAIL, type PaidPlan } from "@/lib/config";
 import { formatWholeDollars } from "@/lib/landing/demo";
 import { billingConfigured } from "@/lib/payments/billing";
-import { paypalBillingConfigured } from "@/lib/payments/paypal-billing";
+import { paypalBillingConfigured, warmPayPalBilling } from "@/lib/payments/paypal-billing";
 import { activeProvider, paypalMode } from "@/lib/payments/paypal-config";
 import { liveKey } from "@/lib/payments/test-account";
 import { SUSPENDED_MESSAGE, can, planLimits, type StoreAccess } from "@/lib/plans/access";
@@ -92,6 +94,14 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
   const testMode = paypal ? paypalMode() === "sandbox" : !liveKey();
   const provider = paypal ? "PayPal" : "Stripe";
   const canManage = paypal ? Boolean(billing?.subscriptionId?.startsWith("I-")) : Boolean(billing?.customerId);
+  if (paypal && ready) {
+    preconnect(testMode ? "https://www.sandbox.paypal.com" : "https://www.paypal.com");
+    try {
+      after(() => warmPayPalBilling());
+    } catch {
+      // No-op outside request context.
+    }
+  }
   // What the store uses of its plan (D-098). Never blocks the page if the database is slow.
   const [courses, videoSeconds, subscribed] = await Promise.all([countCourses(store.id).catch(() => 0), videoSecondsUsed(store.id).catch(() => 0), countSubscribed(store.id).catch(() => 0)]);
   const limits = planLimits(store.access);
@@ -147,9 +157,14 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
               <PlanFeatures plan={plan} />
               {!isCurrent && (
                 <form action={startSubscription.bind(null, plan)}>
-                  <Button type="submit" variant={plan === "pro" ? "default" : "secondary"} className="w-full" disabled={!ready}>
+                  <PlanSubmitButton
+                    variant={plan === "pro" ? "default" : "secondary"}
+                    className="w-full"
+                    disabled={!ready}
+                    pendingLabel={current ? "Updating plan…" : paypal ? "Opening PayPal…" : "Opening Stripe…"}
+                  >
                     {current ? `Switch to ${PLAN_LABELS[plan].name}` : `Choose ${PLAN_LABELS[plan].name}`}
-                  </Button>
+                  </PlanSubmitButton>
                 </form>
               )}
             </li>
@@ -160,15 +175,15 @@ async function PlanContent({ searchParams }: Pick<PageProps<"/dashboard/settings
       {canManage && (
         <div className="flex flex-wrap gap-2">
           <form action={openBillingPortal}>
-            <Button type="submit" variant="secondary" disabled={!ready}>
+            <PlanSubmitButton variant="secondary" disabled={!ready} pendingLabel="Opening…">
               Manage billing
-            </Button>
+            </PlanSubmitButton>
           </form>
           {paypal && current && !store.access.cancelsAtPeriodEnd && (
             <form action={cancelPlan}>
-              <Button type="submit" variant="ghost" className="text-danger" disabled={!ready}>
+              <PlanSubmitButton variant="ghost" className="text-danger" disabled={!ready} pendingLabel="Cancelling…">
                 Cancel plan
-              </Button>
+              </PlanSubmitButton>
             </form>
           )}
         </div>
