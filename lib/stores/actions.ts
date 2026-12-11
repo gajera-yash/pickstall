@@ -95,6 +95,7 @@ export async function saveStoreSetup(_prev: StoreSetupState, formData: FormData)
     const saved = await updateStoreProfile(user.id, parsed.data);
     if (!saved) return err(NO_STORE);
     if (design && !(await updateStorePageDesign(user.id, design))) return err(NO_STORE);
+    await recordAudit({ actorId: user.id, action: "store.profile_saved", storeId: store.id });
   } catch (error) {
     logger.error("stores.setup_save_failed", { name: errorName(error) });
     return err(SAVE_FAILED);

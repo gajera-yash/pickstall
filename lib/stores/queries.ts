@@ -41,6 +41,8 @@ export type CreatorStore = {
   profileSaved: boolean;
   /** A platform admin turned this store's broadcasts and welcome emails off (D-105). */
   broadcastsBlocked: boolean;
+  /** When the creator last opened the dashboard (D-162), or null before the first stamp. */
+  lastActiveAt: Date | null;
 };
 
 /** The store owned by this user, or null. */
@@ -71,6 +73,7 @@ export async function findStoreByOwner(ownerId: string): Promise<CreatorStore | 
     access: storeAccess(doc),
     profileSaved: Boolean(doc.profileSavedAt),
     broadcastsBlocked: doc.broadcastsBlocked === true,
+    lastActiveAt: doc.lastActiveAt ?? null,
   };
 }
 

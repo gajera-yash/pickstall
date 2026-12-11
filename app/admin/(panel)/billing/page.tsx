@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminBarChart } from "@/components/admin/admin-chart";
-import { AdminPageTitle, Stat, moneyList } from "@/components/admin/admin-ui";
+import { AdminPageTitle, FilterLinks, PlanBadge, Stat, moneyList } from "@/components/admin/admin-ui";
 import { ImportInvoicesButton } from "@/components/admin/import-invoices-button";
 import { formatDay } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
@@ -11,13 +11,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { adminBilling } from "@/lib/admin/billing";
+import { adminBilling, adminSubscriptions } from "@/lib/admin/billing";
+import { SUB_FILTERS, SUB_FILTER_LABELS, rateText, subFilterOf } from "@/lib/admin/subscription-rules";
+import { withQuery } from "@/lib/orders/params";
 import { requireAdmin } from "@/lib/admin/guard";
 import { formatMoney } from "@/lib/products/money";
 
 // Platform billing (D-116): what creators pay Pickstall for plans, on our own Stripe account. MRR
 // comes from active subscriptions at their Stripe price; revenue from saved paid plan invoices.
-export default function AdminBillingPage() {
+export default function AdminBillingPage({ searchParams }: PageProps<"/admin/billing">) {
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -26,6 +28,9 @@ export default function AdminBillingPage() {
       </div>
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
         <BillingContent />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+        <SubscriptionsContent searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -119,5 +124,84 @@ async function BillingContent() {
         )}
       </Card>
     </div>
+  );
+}
+
+/** "12 days" or "today", for a plan's end or next bill. */
+function daysText(days: number | null): string {
+  if (days === null) return "no end date";
+  if (days <= 0) return "ended";
+  return days === 1 ? "1 day" : `${days} days`;
+}
+
+// Subscriptions (D-162): every store's plan state, the headline rates, and the stores in one state.
+async function SubscriptionsContent({ searchParams }: Pick<PageProps<"/admin/billing">, "searchParams">) {
+  const [, raw] = await Promise.all([requireAdmin("billing"), searchParams]);
+  const filter = subFilterOf(raw.sub);
+  const data = await adminSubscriptions(filter);
+  const href = (value: string | undefined) => withQuery("/admin/billing", { sub: value && value !== "all" ? value : undefined });
+
+  return (
+    <section aria-labelledby="admin-subscriptions" id="subscriptions" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="admin-subscriptions" className="font-display text-h3">
+          Subscriptions
+        </h2>
+        <p className="text-sm text-mute">Every store&apos;s plan right now. Pick a group to see who is in it.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Trial to paid" value={rateText(data.trialToPaid)} hint={`Of ${data.endedTrials.toLocaleString("en")} ended trials (founding not counted)`} />
+        <Stat label="Churn, 30 days" value={rateText(data.churn30)} hint="Cancelled out of paying plans" />
+        <Stat label="MRR Starter" value={moneyList(data.mrrByPlan.starter)} hint={`${data.counts.paid.toLocaleString("en")} paying in total`} />
+        <Stat label="MRR Pro" value={moneyList(data.mrrByPlan.pro)} hint={`${data.counts.trial_ending.toLocaleString("en")} trials end within 7 days`} />
+      </div>
+      <FilterLinks
+        label="Show"
+        current={filter === "all" ? undefined : filter}
+        href={href}
+        options={SUB_FILTERS.map((value) => ({ value: value === "all" ? undefined : value, label: `${SUB_FILTER_LABELS[value]} (${data.counts[value].toLocaleString("en")})` }))}
+      />
+      {data.rows.length === 0 ? (
+        <EmptyState icon={CreditCard} title="Nobody in this group">
+          Pick another group above.
+        </EmptyState>
+      ) : (
+        <Card className="gap-0 p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Store</TableHead>
+                <TableHead>Plan</TableHead>
+                <TableHead>Per month</TableHead>
+                <TableHead>Ends or renews in</TableHead>
+                <TableHead>Paid in total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell>
+                    <Link href={`/admin/creators/${row.id}`} className="font-semibold hover:underline">
+                      {row.name}
+                    </Link>
+                    <div className="text-xs text-mute">@{row.slug} · joined {formatDay(row.createdAt)}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <PlanBadge access={row.access} />
+                      {row.access.cancelsAtPeriodEnd && <Badge variant="soon">Cancelling</Badge>}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm tabular-nums">{row.monthly ? formatMoney(row.monthly.cents, row.monthly.currency) : "-"}</TableCell>
+                  <TableCell className="text-sm whitespace-nowrap">{daysText(row.access.daysLeft)}</TableCell>
+                  <TableCell className="text-sm tabular-nums">{row.paidAll.length ? moneyList(row.paidAll) : "-"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {data.rowsTotal > data.rows.length && <p className="border-t border-line px-4 py-2 text-xs text-mute">Showing the first {data.rows.length} of {data.rowsTotal.toLocaleString("en")}.</p>}
+        </Card>
+      )}
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
@@ -18,6 +19,8 @@ import { DASHBOARD_PATH } from "@/lib/auth/post-login";
 import { getProfile } from "@/lib/auth/profiles";
 import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { APP_NAME, storeLink } from "@/lib/config";
+import { logger } from "@/lib/logger";
+import { markStoreActive } from "@/lib/stores/activity";
 
 export const metadata: Metadata = { title: { default: `Dashboard | ${APP_NAME}`, template: `%s | ${APP_NAME}` }, robots: { index: false } };
 
@@ -79,6 +82,8 @@ async function EarlyAccessWithData() {
 // Tours and "New" dots (D-128): what this creator has seen, and whether setup is done (no tours before).
 async function TourData() {
   const { user, store } = await requireCreator(DASHBOARD_PATH);
+  // "Last active" for the admin (D-162): written after the response, at most once an hour.
+  after(() => markStoreActive(store.id, store.lastActiveAt).catch((error: unknown) => logger.warn("stores.mark_active_failed", { name: error instanceof Error ? error.name : undefined })));
   const [{ unlocked }, seen] = await Promise.all([loadSetupGate(store), seenTours(user.id).catch(() => null)]);
   // If the list can't be read, nothing is shown rather than every tour again.
   if (!seen) return null;

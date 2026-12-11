@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { StoreAccess } from "@/lib/plans/access";
+import { setupStepOf, type SetupStep } from "@/lib/admin/setup-funnel-rules";
 
 // Pure rules for the admin's money and filters (D-153). No database here, so they are easy to test.
 
@@ -72,7 +73,8 @@ export function accessMatches(access: StoreAccess, state: CreatorState): boolean
 const pick = <T extends string>(list: readonly T[], value: unknown): T | undefined => (typeof value === "string" && (list as readonly string[]).includes(value) ? (value as T) : undefined);
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-export type CreatorFilters = { q?: string; state?: CreatorState; live?: "live" | "draft"; sort: CreatorSort; page: number };
+/** `step`: stores whose next setup step is this one, or "complete" (D-162). */
+export type CreatorFilters = { q?: string; state?: CreatorState; live?: "live" | "draft"; step?: SetupStep | "complete"; sort: CreatorSort; page: number };
 
 export function parseCreatorFilters(raw: Record<string, string | string[] | undefined>): CreatorFilters {
   const q = first(raw.q)?.trim().slice(0, 100);
@@ -81,6 +83,7 @@ export function parseCreatorFilters(raw: Record<string, string | string[] | unde
     q: q || undefined,
     state: pick(CREATOR_STATES, first(raw.state)),
     live: pick(["live", "draft"] as const, first(raw.live)),
+    step: setupStepOf(first(raw.step)) ?? undefined,
     sort: pick(CREATOR_SORTS, first(raw.sort)) ?? "newest",
     page: Number.isFinite(page) && page >= 1 && page <= 1000 ? page : 1,
   };

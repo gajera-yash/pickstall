@@ -16,6 +16,8 @@ import { adminStoreDetail } from "@/lib/admin/queries";
 import { planPaymentsOfStore } from "@/lib/plans/payments";
 import { isUuid } from "@/lib/media/media";
 import { formatMoney } from "@/lib/products/money";
+import { creatorActivity } from "@/lib/admin/creator-activity";
+import { CreatorActivityPanel } from "@/components/admin/creator-activity";
 
 // Admin: one creator's store (D-104), with the admin actions (D-105).
 export default function AdminCreatorPage({ params }: PageProps<"/admin/creators/[id]">) {
@@ -35,7 +37,7 @@ export default function AdminCreatorPage({ params }: PageProps<"/admin/creators/
 async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">, "params">) {
   const [admin, { id }] = await Promise.all([requireAdmin("creators"), params]);
   if (!isUuid(id)) notFound();
-  const [store, planPayments] = await Promise.all([adminStoreDetail(id), planPaymentsOfStore(id).catch(() => [])]);
+  const [store, planPayments, activity] = await Promise.all([adminStoreDetail(id), planPaymentsOfStore(id).catch(() => []), creatorActivity(id).catch(() => null)]);
   if (!store) notFound();
   return (
     <div className="flex flex-col gap-6">
@@ -92,6 +94,7 @@ async function CreatorContent({ params }: Pick<PageProps<"/admin/creators/[id]">
         <Stat label="Payments" value={store.stripeConnected ? "Connected" : "Not connected"} hint={`${store.broadcasts} broadcasts`} />
       </section>
 
+      {activity && <CreatorActivityPanel activity={activity} />}
       <section aria-labelledby="admin-products" className="flex flex-col gap-3">
         <h2 id="admin-products" className="font-display text-h3">
           Products ({store.products.length})

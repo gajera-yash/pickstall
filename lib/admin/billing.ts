@@ -2,7 +2,9 @@ import "server-only";
 
 import { PLANNED_PRICE_CENTS, type PaidPlan } from "@/lib/config";
 import { approxUsd, usdConverter, type ApproxUsd } from "@/lib/admin/sales";
+import { SUB_FILTERS, churnRate, matchesSubFilter, trialToPaid, type SubFilter } from "@/lib/admin/subscription-rules";
 import { collections, type StoreBilling } from "@/lib/db/collections";
+import { storeAccess, type StoreAccess } from "@/lib/plans/access";
 
 // Platform revenue for the admin (D-116): plan subscriptions and paid plan invoices on our own Stripe
 // account. Read across all stores on purpose; only called after requireAdmin().
@@ -125,4 +127,88 @@ export async function planPaymentsForExport(): Promise<{ id: string; paidAt: Dat
     const store = row.storeId ? names.get(row.storeId) : undefined;
     return { id: row._id, paidAt: row.paidAt, storeName: store?.name ?? "", slug: store?.slug ?? "", plan: row.plan ?? "", amountCents: row.amountCents, currency: row.currency };
   });
+}
+
+export type SubscriptionRow = {
+  id: string;
+  name: string;
+  slug: string;
+  access: StoreAccess;
+  /** The plan's price per month, while paying. */
+  monthly: CurrencyAmount | null;
+  /** Everything the store has paid Pickstall, per currency. */
+  paidAll: CurrencyAmount[];
+  createdAt: Date;
+};
+
+export type AdminSubscriptions = {
+  counts: Record<SubFilter, number>;
+  mrrByPlan: { starter: CurrencyAmount[]; pro: CurrencyAmount[] };
+  trialToPaid: number | null;
+  endedTrials: number;
+  churn30: number | null;
+  rows: SubscriptionRow[];
+  rowsTotal: number;
+};
+
+const SUB_LIST_MAX = 200;
+const SUB_STORES_MAX = 5000;
+
+/**
+ * Every store's plan state (D-162) with counts per filter, MRR by plan, trial-to-paid and 30-day churn,
+ * and the stores in `filter`: paying ones by price, free ones by days left.
+ */
+export async function adminSubscriptions(filter: SubFilter, now: Date = new Date()): Promise<AdminSubscriptions> {
+  const { stores, planPayments } = await collections();
+  const [docs, paidRows] = await Promise.all([
+    stores
+      .find({ deletedAt: { $exists: false } }, { projection: { name: 1, slug: 1, planTier: 1, trialEndsAt: 1, foundingEndsAt: 1, billing: 1, suspendedAt: 1, createdAt: 1 } })
+      .sort({ createdAt: -1 })
+      .limit(SUB_STORES_MAX)
+      .toArray(),
+    planPayments.aggregate<{ _id: { storeId: string; currency: string }; cents: number }>([{ $match: { storeId: { $type: "string" }, amountCents: { $gt: 0 } } }, { $group: { _id: { storeId: "$storeId", currency: "$currency" }, cents: { $sum: "$amountCents" } } }]).toArray(),
+  ]);
+  const paid = new Map<string, CurrencyAmount[]>();
+  for (const row of paidRows) {
+    const list = paid.get(row._id.storeId) ?? [];
+    list.push({ currency: row._id.currency, cents: row.cents });
+    paid.set(row._id.storeId, list);
+  }
+
+  const counts = Object.fromEntries(SUB_FILTERS.map((key) => [key, 0])) as Record<SubFilter, number>;
+  const mrrByPlan: AdminSubscriptions["mrrByPlan"] = { starter: [], pro: [] };
+  let endedTrials = 0;
+  let paidAfterTrial = 0;
+  let payingNow = 0;
+  let cancelled30 = 0;
+  const all: SubscriptionRow[] = [];
+  for (const doc of docs) {
+    const access = storeAccess(doc, now);
+    for (const key of SUB_FILTERS) if (matchesSubFilter(access, key)) counts[key] += 1;
+    const billing = doc.billing;
+    const paying = access.state === "active" || access.state === "past_due";
+    const monthly = paying && billing ? { currency: billing.currency ?? "usd", cents: monthlyCents(billing) } : null;
+    if (paying && monthly && (access.plan === "starter" || access.plan === "pro")) addTo(mrrByPlan[access.plan], monthly.currency, monthly.cents);
+    if (paying) payingNow += 1;
+    if (billing?.status === "canceled" && now.getTime() - billing.updatedAt.getTime() <= 30 * DAY_MS) cancelled30 += 1;
+    // Trial to paid: stores past their trial end that were not founding.
+    if (doc.planTier !== "founding" && doc.trialEndsAt && doc.trialEndsAt <= now) {
+      endedTrials += 1;
+      if (paid.has(doc._id)) paidAfterTrial += 1;
+    }
+    all.push({ id: doc._id, name: doc.name, slug: doc.slug, access, monthly, paidAll: paid.get(doc._id) ?? [], createdAt: doc.createdAt });
+  }
+
+  const matching = all
+    .filter((row) => matchesSubFilter(row.access, filter))
+    .sort((a, b) => (b.monthly?.cents ?? -1) - (a.monthly?.cents ?? -1) || (a.access.daysLeft ?? 9999) - (b.access.daysLeft ?? 9999));
+  return {
+    counts,
+    mrrByPlan,
+    trialToPaid: trialToPaid(endedTrials, paidAfterTrial),
+    endedTrials,
+    churn30: churnRate(cancelled30, payingNow),
+    rows: matching.slice(0, SUB_LIST_MAX),
+    rowsTotal: matching.length,
+  };
 }

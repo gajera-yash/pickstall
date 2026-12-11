@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AdminSearch } from "@/components/admin/admin-search";
 import { AdminPageTitle, FilterLinks, PlanBadge, moneyList } from "@/components/admin/admin-ui";
+import { CreatorsTabs } from "@/components/admin/creators-tabs";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { adminCreatorList } from "@/lib/admin/queries";
 import { CREATOR_STATES, CREATOR_STATE_LABELS, parseCreatorFilters, type CreatorFilters } from "@/lib/admin/sales-rules";
 import { withQuery } from "@/lib/orders/params";
+import { SETUP_STEPS, SETUP_STEP_LABELS, agoText } from "@/lib/admin/setup-funnel-rules";
 
 const PATH = "/admin/creators";
 
@@ -27,6 +29,7 @@ export default function AdminCreatorsPage({ searchParams }: PageProps<"/admin/cr
           Download CSV
         </Link>
       </div>
+      <CreatorsTabs current={PATH} />
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
         <CreatorsContent searchParams={searchParams} />
       </Suspense>
@@ -37,20 +40,22 @@ export default function AdminCreatorsPage({ searchParams }: PageProps<"/admin/cr
 /** The list URL with these filters (page 1 unless given). */
 function creatorsHref(filters: CreatorFilters, change: Partial<CreatorFilters>): string {
   const next = { ...filters, page: 1, ...change };
-  return withQuery(PATH, { q: next.q, state: next.state, live: next.live, sort: next.sort === "newest" ? undefined : next.sort, page: next.page > 1 ? String(next.page) : undefined });
+  return withQuery(PATH, { q: next.q, state: next.state, live: next.live, step: next.step, sort: next.sort === "newest" ? undefined : next.sort, page: next.page > 1 ? String(next.page) : undefined });
 }
 
 async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators">, "searchParams">) {
   const [, raw] = await Promise.all([requireAdmin("creators"), searchParams]);
   const filters = parseCreatorFilters(raw);
   const { rows, total, hasMore } = await adminCreatorList(filters);
-  const filtered = Boolean(filters.q || filters.state || filters.live);
+  const filtered = Boolean(filters.q || filters.state || filters.live || filters.step);
+  const now = new Date();
   return (
     <div className="flex flex-col gap-4">
       <form action={PATH} className="flex flex-col gap-2">
         {/* The search keeps the other filters. */}
         {filters.state && <input type="hidden" name="state" value={filters.state} />}
         {filters.live && <input type="hidden" name="live" value={filters.live} />}
+        {filters.step && <input type="hidden" name="step" value={filters.step} />}
         {filters.sort !== "newest" && <input type="hidden" name="sort" value={filters.sort} />}
         <AdminSearch asFields q={filters.q} placeholder="Store name, username or owner email..." label="Search creators" />
       </form>
@@ -65,6 +70,12 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
             { value: "live", label: "Live" },
             { value: "draft", label: "Draft" },
           ]}
+        />
+        <FilterLinks
+          label="Stuck at"
+          current={filters.step}
+          href={(step) => creatorsHref(filters, { step: step as CreatorFilters["step"] })}
+          options={[{ value: undefined, label: "All" }, ...SETUP_STEPS.map((step) => ({ value: step, label: SETUP_STEP_LABELS[step] })), { value: "complete", label: "All done" }]}
         />
         <FilterLinks
           label="Sort"
@@ -103,8 +114,9 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
                 <TableHead className="text-right">Net sales</TableHead>
                 <TableHead className="text-right">Sales</TableHead>
                 <TableHead className="text-right">Products</TableHead>
-                <TableHead>Payments</TableHead>
+                <TableHead>Setup</TableHead>
                 <TableHead>Joined</TableHead>
+                <TableHead>Last active</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -127,8 +139,12 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
                   </TableCell>
                   <TableCell numeric>{row.orders.toLocaleString("en")}</TableCell>
                   <TableCell numeric>{row.products.toLocaleString("en")}</TableCell>
-                  <TableCell>{row.stripeConnected ? <Badge variant="live">Connected</Badge> : <Badge variant="draft">No</Badge>}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="text-sm font-semibold tabular-nums">{row.stage.doneCount} of 6</span>
+                    <span className="block text-xs text-mute">{row.stage.stuckAt ? `Next: ${SETUP_STEP_LABELS[row.stage.stuckAt]}` : "All done"}</span>
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-mute">{formatDay(row.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-mute">{agoText(row.lastActive, now)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

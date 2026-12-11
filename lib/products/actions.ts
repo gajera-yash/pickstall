@@ -61,6 +61,7 @@ async function createAndEdit(formData: FormData | undefined, type: "digital" | "
     return "error" as const;
   });
   if (typeof result === "string") redirect(`${errorPath}${result}`);
+  await recordAudit({ actorId: user.id, action: "product.created", storeId: store.id, meta: { productId: result.id, type } });
   revalidatePath("/dashboard", "layout");
   const query = from === "setup" ? "?from=setup" : "";
   redirect(`/dashboard/products/${result.id}${query}`);
@@ -118,6 +119,7 @@ export async function saveProduct(productId: string, _prev: SaveProductState, fo
         return err(`Saved, but not published yet: ${check.problems.join(" ")}`);
       }
       if (!(await setProductStatus(store.id, productId, "published"))) return err(NOT_FOUND);
+      if (saved.status !== "published") await recordAudit({ actorId: user.id, action: "product.published", storeId: store.id, meta: { productId, type: saved.type } });
       // GEO (D-135): search and AI engines recrawl the product page.
       requestRecrawl([storePath(store.slug, saved.slug)]);
     }
@@ -157,6 +159,7 @@ export async function changeProductStatus(productId: string, status: string): Pr
       if (!check.ok) return err(check.problems.join(" "));
     }
     if (!(await setProductStatus(store.id, id.data, next.data))) return err(NOT_FOUND);
+    if (next.data === "published" && product.status !== "published") await recordAudit({ actorId: user.id, action: "product.published", storeId: store.id, meta: { productId: id.data, type: product.type } });
     // GEO (D-135): a page that went live or was taken down is recrawled soon.
     if (next.data === "published" || product.status === "published") requestRecrawl([storePath(store.slug, product.slug)]);
   } catch (error) {

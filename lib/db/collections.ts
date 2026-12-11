@@ -202,6 +202,11 @@ export type StoreDoc = {
   deletedAt?: Date;
   isPublished: boolean;
   /**
+   * When the creator last opened their dashboard (D-162), stamped at most once an hour. Missing until
+   * they open it after this field was added; the admin then shows their last sign-in instead.
+   */
+  lastActiveAt?: Date;
+  /**
    * When the store page was first published (D-119), set once and never cleared, for the creator
    * funnel. Missing on stores published before D-119 (the funnel then falls back to `isPublished`).
    */

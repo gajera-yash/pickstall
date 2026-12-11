@@ -1,5 +1,6 @@
 "use server";
 
+import { recordAudit } from "@/lib/audit/log";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -46,6 +47,7 @@ export async function createCourseAndEdit(): Promise<void> {
     return "error" as const;
   });
   if (typeof result === "string") redirect(`/dashboard/products?error=${result}`);
+  await recordAudit({ actorId: user.id, action: "product.created", storeId: store.id, meta: { productId: result.id, type: "course" } });
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/products/${result.id}`);
 }

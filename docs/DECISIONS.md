@@ -4,6 +4,15 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-162: Advanced admin: setup funnel, creator activity, subscriptions
+- **Date:** 2026-12-11
+- **Decision (founder approved, 2026-12-11):**
+  - **Setup funnel** (`/admin/creators/funnel`, "creators" section): for stores that signed up in the last 7/30/90 days or ever, how many did each step (Store details, First product, Payments connected, Store published, First sale, Paid plan) and how many are stuck at each (the first step not done). A step opens the list of stuck creators, longest waiting first (waiting = days since the last dated step, or since signup). Step dates come from existing data: `profileSavedAt`, first product, `paypal.connectedAt` or the `paypal.connected`/`stripe.connected` audit, `publishedAt`, first counted sale (same filter as the Overview funnel), first paid plan payment.
+  - **Creator page:** setup progress with dates, "Dashboard last opened" and "Last sign-in", and an activity timeline of the creator's own audit events (admin actions excluded) plus sales.
+  - **Billing > Subscriptions:** every store's plan state (trial, trial ending in 7 days, founding, paying, cancelling, payment failing, trial ended and not paying) with counts, MRR by plan, trial-to-paid (stores past their trial end, founding excluded, that ever paid) and 30-day churn (cancelled out of paying + cancelled).
+  - **Creators list:** Setup ("n of 6", next step) and Last active columns, and a "Stuck at" filter.
+  - **Schema (approved):** optional `stores.lastActiveAt`, stamped at most once an hour when the creator opens the dashboard (after the response, never blocks it). New audit actions `product.created`, `product.published`, `store.profile_saved`. No migration: older stores show only what was already recorded.
+
 ## D-161: Simpler Store design (three steps) and final legal pages
 - **Date:** 2026-12-11
 - **Decision (founder approved, 2026-12-11):**

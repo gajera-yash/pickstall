@@ -23,7 +23,10 @@ export const AUDIT_ACTIONS = [
   "plan.checkout_started",
   "plan.subscribed",
   "plan.changed",
+  "product.created",
+  "product.published",
   "product.deleted",
+  "store.profile_saved",
   "account.data_exported",
   "account.deleted",
   // Platform admin actions (D-105): actorId is the admin, storeId the store acted on.

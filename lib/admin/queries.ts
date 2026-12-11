@@ -7,6 +7,8 @@ import { accessMatches, dayRange, effectivePriceCents, moneyOf, type CreatorFilt
 import { freeOrdersMatch, salesByCurrency, salesByStore, salesMatch, soldByProduct, usdConverter } from "@/lib/admin/sales";
 import { collections, type AuditLogDoc, type OrderDoc, type ProductDoc, type StoreDoc } from "@/lib/db/collections";
 import { getDb } from "@/lib/db/mongo";
+import { laterOf, lastSignIns, storeProgress } from "@/lib/admin/setup-funnel";
+import { storeStage, type StoreProgress, type StoreStage } from "@/lib/admin/setup-funnel-rules";
 import { escapeRegex } from "@/lib/orders/csv";
 import { isTestOrder } from "@/lib/payments/mode";
 import { storeAccess, type StoreAccess } from "@/lib/plans/access";
@@ -23,7 +25,7 @@ function userIdFilter(id: string) {
   return ObjectId.isValid(id) && id.length === 24 ? { _id: new ObjectId(id) } : { _id: id as unknown as ObjectId };
 }
 
-async function ownerEmails(ownerIds: string[]): Promise<Map<string, string>> {
+export async function ownerEmails(ownerIds: string[]): Promise<Map<string, string>> {
   if (ownerIds.length === 0) return new Map();
   const db = await getDb();
   const ids = ownerIds.map((id) => userIdFilter(id)._id);
@@ -114,9 +116,9 @@ export type AdminStoreRow = {
   createdAt: Date;
 };
 
-export type AdminStoreListRow = AdminStoreRow & { sales: MoneyByCurrency; refunds: MoneyByCurrency; orders: number; products: number };
+export type AdminStoreListRow = AdminStoreRow & { sales: MoneyByCurrency; refunds: MoneyByCurrency; orders: number; products: number; stage: StoreStage; lastActive: Date | null };
 
-const STORE_LIST_PROJECTION = { name: 1, slug: 1, ownerId: 1, isPublished: 1, planTier: 1, suspendedAt: 1, trialEndsAt: 1, foundingEndsAt: 1, billing: 1, stripeChargesEnabled: 1, "paypal.mode": 1, createdAt: 1 } as const;
+const STORE_LIST_PROJECTION = { name: 1, slug: 1, ownerId: 1, isPublished: 1, planTier: 1, suspendedAt: 1, trialEndsAt: 1, foundingEndsAt: 1, billing: 1, stripeChargesEnabled: 1, "paypal.mode": 1, "paypal.connectedAt": 1, createdAt: 1, profileSavedAt: 1, publishedAt: 1, lastActiveAt: 1 } as const;
 /** Most stores the creators list filters and sorts in memory (plan state is computed, not stored). */
 const STORE_LIST_MAX = 5000;
 
@@ -144,7 +146,16 @@ export async function adminCreatorList(filters: CreatorFilters, now: Date = new 
     ...(await storeSearchFilter(filters.q)),
   };
   const docs = await stores.find(filter, { projection: STORE_LIST_PROJECTION }).sort({ createdAt: -1 }).limit(STORE_LIST_MAX).toArray();
-  const matching = docs.map((doc) => ({ doc, access: accessOf(doc, now) })).filter((row) => !filters.state || accessMatches(row.access, filters.state));
+  let matching = docs.map((doc) => ({ doc, access: accessOf(doc, now) })).filter((row) => !filters.state || accessMatches(row.access, filters.state));
+  // The setup step filter (D-162) needs every matching store's progress; otherwise only the page's.
+  let progress = new Map<string, StoreProgress>();
+  if (filters.step) {
+    progress = await storeProgress(matching.map((row) => row.doc));
+    matching = matching.filter((row) => {
+      const stuckAt = storeStage(progress.get(row.doc._id) as StoreProgress, now).stuckAt;
+      return filters.step === "complete" ? stuckAt === null : stuckAt === filters.step;
+    });
+  }
 
   // Sorting by sales needs every matching store's sales; newest first needs only the page's.
   const byStore = await salesByStore(filters.sort === "sales" ? null : matching.slice((filters.page - 1) * PAGE, filters.page * PAGE).map((row) => row.doc._id));
@@ -157,9 +168,11 @@ export async function adminCreatorList(filters: CreatorFilters, now: Date = new 
   }
   const page = ordered.slice((filters.page - 1) * PAGE, filters.page * PAGE);
   const ids = page.map((row) => row.doc._id);
-  const [emails, productCounts] = await Promise.all([
+  const pageProgress = filters.step ? progress : await storeProgress(page.map((row) => row.doc));
+  const [emails, productCounts, signIns] = await Promise.all([
     ownerEmails(page.map((row) => row.doc.ownerId)),
     products.aggregate<{ _id: string; count: number }>([{ $match: { storeId: { $in: ids }, deletedAt: { $in: [null] } } }, { $group: { _id: "$storeId", count: { $sum: 1 } } }]).toArray(),
+    lastSignIns(page.map((row) => row.doc.ownerId)),
   ]);
   const productMap = new Map(productCounts.map((row) => [row._id, row.count]));
   return {
@@ -178,6 +191,8 @@ export async function adminCreatorList(filters: CreatorFilters, now: Date = new 
         refunds: moneyOf(sales, "refundedCents"),
         orders: byStore.get(doc._id)?.orders ?? 0,
         products: productMap.get(doc._id) ?? 0,
+        stage: storeStage(pageProgress.get(doc._id) as StoreProgress, now),
+        lastActive: laterOf(doc.lastActiveAt, signIns.get(doc.ownerId)),
       };
     }),
     total: matching.length,
