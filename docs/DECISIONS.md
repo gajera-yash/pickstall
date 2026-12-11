@@ -4,6 +4,18 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-161: Simpler Store design (three steps) and final legal pages
+- **Date:** 2026-12-11
+- **Decision (founder approved, 2026-12-11):**
+  - **Store design in three numbered steps:** "1. Pick a look" (ready-made looks, then theme and button color, on one tab), "2. Style" (optional), "3. Content" (sections). Each step starts with one plain sentence saying what it does and whether it is needed. Every store opens on step 1.
+  - **Style shows the basics first:** page color, font for titles, button shape and page layout (with a line describing the chosen layout). Everything else sits behind "More options", which starts open only when one of those choices is already in use, so a saved choice is never hidden. The Website fields stay visible on the Website layout.
+  - **Plain words:** "Accent color" became "Button color"; section look labels became "Section background", "Frame", "Text position" and "Space around"; each Add section menu item has a one-line purpose; a section's look options are folded under "Change how this section looks (optional)". Grids follow the editor panel's width (container queries), not the window's.
+  - **Legal pages are final:** the "Draft: … test version" notice is removed, the Grievance Officer is Yash Gajera, and the Terms no longer mention a test period. The Terms date and version stay 30 November 2026 (founder's choice: wording only, no re-acceptance). A unit test fails if a `[PLACEHOLDER]` comes back in `LEGAL`.
+- **Why:** new creators (and the founder) could not tell what each design option did or who it was for; the legal pages still looked unfinished before launch.
+- **Consequences:** no data or saving changes; saved designs look the same. The setup wizard's theme field also says "Button color".
+
+---
+
 ## D-160: Early access until the 1 January 2027 launch
 - **Date:** 2026-12-09
 - **Decision (founder approved all four parts, 2026-12-09, including the billing change):**

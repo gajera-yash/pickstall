@@ -46,7 +46,7 @@ export const SECTION_SPACINGS = ["compact", "normal", "roomy"] as const;
  */
 export const SECTION_BANDS = ["plain", "soft", "accent", "inverted"] as const;
 export type SectionBand = (typeof SECTION_BANDS)[number];
-export const SECTION_BAND_LABELS: Record<SectionBand, string> = { plain: "Page color", soft: "Soft tint", accent: "Accent color", inverted: "Swapped colors" };
+export const SECTION_BAND_LABELS: Record<SectionBand, string> = { plain: "Page color", soft: "Light tint", accent: "Button color", inverted: "Reversed colors" };
 export type SectionStyle = { box: (typeof SECTION_BOXES)[number]; align: (typeof SECTION_ALIGNS)[number]; spacing: (typeof SECTION_SPACINGS)[number]; band?: SectionBand };
 export const DEFAULT_SECTION_STYLE: SectionStyle = { box: "card", align: "left", spacing: "normal" };
 

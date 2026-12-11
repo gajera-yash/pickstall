@@ -1,7 +1,6 @@
 // Who runs Pickstall, for the legal pages and the grievance contact (D-074). One place to fill in.
-// Values in [BRACKETS] are not known yet: the founder must replace them before launch, and the legal
-// pages show a "draft" notice while any remain. Keep the founder's real details out of git history if
-// they are private: an address can also be a business or PO box address.
+// All details are final (December 2026). A value in [BRACKETS] would mark an unknown detail; a unit
+// test keeps them out, so the legal pages never go live half filled in.
 
 import { APP_NAME, SUPPORT_EMAIL } from "@/lib/config";
 
@@ -16,7 +15,7 @@ export const LEGAL = {
   postalAddress: "Yoginagar Society, Yogichowk, Near Tirupati Society, Puna Simada Road, Surat - 395010",
   contactEmail: SUPPORT_EMAIL,
   /** Grievance Officer (IT Rules 2021, Rule 3(2)) and contact for data requests (DPDP Act 2023). */
-  grievanceOfficer: { name: "[GRIEVANCE OFFICER NAME]", email: SUPPORT_EMAIL },
+  grievanceOfficer: { name: "Yash Gajera", email: SUPPORT_EMAIL },
   /** Date the current texts took effect. The texts below changed later and have their own. */
   effectiveDate: "November 15, 2026",
   /** The Privacy Policy and the Cookie Policy (D-144): the day that change went live. */

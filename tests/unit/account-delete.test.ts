@@ -53,4 +53,8 @@ describe("legalPlaceholders (D-074)", () => {
     expect(legalPlaceholders({ operatorName: "[YOUR NAME]", city: "Surat", officer: { name: "[OFFICER NAME]", email: "a@b.co" } })).toEqual(["operatorName", "officer.name"]);
     expect(legalPlaceholders({ operatorName: "Asha Shah", city: "Surat" })).toEqual([]);
   });
+
+  it("the live legal details are final: no [PLACEHOLDER] left", () => {
+    expect(legalPlaceholders()).toEqual([]);
+  });
 });

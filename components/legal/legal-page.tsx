@@ -2,8 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { LEGAL, LEGAL_PAGES, legalPlaceholders } from "@/lib/legal";
+import { LEGAL, LEGAL_PAGES } from "@/lib/legal";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
@@ -22,7 +21,6 @@ export function LegalPage({
   sections: LegalSection[];
   effectiveDate?: string;
 }) {
-  const draft = legalPlaceholders().length > 0;
   return (
     <div className="min-h-dvh bg-bg">
       <header className="border-b border-line">
@@ -35,12 +33,6 @@ export function LegalPage({
           <h1 className="text-display">{title}</h1>
           <p className="text-sm text-mute">Effective {effectiveDate}</p>
         </div>
-
-        {draft && (
-          <Alert variant="warning">
-            <AlertDescription>Draft: some operator details are still being filled in. The terms below already apply to the test version.</AlertDescription>
-          </Alert>
-        )}
 
         <div className="flex flex-col gap-3 text-base leading-relaxed">{intro}</div>
 

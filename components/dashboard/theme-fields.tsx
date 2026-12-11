@@ -77,12 +77,12 @@ export function ThemeFields({ themePreset, accent, custom = null, onThemePreset,
       </fieldset>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="accent">Accent color</Label>
+        <Label htmlFor="accent">Button color</Label>
         <p className="-mt-1 text-sm text-mute">Used for your buttons. We check that the button text stays easy to read.</p>
         <div className="flex items-center gap-3">
           <Input
             type="color"
-            aria-label="Pick accent color"
+            aria-label="Pick button color"
             value={(accentValid ? accent : THEME_PRESETS[themePreset].accent).toLowerCase()}
             onChange={(event) => onAccent(event.target.value.toUpperCase())}
             className="w-14 shrink-0 cursor-pointer p-1"

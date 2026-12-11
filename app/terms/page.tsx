@@ -6,7 +6,7 @@ import { LEGAL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: `Terms of Service | ${APP_NAME}`, description: `The rules for using ${APP_NAME}, for creators and buyers.` };
 
-// Terms of Service (D-074). Plain-language draft for review by a lawyer before real money (PRD 8.2).
+// Terms of Service (D-074). Plain-language terms, final since December 2026.
 const sections: LegalSection[] = [
   {
     id: "service",
@@ -155,7 +155,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           The service is provided &quot;as is&quot;. We work to keep it secure and available but cannot promise it will always be uninterrupted or free of
-          errors. During the test period features may change.
+          errors. We may improve, change or retire features over time.
         </p>
         <p>
           To the extent the law allows, we are not liable for lost profits, lost sales, lost data or indirect damages, and our total liability for any

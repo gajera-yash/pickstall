@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CircleHelp, ImageIcon, LayoutList, Link2, ListChecks, ListOrdered, Megaphone, MessageSquareQuote, Plus, ShoppingBag, Star, Trash2, Type, UserRound, Video, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, CircleHelp, ImageIcon, LayoutList, Link2, ListChecks, ListOrdered, Megaphone, MessageSquareQuote, Plus, ShoppingBag, Star, Trash2, Type, UserRound, Video, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useDesignDraft, useSaver } from "@/components/dashboard/design-draft";
@@ -157,7 +157,7 @@ export function PageSectionsEditor({ initial, saved, products = [] }: { initial:
             <LayoutList aria-hidden="true" className="size-4 text-blue" />
             Page sections
           </h2>
-          <p className="text-sm text-mute">Add text, images, videos, links or testimonials around your products. Use the arrows to change the order.</p>
+          <p className="text-sm text-mute">Each box below is one part of your page, top to bottom. Use the arrows to move a part up or down.</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -166,13 +166,16 @@ export function PageSectionsEditor({ initial, saved, products = [] }: { initial:
               Add section
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="max-h-[min(28rem,70dvh)] w-56 overflow-y-auto">
+          <DropdownMenuContent align="end" className="max-h-[min(28rem,70dvh)] w-72 overflow-y-auto">
             {ADDABLE_BLOCKS.map((type) => {
               const Icon = ICONS[type];
               return (
-                <DropdownMenuItem key={type} onSelect={() => add(type)}>
-                  <Icon aria-hidden="true" />
-                  {BLOCK_LABELS[type]}
+                <DropdownMenuItem key={type} onSelect={() => add(type)} className="items-start">
+                  <Icon aria-hidden="true" className="mt-0.5" />
+                  <span className="flex flex-col">
+                    <span>{BLOCK_LABELS[type]}</span>
+                    <span className="text-xs text-mute">{BLOCK_HINTS[type]}</span>
+                  </span>
                 </DropdownMenuItem>
               );
             })}
@@ -238,27 +241,49 @@ const TITLE_PLACEHOLDERS: Partial<Record<PageBlockType, string>> = {
   faq: "Questions",
 };
 
-/** How a section looks (D-123): its box, alignment, the space around it, and on Website its band color (D-147). */
+/** How a section looks (D-123): its box, alignment, the space around it, and on Website its background band (D-147). Folded away by default (D-161). */
 function SectionLook({ id, value, website, onChange }: { id: string; value: SectionStyle; website: boolean; onChange: (style: SectionStyle) => void }) {
   return (
-    <div className={`grid gap-3 border-t border-line pt-3 sm:grid-cols-2 ${website ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-      {website && (
-        <Field id={`${id}-band`} label="Band color">
-          <ChoiceSelect id={`${id}-band`} size="sm" value={value.band ?? "plain"} onValueChange={(band) => onChange({ ...value, band: band as SectionStyle["band"] })} options={SECTION_BANDS.map((band) => ({ value: band, label: SECTION_BAND_LABELS[band] }))} />
+    <details className="group @container border-t border-line pt-3">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm text-sm font-semibold text-blue focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none">
+        <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        Change how this section looks (optional)
+      </summary>
+      <div className={`grid gap-3 pt-2 @sm:grid-cols-2 ${website ? "@3xl:grid-cols-4" : "@2xl:grid-cols-3"}`}>
+        {website && (
+          <Field id={`${id}-band`} label="Section background">
+            <ChoiceSelect id={`${id}-band`} size="sm" value={value.band ?? "plain"} onValueChange={(band) => onChange({ ...value, band: band as SectionStyle["band"] })} options={SECTION_BANDS.map((band) => ({ value: band, label: SECTION_BAND_LABELS[band] }))} />
+          </Field>
+        )}
+        <Field id={`${id}-box`} label="Frame">
+          <ChoiceSelect id={`${id}-box`} size="sm" value={value.box} onValueChange={(box) => onChange({ ...value, box: box as SectionStyle["box"] })} options={[{ value: "card", label: "In a box" }, { value: "outline", label: "Thin outline" }, { value: "none", label: "No frame" }]} />
         </Field>
-      )}
-      <Field id={`${id}-box`} label="Box">
-        <ChoiceSelect id={`${id}-box`} size="sm" value={value.box} onValueChange={(box) => onChange({ ...value, box: box as SectionStyle["box"] })} options={[{ value: "card", label: "Card" }, { value: "outline", label: "Outline" }, { value: "none", label: "None" }]} />
-      </Field>
-      <Field id={`${id}-align`} label="Align">
-        <ChoiceSelect id={`${id}-align`} size="sm" value={value.align} onValueChange={(align) => onChange({ ...value, align: align as SectionStyle["align"] })} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }]} />
-      </Field>
-      <Field id={`${id}-spacing`} label="Space around">
-        <ChoiceSelect id={`${id}-spacing`} size="sm" value={value.spacing} onValueChange={(spacing) => onChange({ ...value, spacing: spacing as SectionStyle["spacing"] })} options={[{ value: "compact", label: "Compact" }, { value: "normal", label: "Normal" }, { value: "roomy", label: "Roomy" }]} />
-      </Field>
-    </div>
+        <Field id={`${id}-align`} label="Text position">
+          <ChoiceSelect id={`${id}-align`} size="sm" value={value.align} onValueChange={(align) => onChange({ ...value, align: align as SectionStyle["align"] })} options={[{ value: "left", label: "Left" }, { value: "center", label: "Center" }]} />
+        </Field>
+        <Field id={`${id}-spacing`} label="Space around">
+          <ChoiceSelect id={`${id}-spacing`} size="sm" value={value.spacing} onValueChange={(spacing) => onChange({ ...value, spacing: spacing as SectionStyle["spacing"] })} options={[{ value: "compact", label: "Little" }, { value: "normal", label: "Normal" }, { value: "roomy", label: "A lot" }]} />
+        </Field>
+      </div>
+    </details>
   );
 }
+
+/** One line in the Add section menu: what each section is for. */
+const BLOCK_HINTS: Record<Exclude<PageBlockType, "products">, string> = {
+  text: "A paragraph, like an announcement",
+  image: "One or more photos",
+  video: "A YouTube or Vimeo video",
+  links: "Buttons to your other sites",
+  testimonial: "One quote from a happy student",
+  featured: "Show one product big",
+  features: "Why your product is worth it",
+  steps: "What happens after buying",
+  about: "Your photo and your story",
+  reviews: "Star reviews from your buyers",
+  faq: "Questions buyers often ask",
+  cta: "A big button at the end",
+};
 
 function DraftFields({ draft, index, products, onChange }: { draft: Draft; index: number; products: ProductChoice[]; onChange: (next: Draft) => void }) {
   const key = `block-${index}`;

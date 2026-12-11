@@ -27,8 +27,8 @@ export function TemplatePicker({ hasSections, onApply, onUndo, canUndo }: { hasS
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-h3">Start from a template</h2>
-        <p className="text-sm text-mute">Pick a look made for creators like you. You can change everything afterwards in Theme, Customize and Sections. Your products stay as they are.</p>
+        <h2 className="font-display text-h3">Ready-made looks</h2>
+        <p className="text-sm text-mute">Each one sets the colors, font, buttons and layout together, made for a kind of creator. Your products stay as they are.</p>
       </div>
 
       <div className="flex items-start gap-3 rounded-md border border-line p-3">

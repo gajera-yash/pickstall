@@ -15,7 +15,7 @@ type Props = {
 };
 
 /**
- * The Theme tab of Store design (PRD F8, D-125): theme cards and an accent color with a live
+ * Theme and button color, in step 1 of Store design (PRD F8, D-125): theme cards and an accent color with a live
  * contrast check (DESIGN.md 11: never allow low-contrast buttons). The preview next to it shows
  * every pick before it is saved; the page's one Save button saves it.
  */
@@ -68,8 +68,8 @@ export function PageDesignForm({ initial, saved: savedNow }: Props) {
         </Alert>
       )}
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-h3">Theme and color</h2>
-        <p className="text-sm text-mute">Start with a theme, then pick your accent color for buttons. Make it your own in Customize.</p>
+        <h2 className="font-display text-h3">Or pick just a theme and button color</h2>
+        <p className="text-sm text-mute">The theme is the overall style of your page. The button color is used for your Buy buttons and links.</p>
       </div>
       <ThemeFields themePreset={themePreset} accent={accent} custom={draft?.design.custom} onThemePreset={pickTheme} onAccent={pickAccent} fieldError={fieldError} />
     </div>

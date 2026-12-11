@@ -1,8 +1,8 @@
 "use client";
 
-import { Eye, LayoutList, Palette, Shapes, SlidersHorizontal } from "lucide-react";
+import { Eye, Info, LayoutList, Shapes, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes";
 import { DesignCustomizer } from "@/components/dashboard/design-customizer";
@@ -32,8 +32,9 @@ type Props = {
 };
 
 /**
- * Store design (D-125): its own page so designing is calm. The editor on the left in four tabs
- * (Templates (D-130), Theme, Customize, Sections), a large live preview on the right (a full-screen preview on
+ * Store design (D-125): its own page so designing is calm. The editor on the left in three numbered
+ * steps (D-161): 1. Pick a look (templates (D-130), then theme and button color), 2. Colors and style
+ * (optional), 3. Page content (sections). A large live preview on the right (a full-screen preview on
  * phones), and one Save button for everything that changed.
  */
 export function StoreDesigner(props: Props) {
@@ -51,8 +52,8 @@ type Seed = { themePreset: ThemePresetId; accent: string; custom: StoreDesign | 
 function Designer({ store, products, isPublished, custom, blocks }: Props) {
   const router = useRouter();
   const draft = useDesignDraft();
-  // A store with no design of its own yet starts on Templates.
-  const [tab, setTab] = useState(custom || blocks.some((block) => block.type !== "products") ? "theme" : "templates");
+  // Every store starts on step 1, where the look is picked.
+  const [tab, setTab] = useState("look");
   const [seed, setSeed] = useState<Seed & { version: number }>({ themePreset: store.theme.preset, accent: store.theme.accent, custom, blocks, version: 0 });
   const [undo, setUndo] = useState<Seed | null>(null);
 
@@ -89,7 +90,7 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
         setMessage({ kind: "success", text: "Saved. Your store page shows the new design." });
         router.refresh();
       } else {
-        setMessage({ kind: "error", text: "Some changes couldn't be saved. Check the message in the open tab, or the other tabs." });
+        setMessage({ kind: "error", text: "Some changes couldn't be saved. Check the message in the open step, or the other steps." });
       }
     });
 
@@ -123,35 +124,34 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
         <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-0 overflow-hidden rounded-xl border border-line bg-surface">
           <TabsList aria-label="Store design" className="overflow-x-auto px-4 sm:px-6" data-tour="design-tabs">
-            <TabsTrigger value="templates">
-              <Shapes aria-hidden="true" />
-              Templates
+            <TabsTrigger value="look">
+              <Shapes aria-hidden="true" className="max-sm:hidden" />
+              1. Pick a look
             </TabsTrigger>
-            <TabsTrigger value="theme">
-              <Palette aria-hidden="true" />
-              Theme
-            </TabsTrigger>
-            <TabsTrigger value="customize">
-              <SlidersHorizontal aria-hidden="true" />
-              Customize
+            <TabsTrigger value="style">
+              <SlidersHorizontal aria-hidden="true" className="max-sm:hidden" />
+              2. Style
             </TabsTrigger>
             <TabsTrigger value="sections">
-              <LayoutList aria-hidden="true" />
-              Sections
+              <LayoutList aria-hidden="true" className="max-sm:hidden" />
+              3. Content
             </TabsTrigger>
           </TabsList>
           {/* forceMount keeps each editor's unsaved work while another tab is open. */}
           <div className="p-5 sm:p-6">
-            <TabsContent value="templates" forceMount className="data-[state=inactive]:hidden">
+            <TabsContent value="look" forceMount className="flex flex-col gap-8 data-[state=inactive]:hidden">
+              <StepIntro>Choose how your store looks. A ready-made look sets everything at once; you can still change any part in steps 2 and 3.</StepIntro>
               <TemplatePicker hasSections={blocks.some((block) => block.type !== "products")} onApply={applyTemplate} onUndo={undoTemplate} canUndo={undo !== null} />
+              <div className="border-t border-line pt-6">
+                <PageDesignForm key={`theme-${seed.version}`} initial={{ themePreset: seed.themePreset, accent: seed.accent }} saved={saved ? { themePreset: saved.themePreset, accent: saved.accent } : undefined} />
+              </div>
             </TabsContent>
-            <TabsContent value="theme" forceMount className="data-[state=inactive]:hidden">
-              <PageDesignForm key={`theme-${seed.version}`} initial={{ themePreset: seed.themePreset, accent: seed.accent }} saved={saved ? { themePreset: saved.themePreset, accent: saved.accent } : undefined} />
-            </TabsContent>
-            <TabsContent value="customize" forceMount className="data-[state=inactive]:hidden">
+            <TabsContent value="style" forceMount className="flex flex-col gap-5 data-[state=inactive]:hidden">
+              <StepIntro>Optional. Change the colors, font, buttons and layout of the look you picked. Skip this step if you like it as it is.</StepIntro>
               <DesignCustomizer key={`custom-${seed.version}`} initial={seed.custom} saved={saved ? saved.custom : undefined} products={products.map((product) => ({ slug: product.slug, title: product.title }))} />
             </TabsContent>
-            <TabsContent value="sections" forceMount className="data-[state=inactive]:hidden">
+            <TabsContent value="sections" forceMount className="flex flex-col gap-5 data-[state=inactive]:hidden">
+              <StepIntro>Your products are always on the page. Add more around them, like a few words about you, a video, reviews or questions buyers ask.</StepIntro>
               <PageSectionsEditor products={products.map((product) => ({ slug: product.slug, title: product.title }))} key={`sections-${seed.version}`} initial={seed.blocks} saved={saved ? saved.blocks : undefined} />
             </TabsContent>
           </div>
@@ -175,5 +175,15 @@ function Designer({ store, products, isPublished, custom, blocks }: Props) {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** One plain sentence at the top of a step: what it does and whether it is needed. */
+function StepIntro({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-lg bg-blue-soft px-3 py-2 text-sm text-ink">
+      <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-blue" />
+      <span>{children}</span>
+    </p>
   );
 }
