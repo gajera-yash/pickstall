@@ -47,7 +47,7 @@ export async function creatorActivity(storeId: string): Promise<CreatorActivity 
       .sort({ at: -1 })
       .limit(EVENT_MAX)
       .toArray(),
-    orders.find({ storeId, status: { $in: ["paid", "refunded"] }, bumpOf: { $in: [null] } }, { projection: { item: 1, totalCents: 1, currency: 1, status: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(10).toArray(),
+    orders.find({ storeId, status: { $in: ["paid", "refunded"] }, bumpOf: { $in: [null] } }, { projection: { item: 1, totalCents: 1, currency: 1, status: 1, provider: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(10).toArray(),
     products.find({ storeId }, { projection: { title: 1 } }).limit(200).toArray(),
   ]);
   const titles = new Map(productTitles.map((product) => [product._id, product.title]));
@@ -60,7 +60,8 @@ export async function creatorActivity(storeId: string): Promise<CreatorActivity 
     }),
     ...sales.map((order) => ({
       at: order.createdAt,
-      label: order.status === "refunded" ? "Sale (refunded)" : "Sale",
+      // Development test payments are not real sales (the setup steps skip them too).
+      label: `${order.provider === "mock" ? "Test sale" : "Sale"}${order.status === "refunded" ? " (refunded)" : ""}`,
       detail: `${order.item.title} · ${formatMoney(order.totalCents, order.currency)}`,
       kind: "sale" as const,
     })),

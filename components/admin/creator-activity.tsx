@@ -24,7 +24,7 @@ export function CreatorActivityPanel({ activity }: { activity: CreatorActivity }
         </h2>
         <ListCard>
           <div className="flex flex-col gap-1 border-b border-line p-4">
-            <p className="font-semibold">{stage.stuckAt ? `Stuck: ${SETUP_STEP_STUCK[stage.stuckAt].toLowerCase()}` : "Every step done"}</p>
+            <p className="font-semibold">{stage.stuckAt ? `Stuck: ${SETUP_STEP_STUCK[stage.stuckAt]}` : "Every step done"}</p>
             <p className="text-sm text-mute">
               {stage.doneCount} of {SETUP_STEPS.length} steps done{stage.stuckAt ? ` · waiting ${stage.days === 1 ? "1 day" : `${stage.days} days`}` : ""}
             </p>

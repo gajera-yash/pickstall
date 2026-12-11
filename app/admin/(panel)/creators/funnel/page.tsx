@@ -89,7 +89,7 @@ async function FunnelContent({ searchParams }: Pick<PageProps<"/admin/creators/f
                     </div>
                     {row.stuck > 0 ? (
                       <Link href={funnelHref(period, row.step)} className="self-start text-sm font-semibold text-blue underline underline-offset-4" aria-current={active ? "true" : undefined}>
-                        {row.stuck.toLocaleString("en")} stuck here: {SETUP_STEP_STUCK[row.step].toLowerCase()}
+                        {row.stuck.toLocaleString("en")} stuck here. {SETUP_STEP_STUCK[row.step]}
                       </Link>
                     ) : (
                       <span className="text-sm text-mute">Nobody stuck here</span>
