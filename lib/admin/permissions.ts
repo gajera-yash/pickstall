@@ -2,7 +2,7 @@
 // only one who manages staff. A staff user opens only the sections the owner ticked for them.
 // Pure and client-safe: the menu, the guards and the Team form share these lists.
 
-export const ADMIN_SECTIONS = ["overview", "growth", "social", "billing", "finance", "creators", "orders", "products", "emails", "audit", "health"] as const;
+export const ADMIN_SECTIONS = ["overview", "growth", "social", "billing", "finance", "creators", "orders", "products", "emails", "support", "audit", "health"] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
 
 export const ADMIN_SECTION_LABELS: Record<AdminSection, string> = {
@@ -15,6 +15,7 @@ export const ADMIN_SECTION_LABELS: Record<AdminSection, string> = {
   orders: "Orders",
   products: "Products",
   emails: "Emails",
+  support: "Support",
   audit: "Audit log",
   health: "Health",
 };
@@ -29,6 +30,7 @@ export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
   orders: "/admin/orders",
   products: "/admin/products",
   emails: "/admin/emails",
+  support: "/admin/support",
   audit: "/admin/audit",
   health: "/admin/health",
 };

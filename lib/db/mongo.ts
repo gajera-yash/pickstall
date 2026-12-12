@@ -166,6 +166,10 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.collection("pushSubscriptions").createIndex({ userId: 1 }, { name: "push_subscriptions_user" }),
     // Admin money tracker (D-154): the books newest first.
     db.collection("financeEntries").createIndex({ day: -1, createdAt: -1 }, { name: "finance_entries_day" }),
+    // Support chats (D-163): a creator's own list, the admin inbox by state, and a chat's messages.
+    db.collection("supportThreads").createIndex({ storeId: 1, lastMessageAt: -1 }, { name: "support_threads_store" }),
+    db.collection("supportThreads").createIndex({ status: 1, lastMessageAt: -1 }, { name: "support_threads_status" }),
+    db.collection("supportMessages").createIndex({ threadId: 1, createdAt: 1 }, { name: "support_messages_thread" }),
     // Better Auth collections (it does not create indexes for MongoDB itself).
     db.collection("user").createIndex({ email: 1 }, { unique: true, name: "user_email_unique" }),
     db.collection("session").createIndex({ token: 1 }, { unique: true, name: "session_token_unique" }),

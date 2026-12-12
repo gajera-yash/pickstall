@@ -747,7 +747,7 @@ export type LessonProgressDoc = { _id: string; orderId: string; storeId: string;
 export type NotificationDoc = {
   _id: string;
   storeId: string;
-  kind: "sale" | "refund" | "video_ready" | "video_failed";
+  kind: "sale" | "refund" | "video_ready" | "video_failed" | "support";
   dedupeKey: string;
   title: string;
   body: string;
@@ -1134,6 +1134,40 @@ export type StoreDailyStatsDoc = {
  * the partners and the company account. Amounts are integer paise (INR). Deleting only sets
  * `deletedAt`, so the books keep a trace and an entry can be restored; every change is audited.
  */
+/**
+ * A creator's help chat with the Pickstall team (D-163). `status`: "open" = waiting for the team,
+ * "answered" = the team replied last, "closed". Unread counts are per side. Reads filter by `storeId`
+ * from the session; the admin reads all behind requireAdmin("support").
+ */
+export type SupportThreadDoc = {
+  _id: string;
+  storeId: string;
+  ownerId: string;
+  subject: string;
+  status: "open" | "answered" | "closed";
+  /** The AI answer the creator saw before sending, so the team knows what was already suggested. */
+  aiAnswer: string | null;
+  /** The dashboard page the creator was on when they asked (a path, never a full URL). */
+  pagePath: string | null;
+  lastFrom: "creator" | "team";
+  creatorUnread: number;
+  teamUnread: number;
+  createdAt: Date;
+  lastMessageAt: Date;
+};
+
+/** One message in a support chat (D-163). Plain text only, at most 2,000 characters. */
+export type SupportMessageDoc = {
+  _id: string;
+  threadId: string;
+  storeId: string;
+  from: "creator" | "team";
+  /** The admin who wrote a team message (audit only; creators see "Pickstall team"). */
+  adminId: string | null;
+  body: string;
+  createdAt: Date;
+};
+
 export type FinanceEntryDoc = import("@/lib/finance/entry").FinanceEntryValues & {
   _id: string;
   createdBy: string;
@@ -1193,6 +1227,8 @@ export async function collections(): Promise<{
   mktPosts: Collection<MktPostDoc>;
   mktNudges: Collection<MktNudgeDoc>;
   financeEntries: Collection<FinanceEntryDoc>;
+  supportThreads: Collection<SupportThreadDoc>;
+  supportMessages: Collection<SupportMessageDoc>;
 }> {
   const db = await getDb();
   return {
@@ -1244,5 +1280,7 @@ export async function collections(): Promise<{
     mktPosts: db.collection<MktPostDoc>("mktPosts"),
     mktNudges: db.collection<MktNudgeDoc>("mktNudges"),
     financeEntries: db.collection<FinanceEntryDoc>("financeEntries"),
+    supportThreads: db.collection<SupportThreadDoc>("supportThreads"),
+    supportMessages: db.collection<SupportMessageDoc>("supportMessages"),
   };
 }

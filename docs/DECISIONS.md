@@ -4,6 +4,13 @@ Short records of product and engineering decisions. Newest first. Each entry: da
 
 ---
 
+## D-163: Creator help chat and admin Support inbox
+- **Date:** 2026-12-12
+- **Decision (founder approved, 2026-12-12):**
+  - **Creator side:** a "Help" button on every dashboard page (also while setup is locked) opens a chat panel. The creator writes the problem and gets matching help articles (`lib/support/articles.ts`, keyword match) and an AI answer written only from those articles (Groq, `GROQ_API_KEY`, labelled "AI answer ... It can be wrong"; off without the key). "No, send to the Pickstall team" starts a chat. The creator sees team replies in the panel (checked every 20 seconds while open), in the bell (kind `support`) and by email. `/dashboard?help=<chat id>` opens a chat.
+  - **Admin side:** a new "Support" admin section (staff can be given it), with the count of chats waiting in the menu. The inbox filters Needs reply (oldest first), Answered, Closed and All. A chat page shows the messages, the AI answer the creator saw, the creator's store, plan, setup step and last active, saved replies, Send, Send and close, and Close/Reopen. A new chat emails `SUPPORT_EMAIL`.
+  - **Data (approved):** new collections `supportThreads` and `supportMessages` (indexes in `lib/db/mongo.ts`). Plain text only, at most 2,000 characters. Creator reads and writes filter by the session's store id. Rate limits: 30 AI questions an hour, 10 new chats a day and 30 messages an hour per store, and 120 admin actions per 10 minutes. Admin replies and status changes are in the audit log (ids only). No migration.
+
 ## D-162: Advanced admin: setup funnel, creator activity, subscriptions
 - **Date:** 2026-12-11
 - **Decision (founder approved, 2026-12-11):**

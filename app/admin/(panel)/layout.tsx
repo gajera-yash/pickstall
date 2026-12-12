@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/admin/guard";
 import { signOutAdmin } from "@/lib/admin/login-actions";
+import { canAccess } from "@/lib/admin/permissions";
+import { teamOpenCount } from "@/lib/support/store";
 import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: `Admin | ${APP_NAME}`, robots: { index: false, follow: false } };
@@ -28,7 +30,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
-  const access = { sections: admin.sections, owner: admin.role === "owner" };
+  // Help chats waiting for the team (D-163), for admins who can open Support.
+  const supportOpen = canAccess(admin, "support") ? await teamOpenCount().catch(() => 0) : 0;
+  const access = { sections: admin.sections, owner: admin.role === "owner", badges: { support: supportOpen } };
   const signOut = (
     <form action={signOutAdmin}>
       <Button type="submit" variant="ghost" size="sm" className="w-full justify-start">

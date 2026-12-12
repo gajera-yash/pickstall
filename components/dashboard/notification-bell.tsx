@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, BellRing, CircleAlert, ReceiptText, RotateCcw, Video } from "lucide-react";
+import { Bell, BellOff, BellRing, CircleAlert, LifeBuoy, ReceiptText, RotateCcw, Video } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const VISIBLE_MS = 20_000;
 const HIDDEN_MS = 60_000;
 
-const ICONS: Record<NotificationItem["kind"], typeof Bell> = { sale: ReceiptText, refund: RotateCcw, video_ready: Video, video_failed: CircleAlert };
+const ICONS: Record<NotificationItem["kind"], typeof Bell> = { sale: ReceiptText, refund: RotateCcw, video_ready: Video, video_failed: CircleAlert, support: LifeBuoy };
 
 type DesktopAlerts = "unsupported" | NotificationPermission;
 /** Browser push (D-132): "on" for this browser, or "off". "unavailable" when push is not set up here. */
@@ -175,7 +175,7 @@ export function NotificationBell() {
                 return (
                   <li key={item.id}>
                     <Link href={item.href} className={cn("flex gap-3 px-4 py-3 transition-colors duration-(--dur-fast) hover:bg-bg-subtle", !item.read && "bg-blue-soft/40")}>
-                      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", item.kind === "video_failed" ? "bg-danger-soft text-danger" : item.kind === "refund" ? "bg-bg-subtle text-mute" : "bg-mint-soft text-mint")}>
+                      <span aria-hidden="true" className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", item.kind === "video_failed" ? "bg-danger-soft text-danger" : item.kind === "refund" ? "bg-bg-subtle text-mute" : item.kind === "support" ? "bg-blue-soft text-blue" : "bg-mint-soft text-mint")}>
                         <Icon className="size-4" />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

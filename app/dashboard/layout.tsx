@@ -21,6 +21,7 @@ import { loadSetupGate } from "@/lib/dashboard/setup-gate";
 import { APP_NAME, storeLink } from "@/lib/config";
 import { logger } from "@/lib/logger";
 import { markStoreActive } from "@/lib/stores/activity";
+import { HelpChat } from "@/components/dashboard/help-chat";
 
 export const metadata: Metadata = { title: { default: `Dashboard | ${APP_NAME}`, template: `%s | ${APP_NAME}` }, robots: { index: false } };
 
@@ -66,6 +67,10 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       </Suspense>
       <Suspense fallback={null}>
         <TourData />
+      </Suspense>
+      {/* The Help button and chat with the Pickstall team (D-163), on every dashboard page. */}
+      <Suspense fallback={null}>
+        <HelpChat />
       </Suspense>
     </div>
     </TourProvider>

@@ -21,6 +21,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "account.data_exported": "Data downloaded",
   "account.deleted": "Account deleted",
   "admin.trial_extended": "Admin: trial extended",
+  "admin.support_replied": "Admin: replied to a help chat",
+  "admin.support_status_changed": "Admin: help chat status changed",
   "admin.founding_granted": "Admin: founding granted",
   "admin.store_suspended": "Admin: store suspended",
   "admin.store_restored": "Admin: store restored",

@@ -31,6 +31,8 @@ export const AUDIT_ACTIONS = [
   "account.deleted",
   // Platform admin actions (D-105): actorId is the admin, storeId the store acted on.
   "admin.trial_extended",
+  "admin.support_replied",
+  "admin.support_status_changed",
   "admin.founding_granted",
   "admin.store_suspended",
   "admin.store_restored",
