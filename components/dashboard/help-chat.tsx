@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronRight, LifeBuoy, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { SUPPORT_EMAIL } from "@/lib/config";
 import { timeAgo } from "@/lib/notifications/time";
-import { askHelpAction, openThreadAction, sendCreatorMessageAction, startThreadAction, supportHomeAction, type HelpAnswer } from "@/lib/support/actions";
-import { CREATOR_STATUS_LABELS, SUPPORT_BODY_MAX } from "@/lib/support/rules";
+import { askHelpAction, openThreadAction, sendCreatorMessageAction, startThreadAction, supportHomeAction, supportPulseAction, type HelpAnswer } from "@/lib/support/actions";
+import { CREATOR_STATUS_LABELS, SUPPORT_BODY_MAX, threadStamp } from "@/lib/support/rules";
 import type { CreatorThread, ThreadSummary } from "@/lib/support/store";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,9 @@ import { cn } from "@/lib/utils";
 
 type View = { name: "home" } | { name: "answers"; question: string; answer: HelpAnswer | null } | { name: "thread"; thread: CreatorThread | null; id: string };
 
-const POLL_MS = 20_000;
+/** How often an open chat checks for new messages, and how often the Help button checks its count. */
+const LIVE_MS = 3_000;
+const BUTTON_MS = 30_000;
 
 function paragraphs(text: string) {
   return text.split(/\n{2,}/).map((part, index) => (
@@ -98,16 +100,48 @@ export function HelpChat() {
     };
   }, [loadingId, loadHome]);
 
-  // While a chat is open, look for team replies now and then.
-  const openThreadId = open && view.name === "thread" ? view.id : null;
+  // Live chat: a cheap "anything new?" check every few seconds while the tab is visible (fast with a
+  // chat open, slower for the Help button's count). Messages load only when the stamp changes.
+  const openThreadId = open && view.name === "thread" && view.thread ? view.id : null;
+  // The state of the chat on screen: a check that finds anything else loads the messages again.
+  const shownStamp = view.name === "thread" && view.thread ? threadStamp(view.thread) : null;
+  const lastStamp = useRef(shownStamp);
   useEffect(() => {
-    if (!openThreadId) return;
-    const timer = window.setInterval(async () => {
-      const result = await openThreadAction({ threadId: openThreadId });
-      if (result.ok) setView((current) => (current.name === "thread" && current.id === openThreadId ? { ...current, thread: result.data } : current));
-      setNow(Date.now());
-    }, POLL_MS);
-    return () => window.clearInterval(timer);
+    lastStamp.current = shownStamp;
+  }, [shownStamp]);
+  // Keep the newest message in view when one arrives.
+  const endRef = useRef<HTMLDivElement>(null);
+  const messageCount = view.name === "thread" ? (view.thread?.messages.length ?? 0) : 0;
+  useEffect(() => {
+    if (messageCount > 0) endRef.current?.scrollIntoView({ block: "end", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [messageCount]);
+  useEffect(() => {
+    let busy = false;
+    const tick = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const pulse = await supportPulseAction(openThreadId ? { threadId: openThreadId } : {});
+        if (!pulse.ok) return;
+        setUnread(pulse.data.unread);
+        setNow(Date.now());
+        if (!openThreadId || !pulse.data.stamp || pulse.data.stamp === lastStamp.current) return;
+        lastStamp.current = pulse.data.stamp;
+        const result = await openThreadAction({ threadId: openThreadId });
+        if (result.ok) setView((current) => (current.name === "thread" && current.id === openThreadId ? { ...current, thread: result.data } : current));
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = window.setInterval(() => void tick(), openThreadId ? LIVE_MS : BUTTON_MS);
+    const onVisible = () => {
+      if (!document.hidden) void tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [openThreadId]);
 
   function onOpenChange(next: boolean) {
@@ -146,10 +180,22 @@ export function HelpChat() {
     const body = draft.trim();
     if (body.length < 2) return setError("Write your message first.");
     setError(null);
+    // Show the message at once; the saved chat replaces it when the server answers.
+    setDraft("");
+    setView((current) =>
+      current.name === "thread" && current.thread
+        ? { ...current, thread: { ...current.thread, status: "open", lastFrom: "creator", messages: [...current.thread.messages, { id: `sending-${Date.now()}`, from: "creator", body, createdAt: new Date() }] } }
+        : current,
+    );
     startTransition(async () => {
       const result = await sendCreatorMessageAction({ threadId, body });
-      if (!result.ok) return setError(result.error);
-      setDraft("");
+      if (!result.ok) {
+        setDraft(body);
+        setError(result.error);
+        const reload = await openThreadAction({ threadId });
+        if (reload.ok) setView({ name: "thread", thread: reload.data, id: threadId });
+        return;
+      }
       setView({ name: "thread", thread: result.data, id: threadId });
       setNow(Date.now());
       void loadHome();
@@ -334,7 +380,7 @@ export function HelpChat() {
                     <p className="min-w-0 truncate text-sm font-semibold">{view.thread.subject}</p>
                     <Badge variant={view.thread.status === "answered" ? "live" : view.thread.status === "closed" ? "draft" : "soon"}>{CREATOR_STATUS_LABELS[view.thread.status]}</Badge>
                   </div>
-                  <ol className="flex flex-col gap-3" aria-label="Messages">
+                  <ol className="flex flex-col gap-3" aria-label="Messages" aria-live="polite">
                     {view.thread.messages.map((message) => (
                       <li key={message.id} className={cn("flex max-w-[85%] flex-col gap-1", message.from === "creator" ? "self-end items-end" : "self-start items-start")}>
                         <span className="text-xs text-mute">
@@ -344,6 +390,7 @@ export function HelpChat() {
                       </li>
                     ))}
                   </ol>
+                  <div ref={endRef} />
                   {view.thread.status === "open" && view.thread.lastFrom === "creator" && <p className="text-xs text-mute">Sent. The team will reply here and by email.</p>}
                   <form
                     className="flex flex-col gap-2 border-t border-line pt-4"

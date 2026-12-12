@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { collections, type SupportMessageDoc, type SupportThreadDoc } from "@/lib/db/collections";
-import { SUPPORT_STATUSES, subjectFrom, type InboxFilter, type SupportStatus } from "@/lib/support/rules";
+import { SUPPORT_STATUSES, subjectFrom, threadStamp, type InboxFilter, type SupportStatus } from "@/lib/support/rules";
 
 // Support chats (D-163). Creator functions take the store id from the verified session and filter
 // every read and write by it (MongoDB has no row-level security). Team functions read across stores
@@ -151,4 +151,27 @@ export async function addTeamReply(threadId: string, adminId: string, body: stri
 export async function setThreadStatus(threadId: string, status: SupportStatus): Promise<boolean> {
   const { supportThreads } = await collections();
   return (await supportThreads.updateOne({ _id: threadId }, { $set: { status } })).matchedCount > 0;
+}
+
+// ---- Light "anything new?" checks for the live chat (D-163) ----
+// One indexed read each, so the chat can ask every few seconds and load messages only on a change.
+
+/** A stamp that changes when this store's chat gets a message or changes state; null if not theirs. */
+export async function creatorThreadStamp(storeId: string, threadId: string): Promise<string | null> {
+  const { supportThreads } = await collections();
+  const doc = await supportThreads.findOne({ _id: threadId, storeId }, { projection: { lastMessageAt: 1, status: 1 } });
+  return doc ? threadStamp(doc) : null;
+}
+
+export async function teamThreadStamp(threadId: string): Promise<string | null> {
+  const { supportThreads } = await collections();
+  const doc = await supportThreads.findOne({ _id: threadId }, { projection: { lastMessageAt: 1, status: 1 } });
+  return doc ? threadStamp(doc) : null;
+}
+
+/** Changes when any chat gets a message or changes state: the inbox reloads on a change. */
+export async function teamInboxStamp(): Promise<string> {
+  const { supportThreads } = await collections();
+  const [latest, open] = await Promise.all([supportThreads.find({}, { projection: { lastMessageAt: 1 } }).sort({ lastMessageAt: -1 }).limit(1).next(), supportThreads.countDocuments({ status: "open" })]);
+  return `${latest?.lastMessageAt.getTime() ?? 0}:${open}`;
 }

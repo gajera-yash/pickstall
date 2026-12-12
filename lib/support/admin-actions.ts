@@ -10,7 +10,8 @@ import { getClientIpHash } from "@/lib/request-ip";
 import { err, fieldErrors, firstIssuePerField, ok, type Result } from "@/lib/result";
 import { notifyCreatorReply } from "@/lib/support/notify";
 import { teamReplyInput, threadStatusInput } from "@/lib/support/rules";
-import { addTeamReply, setThreadStatus } from "@/lib/support/store";
+import { z } from "zod";
+import { addTeamReply, setThreadStatus, teamInboxStamp, teamThreadStamp } from "@/lib/support/store";
 
 // Team side of the help chat (D-163): requireAdmin("support"), Zod input, a rate limit, the change,
 // an audit record (ids only, never the message text).
@@ -52,5 +53,18 @@ export async function setThreadStatusAction(raw: unknown): Promise<Result<null>>
   } catch (error) {
     logger.error("support.status_failed", { name: error instanceof Error ? error.name : undefined });
     return err("Couldn't save. Try again.");
+  }
+}
+
+/** "Anything new?" for the admin chat page (with a chat id) or the inbox (without): a cheap read. */
+export async function teamPulseAction(raw: unknown): Promise<Result<{ stamp: string | null }>> {
+  await requireAdmin("support");
+  const parsed = z.object({ threadId: z.uuid().optional() }).safeParse(raw);
+  if (!parsed.success) return err("Not found.");
+  try {
+    return ok({ stamp: parsed.data.threadId ? await teamThreadStamp(parsed.data.threadId) : await teamInboxStamp() });
+  } catch (error) {
+    logger.error("support.team_pulse_failed", { name: error instanceof Error ? error.name : undefined });
+    return err("Couldn't check for new messages.");
   }
 }

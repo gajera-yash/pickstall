@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminPageTitle, FilterLinks } from "@/components/admin/admin-ui";
+import { SupportLive } from "@/components/admin/support-live";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireAdmin } from "@/lib/admin/guard";
 import { withQuery } from "@/lib/orders/params";
 import { INBOX_FILTERS, INBOX_FILTER_LABELS, TEAM_STATUS_LABELS, inboxFilterOf, type InboxFilter } from "@/lib/support/rules";
-import { adminInbox } from "@/lib/support/store";
+import { adminInbox, teamInboxStamp } from "@/lib/support/store";
 
 const PATH = "/admin/support";
 
@@ -32,12 +33,13 @@ const STATUS_VARIANT = { open: "soon", answered: "live", closed: "draft" } as co
 async function InboxContent({ searchParams }: Pick<PageProps<"/admin/support">, "searchParams">) {
   const [, raw] = await Promise.all([requireAdmin("support"), searchParams]);
   const filter = inboxFilterOf(raw.status);
-  const { rows, counts } = await adminInbox(filter);
+  const [{ rows, counts }, stamp] = await Promise.all([adminInbox(filter), teamInboxStamp()]);
   const total = counts.open + counts.answered + counts.closed;
   const countOf = (value: InboxFilter) => (value === "all" ? total : counts[value]);
 
   return (
     <div className="flex flex-col gap-4">
+      <SupportLive stamp={stamp} />
       <FilterLinks
         label="Show"
         current={filter}

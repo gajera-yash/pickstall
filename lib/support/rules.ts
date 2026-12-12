@@ -104,3 +104,11 @@ export const SAVED_REPLIES: readonly { label: string; body: string }[] = [
   { label: "Payments open 28 Dec", body: "Connecting PayPal or Stripe opens on 28 December, and publishing on launch day (1 January 2027). Until then you can add products and design your store, and your free time only starts on launch day." },
   { label: "Closing", body: "Glad that's sorted! We'll close this chat now. Write again any time." },
 ];
+
+/**
+ * The live chat's "has anything changed?" stamp for one chat: its last message time and state.
+ * The server sends it on each check and the page computes it from the chat it shows.
+ */
+export function threadStamp(thread: { lastMessageAt: Date | string; status: SupportStatus }): string {
+  return `${new Date(thread.lastMessageAt).getTime()}:${thread.status}`;
+}

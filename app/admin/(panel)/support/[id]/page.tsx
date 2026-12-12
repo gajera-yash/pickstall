@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AdminPageTitle, PlanBadge } from "@/components/admin/admin-ui";
+import { SupportLive } from "@/components/admin/support-live";
 import { SupportReply } from "@/components/admin/support-reply";
 import { formatDay } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { creatorActivity } from "@/lib/admin/creator-activity";
 import { requireAdmin } from "@/lib/admin/guard";
 import { adminStoreDetail } from "@/lib/admin/queries";
 import { SETUP_STEPS, SETUP_STEP_STUCK, agoText } from "@/lib/admin/setup-funnel-rules";
-import { TEAM_STATUS_LABELS } from "@/lib/support/rules";
+import { TEAM_STATUS_LABELS, threadStamp } from "@/lib/support/rules";
 import { adminThread, markTeamRead } from "@/lib/support/store";
 import { cn } from "@/lib/utils";
 import { isUuid } from "@/lib/media/media";
@@ -48,13 +49,14 @@ async function ThreadContent({ params }: Pick<PageProps<"/admin/support/[id]">, 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <SupportLive threadId={thread.id} stamp={threadStamp(thread)} />
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <AdminPageTitle title={thread.subject} />
           <Badge variant={thread.status === "open" ? "soon" : thread.status === "answered" ? "live" : "draft"}>{TEAM_STATUS_LABELS[thread.status]}</Badge>
         </div>
         <Card className="gap-4">
-          <ol className="flex flex-col gap-4" aria-label="Messages">
+          <ol className="flex flex-col gap-4" aria-label="Messages" aria-live="polite">
             {thread.messages.map((message) => (
               <li key={message.id} className={cn("flex max-w-[85%] flex-col gap-1", message.from === "team" ? "self-end items-end" : "self-start items-start")}>
                 <span className="text-xs text-mute">

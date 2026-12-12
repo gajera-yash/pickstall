@@ -14,8 +14,8 @@ vi.mock("@/lib/db/collections", () => ({
 }));
 
 import { HELP_ARTICLES } from "@/lib/support/articles";
-import { askInput, cleanText, inboxFilterOf, matchArticles, startThreadInput, subjectFrom, SUPPORT_BODY_MAX } from "@/lib/support/rules";
-import { addCreatorMessage, creatorThread, markCreatorRead } from "@/lib/support/store";
+import { askInput, cleanText, inboxFilterOf, matchArticles, startThreadInput, subjectFrom, SUPPORT_BODY_MAX, threadStamp } from "@/lib/support/rules";
+import { addCreatorMessage, creatorThread, creatorThreadStamp, markCreatorRead } from "@/lib/support/store";
 
 describe("help articles (D-163)", () => {
   it("have unique ids and dashboard links only", () => {
@@ -88,5 +88,21 @@ describe("support chats are the store's own (D-163)", () => {
   it("marks read only the store's own chat", async () => {
     await markCreatorRead("store-a", "thread-1");
     expect((threadUpdateOne.mock.calls[0] as unknown as [Record<string, unknown>])[0]).toMatchObject({ _id: "thread-1", storeId: "store-a" });
+  });
+
+  it("checks for new messages only in the store's own chat", async () => {
+    threadFindOne.mockResolvedValue(null);
+    expect(await creatorThreadStamp("store-a", "thread-of-b")).toBeNull();
+    expect(threadFindOne.mock.calls[0]?.[0]).toEqual({ _id: "thread-of-b", storeId: "store-a" });
+  });
+});
+
+describe("live chat stamp (D-163)", () => {
+  it("changes with a new message or a new state, and reads dates sent as text", () => {
+    const at = new Date("2026-12-12T10:00:00Z");
+    const base = threadStamp({ lastMessageAt: at, status: "open" });
+    expect(threadStamp({ lastMessageAt: at.toISOString(), status: "open" })).toBe(base);
+    expect(threadStamp({ lastMessageAt: new Date(at.getTime() + 1), status: "open" })).not.toBe(base);
+    expect(threadStamp({ lastMessageAt: at, status: "answered" })).not.toBe(base);
   });
 });

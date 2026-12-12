@@ -8,7 +8,7 @@ import { aiHelpAnswer } from "@/lib/support/ai";
 import type { HelpArticle } from "@/lib/support/articles";
 import { emailTeamNewThread, storeNameOf } from "@/lib/support/notify";
 import { askInput, creatorMessageInput, matchArticles, startThreadInput, subjectFrom } from "@/lib/support/rules";
-import { addCreatorMessage, createThread, creatorThread, creatorUnreadTotal, listCreatorThreads, markCreatorRead, type CreatorThread, type ThreadSummary } from "@/lib/support/store";
+import { addCreatorMessage, createThread, creatorThread, creatorThreadStamp, creatorUnreadTotal, listCreatorThreads, markCreatorRead, type CreatorThread, type ThreadSummary } from "@/lib/support/store";
 
 // The creator help chat (D-163). Every action: requireCreatorForAction (the store comes from the
 // session, never from the client), Zod-checked input, a rate limit per store, then the change.
@@ -91,5 +91,18 @@ export async function sendCreatorMessageAction(raw: unknown): Promise<Result<Cre
     return thread ? ok(thread) : err("That chat was not found.");
   } catch (error) {
     return failed("message", error);
+  }
+}
+
+/** "Anything new?" for an open chat and the Help button: a cheap read the chat calls every few seconds. */
+export async function supportPulseAction(raw: unknown): Promise<Result<{ stamp: string | null; unread: number }>> {
+  const { store } = await requireCreatorForAction(RETURN_TO);
+  const parsed = creatorMessageInput.pick({ threadId: true }).partial().safeParse(raw);
+  if (!parsed.success) return err("That chat was not found.");
+  try {
+    const [stamp, unread] = await Promise.all([parsed.data.threadId ? creatorThreadStamp(store.id, parsed.data.threadId) : null, creatorUnreadTotal(store.id)]);
+    return ok({ stamp, unread });
+  } catch (error) {
+    return failed("pulse", error);
   }
 }
