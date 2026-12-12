@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminSearch } from "@/components/admin/admin-search";
-import { AdminPageTitle, FilterLinks } from "@/components/admin/admin-ui";
+import { AdminPageTitle, FilterBar, FilterSelect } from "@/components/admin/admin-ui";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -45,10 +45,10 @@ async function ProductsContent({ searchParams }: Pick<PageProps<"/admin/products
         {filters.type && <input type="hidden" name="type" value={filters.type} />}
         <AdminSearch asFields q={filters.q} placeholder="Product title..." label="Search products" />
       </form>
-      <div className="flex flex-col gap-2">
-        <FilterLinks label="Status" current={filters.status} href={(status) => href({ status: status as ProductFilters["status"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_PRODUCT_STATUSES.map((status) => ({ value: status, label: status.charAt(0).toUpperCase() + status.slice(1) }))]} />
-        <FilterLinks label="Type" current={filters.type} href={(type) => href({ type: type as ProductFilters["type"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_PRODUCT_TYPES.map((type) => ({ value: type, label: PRODUCT_TYPE_LABELS[type] }))]} />
-      </div>
+      <FilterBar clearHref={filters.q || filters.status || filters.type ? PATH : null}>
+        <FilterSelect label="Status" current={filters.status} href={(status) => href({ status: status as ProductFilters["status"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_PRODUCT_STATUSES.map((status) => ({ value: status, label: status.charAt(0).toUpperCase() + status.slice(1) }))]} />
+        <FilterSelect label="Type" current={filters.type} href={(type) => href({ type: type as ProductFilters["type"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_PRODUCT_TYPES.map((type) => ({ value: type, label: PRODUCT_TYPE_LABELS[type] }))]} />
+      </FilterBar>
       {rows.length === 0 ? (
         <EmptyState icon={Package} title="No products found">
           Try another title or clear the filters.

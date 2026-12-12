@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminSearch } from "@/components/admin/admin-search";
-import { AdminPageTitle, FilterLinks, PlanBadge, moneyList } from "@/components/admin/admin-ui";
+import { AdminPageTitle, FilterBar, FilterSelect, moneyList, PlanBadge } from "@/components/admin/admin-ui";
 import { CreatorsTabs } from "@/components/admin/creators-tabs";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
@@ -59,9 +59,9 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
         {filters.sort !== "newest" && <input type="hidden" name="sort" value={filters.sort} />}
         <AdminSearch asFields q={filters.q} placeholder="Store name, username or owner email..." label="Search creators" />
       </form>
-      <div className="flex flex-col gap-2">
-        <FilterLinks label="Plan" current={filters.state} href={(state) => creatorsHref(filters, { state: state as CreatorFilters["state"] })} options={[{ value: undefined, label: "All" }, ...CREATOR_STATES.map((state) => ({ value: state, label: CREATOR_STATE_LABELS[state] }))]} />
-        <FilterLinks
+      <FilterBar clearHref={filtered ? PATH : null}>
+        <FilterSelect label="Plan" current={filters.state} href={(state) => creatorsHref(filters, { state: state as CreatorFilters["state"] })} options={[{ value: undefined, label: "All" }, ...CREATOR_STATES.map((state) => ({ value: state, label: CREATOR_STATE_LABELS[state] }))]} />
+        <FilterSelect
           label="Store"
           current={filters.live}
           href={(live) => creatorsHref(filters, { live: live as CreatorFilters["live"] })}
@@ -71,13 +71,13 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
             { value: "draft", label: "Draft" },
           ]}
         />
-        <FilterLinks
+        <FilterSelect
           label="Stuck at"
           current={filters.step}
           href={(step) => creatorsHref(filters, { step: step as CreatorFilters["step"] })}
           options={[{ value: undefined, label: "All" }, ...SETUP_STEPS.map((step) => ({ value: step, label: SETUP_STEP_LABELS[step] })), { value: "complete", label: "All done" }]}
         />
-        <FilterLinks
+        <FilterSelect
           label="Sort"
           current={filters.sort}
           href={(sort) => creatorsHref(filters, { sort: sort as CreatorFilters["sort"] })}
@@ -86,17 +86,9 @@ async function CreatorsContent({ searchParams }: Pick<PageProps<"/admin/creators
             { value: "sales", label: "Most sales" },
           ]}
         />
-      </div>
+      </FilterBar>
       <p className="text-sm text-mute" aria-live="polite">
         {total.toLocaleString("en")} {total === 1 ? "store" : "stores"}
-        {filtered && (
-          <>
-            {" · "}
-            <Link href={PATH} className="font-semibold text-blue underline underline-offset-4">
-              Clear filters
-            </Link>
-          </>
-        )}
       </p>
       {rows.length === 0 ? (
         <EmptyState icon={Users} title="No creators found">

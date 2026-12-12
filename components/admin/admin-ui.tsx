@@ -1,7 +1,8 @@
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { FilterMenu } from "@/components/admin/filter-menu";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/products/money";
@@ -48,30 +49,56 @@ export function queryText(value: string | string[] | undefined, max = 100): stri
   return text ? text : undefined;
 }
 
+type FilterOption = { value: string | undefined; label: string };
+type FilterProps = { label: string; options: FilterOption[]; current: string | undefined; href: (value: string | undefined) => string };
+
 /**
- * A row of link "chips" for one filter (D-153): plain links, so filters work without JavaScript and
- * the URL can be shared. The chosen one is marked with aria-current.
+ * A single filter as a segmented switch (D-153): plain links, so filters work without JavaScript and
+ * the URL can be shared. The chosen one is marked with aria-current. For pages with several
+ * filters, use FilterBar with FilterSelect instead.
  */
-export function FilterLinks({ label, options, current, href }: { label: string; options: { value: string | undefined; label: string }[]; current: string | undefined; href: (value: string | undefined) => string }) {
+export function FilterLinks({ label, options, current, href }: FilterProps) {
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-xs font-semibold tracking-wide text-mute uppercase">{label}</span>
-      {options.map((option) => {
-        const active = option.value === current;
-        return (
-          <Link
-            key={option.value ?? "all"}
-            href={href(option.value)}
-            aria-current={active ? "true" : undefined}
-            className={cn(
-              "inline-flex h-8 items-center rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none",
-              active ? "border-blue bg-blue text-primary-foreground" : "border-line bg-surface text-ink hover:bg-bg-subtle",
-            )}
-          >
-            {option.label}
-          </Link>
-        );
-      })}
+    <nav aria-label={label} className="flex max-w-full flex-wrap items-center gap-2">
+      <span className="text-sm text-mute">{label}</span>
+      <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-line bg-bg-subtle p-0.5">
+        {options.map((option) => {
+          const active = option.value === current;
+          return (
+            <Link
+              key={option.value ?? "all"}
+              href={href(option.value)}
+              aria-current={active ? "true" : undefined}
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none",
+                active ? "bg-surface font-semibold text-ink ring-1 ring-line" : "font-medium text-mute hover:text-ink",
+              )}
+            >
+              {option.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** One filter as a compact "Plan: All" dropdown, for use inside FilterBar. */
+export function FilterSelect({ label, options, current, href }: FilterProps) {
+  return <FilterMenu label={label} options={options.map((option) => ({ label: option.label, href: href(option.value), active: option.value === current }))} />;
+}
+
+/** A row of FilterSelect dropdowns, with "Clear filters" when any filter is set. */
+export function FilterBar({ label = "Filters", clearHref, children }: { label?: string; clearHref?: string | null; children: ReactNode }) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap items-center gap-2">
+      {children}
+      {clearHref && (
+        <Link href={clearHref} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm font-semibold text-blue hover:underline focus-visible:ring-2 focus-visible:ring-blue focus-visible:outline-none">
+          <X aria-hidden="true" className="size-4" />
+          Clear filters
+        </Link>
+      )}
     </nav>
   );
 }

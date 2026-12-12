@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminSearch } from "@/components/admin/admin-search";
-import { AdminPageTitle, FilterLinks, TestModeNote, moneyList } from "@/components/admin/admin-ui";
+import { AdminPageTitle, FilterBar, FilterSelect, moneyList, TestModeNote } from "@/components/admin/admin-ui";
 import { formatDay, ListCard } from "@/components/dashboard/orders-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,11 +78,11 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/orders">, 
           </Button>
         </div>
       </form>
-      <div className="flex flex-col gap-2">
-        <FilterLinks label="Status" current={filters.status} href={(status) => href({ status: status as OrderFilters["status"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_STATUSES.map((status) => ({ value: status, label: capital(status) }))]} />
-        <FilterLinks label="Paid with" current={filters.provider} href={(provider) => href({ provider: provider as OrderFilters["provider"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_PROVIDERS.map((provider) => ({ value: provider, label: PROVIDER_LABELS[provider] ?? provider }))]} />
-        <FilterLinks label="Money" current={filters.mode} href={(mode) => href({ mode: mode as OrderFilters["mode"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_MODES.map((mode) => ({ value: mode, label: mode === "live" ? "Real" : "Test" }))]} />
-      </div>
+      <FilterBar clearHref={filtered ? PATH : null}>
+        <FilterSelect label="Status" current={filters.status} href={(status) => href({ status: status as OrderFilters["status"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_STATUSES.map((status) => ({ value: status, label: capital(status) }))]} />
+        <FilterSelect label="Paid with" current={filters.provider} href={(provider) => href({ provider: provider as OrderFilters["provider"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_PROVIDERS.map((provider) => ({ value: provider, label: PROVIDER_LABELS[provider] ?? provider }))]} />
+        <FilterSelect label="Money" current={filters.mode} href={(mode) => href({ mode: mode as OrderFilters["mode"] })} options={[{ value: undefined, label: "All" }, ...ADMIN_ORDER_MODES.map((mode) => ({ value: mode, label: mode === "live" ? "Real" : "Test" }))]} />
+      </FilterBar>
 
       <section aria-label="Totals for these filters" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
         <p className="text-sm">
@@ -93,14 +93,6 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/orders">, 
           </span>
           <span className="font-semibold">{moneyList(moneyOf(sales, "netCents"))}</span>
           {moneyOf(sales, "refundedCents").length > 0 && <span className="text-mute"> · refunds {moneyList(moneyOf(sales, "refundedCents"))}</span>}
-          {filtered && (
-            <>
-              {" · "}
-              <Link href={PATH} className="font-semibold text-blue underline underline-offset-4">
-                Clear filters
-              </Link>
-            </>
-          )}
         </p>
         <Link href={withQuery(`${PATH}/export`, query)} prefetch={false} className="text-sm font-semibold text-blue underline underline-offset-4">
           Download CSV
